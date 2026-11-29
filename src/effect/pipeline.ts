@@ -53,7 +53,8 @@ interface ProgramUniforms {
 
 export class EffectPipeline {
   readonly gl: WebGL2RenderingContext
-  private canvas: HTMLCanvasElement
+  /** exposto para o snapshot de foto (S3): drawImage no mesmo task do render */
+  readonly canvas: HTMLCanvasElement
   private vao: WebGLVertexArrayObject
   private programs!: Programs
   private u!: ProgramUniforms

@@ -1,0 +1,60 @@
+/* Botões quadrados de 48 px — mesma linguagem do botão trocar câmera
+   (design travado no canvas). Laranja-Tinta só no estado gravando. */
+
+.bar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-xs);
+  pointer-events: auto;
+}
+
+.btn {
+  width: var(--alvo-toque);
+  height: var(--alvo-toque);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--preto-palco);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-md);
+  color: var(--branco-giz);
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.btn:active {
+  border-color: var(--laranja-tinta);
+  color: var(--laranja-tinta);
+}
+
+.btn:disabled {
+  color: var(--cinza-baixa);
+  cursor: default;
+}
+
+.recording {
+  border-color: var(--laranja-tinta);
+  color: var(--laranja-tinta);
+}
+
+.timer {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--laranja-tinta);
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in oklab, var(--preto-palco) 72%, transparent);
+  padding: 4px 8px;
+  border-radius: var(--raio-sm);
+}
+
+.status {
+  font-size: 11px;
+  color: var(--cinza);
+  background: color-mix(in oklab, var(--preto-palco) 72%, transparent);
+  padding: 4px 8px;
+  border-radius: var(--raio-sm);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

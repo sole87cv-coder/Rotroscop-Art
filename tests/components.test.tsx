@@ -11,6 +11,7 @@ import type { EffectParams } from '../src/contracts'
 import { DEFAULT_EFFECT_PARAMS } from '../src/contracts'
 import ParamSlider from '../src/components/ParamSlider'
 import ControlsSheet from '../src/components/ControlsSheet'
+import CaptureBar from '../src/components/CaptureBar'
 import { useEffectControls } from '../src/hooks/useEffectControls'
 import {
   SETTINGS_STORAGE_KEY,
@@ -202,6 +203,67 @@ describe('useEffectControls (resposta em tempo real + persistência)', () => {
       vi.advanceTimersByTime(300)
     })
     expect(loadSettings().effect).toEqual(DEFAULT_EFFECT_PARAMS)
+  })
+})
+
+describe('CaptureBar (S3)', () => {
+  it('esconde o botão de gravar sem suporte (regra 2: nada de botão morto)', () => {
+    render(
+      <CaptureBar
+        state={{ status: 'ociosa' }}
+        recorderSupported={false}
+        onPhoto={() => {}}
+        onToggleRecord={() => {}}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Foto PNG' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Gravar/ })).not.toBeInTheDocument()
+  })
+
+  it('gravando: botão vira parar (aria-pressed) e o cronômetro avança até 60 s', () => {
+    vi.useFakeTimers()
+    const started = Date.now() - 12_000
+    const { container } = render(
+      <CaptureBar
+        state={{
+          status: 'gravando',
+          startedAtMs: started,
+          limitMs: 60_000,
+          hasAudio: false,
+        }}
+        recorderSupported
+        onPhoto={() => {}}
+        onToggleRecord={() => {}}
+      />,
+    )
+    const stop = screen.getByRole('button', { name: 'Parar gravação' })
+    expect(stop).toHaveAttribute('aria-pressed', 'true')
+    act(() => {
+      vi.advanceTimersByTime(600)
+    })
+    const timer = container.querySelector('span[class*="timer"]')
+    expect(timer?.textContent).toBe('12s / 60s')
+    vi.useRealTimers()
+  })
+
+  it('salva: status honesto com nome real e tamanho real', () => {
+    render(
+      <CaptureBar
+        state={{
+          status: 'salva',
+          kind: 'video',
+          filename: 'rotroscop-20261129-200509.mp4',
+          mime: 'video/mp4',
+          bytes: 3_145_728,
+        }}
+        recorderSupported
+        onPhoto={() => {}}
+        onToggleRecord={() => {}}
+      />,
+    )
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'rotroscop-20261129-200509.mp4 · 3.0 MB',
+    )
   })
 })
 

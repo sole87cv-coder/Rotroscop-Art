@@ -14,6 +14,10 @@ import type { EffectPipeline } from './pipeline'
 
 export interface LoopHandle {
   stop(): void
+  /** Copia o próximo quadro renderizado como PNG (foto S3). */
+  requestPhoto(): Promise<Blob | null>
+  /** Gravação ativa: trava nível/resolução (contrato: canvas não muda). */
+  setRecordingLock(locked: boolean): void
 }
 
 export interface LoopOptions {
@@ -43,6 +47,27 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
   const hasRvfc = typeof win.requestVideoFrameCallback === 'function'
   let stopped = false
   let currentLevel: PerfLevelId = 'leve'
+  let recordingLocked = false
+  let photoCb: ((blob: Blob | null) => void) | null = null
+  let copyCanvas: HTMLCanvasElement | null = null
+
+  // Snapshot no MESMO task do renderFrame: com preserveDrawingBuffer=false
+  // o buffer só é limpo na composição — drawImage aqui é seguro e barato.
+  const snapshot = (cb: (blob: Blob | null) => void): void => {
+    const src = pipeline.canvas
+    if (!copyCanvas) copyCanvas = document.createElement('canvas')
+    if (copyCanvas.width !== src.width || copyCanvas.height !== src.height) {
+      copyCanvas.width = src.width
+      copyCanvas.height = src.height
+    }
+    const ctx = copyCanvas.getContext('2d')
+    if (!ctx) {
+      cb(null)
+      return
+    }
+    ctx.drawImage(src, 0, 0)
+    copyCanvas.toBlob((b) => cb(b), 'image/png')
+  }
 
   const frame = (now: number): void => {
     if (stopped) return
@@ -58,7 +83,7 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
         const s = source as { videoWidth?: number; videoHeight?: number; width?: number; height?: number }
         const vw = s.videoWidth ?? s.width ?? 0
         const vh = s.videoHeight ?? s.height ?? 0
-        if (vw > 0 && vh > 0) {
+        if (vw > 0 && vh > 0 && !recordingLocked) {
           pipeline.setSize(PERF_LEVELS[currentLevel], vw / vh)
         }
         const dtSec = dtMs / 1000
@@ -66,6 +91,11 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
         if (!frozen) effectTime += dtSec
         // com frozen, effectTime não avança: linhas e água congelam (determinismo)
         pipeline.renderFrame(source, params, dtSec, effectTime)
+        if (photoCb) {
+          const cb = photoCb
+          photoCb = null
+          snapshot(cb)
+        }
       }
     }
 
@@ -89,14 +119,20 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
     if (fps === null || p95 === null) return
 
     let level: PerfLevelId
-    const choice = getLevelChoice()
-    if (choice === 'auto') {
-      const decision = adaptive.update(fps, performance.now())
-      level = decision ? decision.level : currentLevel
-      if (decision?.changed) currentLevel = level
+    if (recordingLocked) {
+      // gravação em curso: nível congelado — o arquivo não pode trocar de
+      // resolução no meio (contrato de captura)
+      level = currentLevel
     } else {
-      level = choice
-      currentLevel = choice
+      const choice = getLevelChoice()
+      if (choice === 'auto') {
+        const decision = adaptive.update(fps, performance.now())
+        level = decision ? decision.level : currentLevel
+        if (decision?.changed) currentLevel = level
+      } else {
+        level = choice
+        currentLevel = choice
+      }
     }
 
     const spec = PERF_LEVELS[level]
@@ -112,7 +148,7 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
     const mem = bufferMemoryMb(iw, ih, RGBA8_BYTES_PER_PIXEL, BUDGET_BUFFER_COUNT)
 
     // aplica o nível escolhido nos buffers (setSize é no-op se o tamanho não mudou)
-    pipeline.setSize(PERF_LEVELS[currentLevel], aspect)
+    if (!recordingLocked) pipeline.setSize(PERF_LEVELS[currentLevel], aspect)
 
     opts.onSample?.({
       fps: Math.round(fps * 10) / 10,
@@ -133,6 +169,15 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
       window.clearInterval(sampler)
       if (rvfcHandle && win.cancelVideoFrameCallback) win.cancelVideoFrameCallback(rvfcHandle)
       cancelAnimationFrame(raf)
+    },
+    requestPhoto() {
+      if (stopped) return Promise.reject(new Error('Loop de renderização parado'))
+      return new Promise<Blob | null>((resolve) => {
+        photoCb = resolve
+      })
+    },
+    setRecordingLock(locked: boolean) {
+      recordingLocked = locked
     },
   }
 }

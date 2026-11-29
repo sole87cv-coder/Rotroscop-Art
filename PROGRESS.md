@@ -4,10 +4,11 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-- **Fase:** S2 concluído — aguardando aprovação para S3
-- **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`)
+- **Fase:** S3 concluído — aguardando aprovação para S4
+- **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`)
 - **Data da última atualização:** 2026-11-29
 - **Roteiro oficial:** README.md §9 (checklist de sprints + regras de método)
+- **Ambiente principal de teste em celular:** https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1 (Pages, HTTPS pronto)
 
 ## Feito no S2
 
@@ -34,7 +35,35 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   nova)
 - **Palco NÃO entra** (é S4; regra 2 — sem botão morto)
 
+## Feito no S3
+
+- **Foto PNG** (`loop.requestPhoto` + snapshot no mesmo task do render —
+  `preserveDrawingBuffer` continua false, zero custo por quadro):
+  `src/capture/filenames.ts` (`rotroscop-AAAAMMDD-HHMMSS.png`) +
+  `src/capture/saveFile.ts` (Web Share de arquivos quando suportado,
+  senão download; share cancelado cai para download)
+- **Clipe ≤ 60 s** (`src/capture/recorder.ts` — `ClipRecorder`): máquina de
+  estados do contrato `CaptureState` (ociosa→preparando→gravando→
+  finalizando→salva|erro), MP4→WebM por `isTypeSupported` (escolha real
+  medida: Chrome desktop gravou `avc1` MP4), auto-stop em
+  `RECORDING_LIMIT_MS`, **blob sempre entregue ao salvamento via `onSaved`**
+  (inclusive no auto-stop)
+- **Proteção do arquivo** (aceite "troca de câmera não corrompe"): durante a
+  gravação o loop trava o nível adaptativo (`setRecordingLock`) — o canvas
+  não muda de tamanho — e o botão trocar câmera fica desabilitado
+- **UI** (`src/components/CaptureBar.tsx`): foto + gravar no centro da linha
+  de ações (botões quadrados 48 px do design); gravando: botão vira parar,
+  Laranja-Tinta + cronômetro `Ns / 60s`; status honesto
+  (nome real + tamanho real); botão de gravar invisível sem suporte (regra 2)
+
 ## Evidências (regra 2 — quatro níveis)
+
+**Testado em aparelho real (responsável, 2026-11-29, via link do Pages):**
+
+- Arraste dos sliders e abertura/fechamento do sheet por toque e swipe —
+  **OK no celular real** usando https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1
+- (S3 ainda não testado no celular — foto/share/gravar via Pages ficam para
+  a próxima rodada do usuário no aparelho)
 
 **Testado ao vivo (navegador, `?demo=1`, 390×844):**
 
@@ -49,10 +78,26 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 - Zero erros de console; métricas visíveis acima do sheet (130 fps · leve ·
   512×910 · ~14,9 MB — desktop, software)
 
+**Testado ao vivo — S3 Captura (navegador, `?demo=1`):**
+
+- Foto: PNG real de 1.076.882 bytes; magic `89 50 4E 47 0D 0A 1A 0A` ✓;
+  decodificado fora do app — imagem é o quadro processado (regiões
+  chapadas + traço + grão) ✓
+- Clipe: MP4 `video/mp4;codecs=avc1.42e01e` escolhido por isTypeSupported;
+  caixas `ftyp`+`moov`+`mdat` presentes ✓; extensão real no nome do arquivo ✓
+- Trava de gravação: durante o clipe, métricas permaneceram `leve · 512×910`;
+  após parar, adaptativo voltou a promover (`medio · 600×1066`) — o canvas
+  não mudou de tamanho durante o arquivo ✓
+- Bug pego pelo QA e corrigido: o blob do clipe era criado só para medir
+  bytes e descartado (status dizia "salva" sem arquivo); agora `onSaved`
+  entrega o blob ao share/download sempre, com teste dedicado
+- Zero erros de console em todo o fluxo
+
 **Verificado em build/teste automatizado:**
 
-- typecheck, oxlint (0 warnings), **43/43 testes** (13 novos em
-  `tests/components.test.tsx`), build ok
+- typecheck, oxlint (0 warnings), **57/57 testes** (S2: 13 em
+  `tests/components.test.tsx`; S3: 11 em `tests/capture.test.ts` + 3 na
+  barra de captura), build ok
 - Deploy Pages validado ao vivo: workflows `Rotroscopia_Art` #1/#2 verdes;
   fontes `Syne-var.ttf`/`Inter-var.ttf` respondem **200** em
   `/Rotroscop-Art/fonts/` (Vite 8 reescreve `url()` do public com `base`;
@@ -60,12 +105,15 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 **Implementado, não testado:**
 
-- Arraste por toque em aparelho real (pointer capture funciona no mouse;
-  gesto de polegar no sheet ainda não validado no emulador)
-- Swipe vertical na alça (lógica pronta, não provocada ao vivo)
+- Web Share de arquivos no celular real (no desktop o caminho testado foi
+  download; o share é o esperado no Android — validar na próxima rodada
+  via Pages)
+- Botão trocar câmera desabilitado durante gravação com CÂMERA REAL
+  (no demo o botão nem aparece; lógica e atributo `disabled` prontos)
+- Gravação em aparelho real (codec/limite podem diferir do desktop)
 
-**Não feito (próximos sprints):** captura S3, Palco S4, áudio S5,
-importação S6, estabilização S7.
+**Não feito (próximos sprints):** Palco S4, áudio S5, importação S6,
+estabilização S7.
 
 ## Decisões registradas nesta sessão
 
@@ -80,12 +128,13 @@ importação S6, estabilização S7.
 
 ## Pendências / próximos passos
 
-1. Usuário aprova S2 (ou pede ajustes de aparência dos controles)
-2. **S3**: foto PNG + gravação ≤ 60 s (MP4→WebM por `isTypeSupported`),
-   share/download; aceite: arquivos abrem fora do app; troca de câmera não
-   corrompe
-3. Testar swipe/toque do sheet no emulador Android (pendência acima)
-4. Aparelho real continua "não testado" até confirmação do usuário
+1. S2 aprovado (inclui validação em aparelho real) ✓ · S3 concluído (tag `s3`)
+2. Usuário testa S3 no celular via Pages: foto (share), clipe (share), e
+   mede fps reais com câmera ao vivo (não-demo)
+3. **S4** (aguardando aprovação): Modo Palco e gestos — tela sem interface;
+   entrada/saída por toque longo/swipe conforme PLANO §8 (risco 5); aceite:
+   sem conflito com o sheet, inclusive gravando
+4. Paletas: hex ainda [proposta]; share em iOS a validar na matriz §6
 
 ## Como voltar
 

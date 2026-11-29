@@ -1,13 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import type { CameraState, EffectParams, PerfLevelId, PerfSample } from '../contracts'
+import type {
+  CameraState,
+  CaptureState,
+  EffectParams,
+  PerfLevelId,
+  PerfSample,
+} from '../contracts'
 import { CameraController } from '../camera/cameraController'
 import { EffectPipeline, WebGLNotSupportedError } from '../effect/pipeline'
 import { startRenderLoop, type LoopHandle } from '../effect/loop'
 import { createDemoPattern } from '../effect/demoPattern'
 import { loadSettings } from '../settings/settingsStore'
 import { useEffectControls } from '../hooks/useEffectControls'
+import { ClipRecorder, recorderSupported } from '../capture/recorder'
+import { buildCaptureFilename } from '../capture/filenames'
+import { saveCapture } from '../capture/saveFile'
 import ControlsSheet from './ControlsSheet'
+import CaptureBar from './CaptureBar'
 import { IconSwitchCamera } from './icons'
 import styles from './CameraStage.module.css'
 
@@ -41,6 +51,10 @@ export default function CameraStage() {
   const [running, setRunning] = useState(false)
   // S2: espelho React dos parâmetros; escreve no objeto do loop em tempo real.
   const controls = useEffectControls(paramsRef)
+  // S3: captura
+  const recorderRef = useRef<ClipRecorder | null>(null)
+  const [capture, setCapture] = useState<CaptureState>({ status: 'ociosa' })
+  const recSupported = useMemo(() => recorderSupported(), [])
   const query = new URLSearchParams(window.location.search)
   const demo = query.get('demo') === '1'
   // ?cam=HD User Facing → fixa webcam por rótulo (desktop; só tem label após
@@ -90,6 +104,8 @@ export default function CameraStage() {
 
     return () => {
       unsub()
+      recorderRef.current?.dispose()
+      recorderRef.current = null
       loopRef.current?.stop()
       loopRef.current = null
       controller.stop()
@@ -151,6 +167,60 @@ export default function CameraStage() {
     startLoop()
     setRunning(true)
   }, [startLoop])
+
+  // S3: foto — lê o próximo quadro do loop e salva PNG (share ou download)
+  const handlePhoto = useCallback(async () => {
+    const loop = loopRef.current
+    if (!loop) return
+    setCapture({ status: 'preparando', kind: 'photo' })
+    try {
+      const blob = await loop.requestPhoto()
+      if (!blob) {
+        setCapture({ status: 'erro', message: 'Não foi possível ler o quadro' })
+        return
+      }
+      const filename = buildCaptureFilename('png')
+      await saveCapture(blob, filename, 'image/png')
+      setCapture({
+        status: 'salva',
+        kind: 'photo',
+        filename,
+        mime: 'image/png',
+        bytes: blob.size,
+      })
+    } catch (err) {
+      setCapture({
+        status: 'erro',
+        message: err instanceof Error ? err.message : 'Erro na foto',
+      })
+    }
+  }, [])
+
+  // S3: clipe — grava do canvas com nível travado; troca de câmera bloqueia
+  const handleToggleRecord = useCallback(async () => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const rec = recorderRef.current
+    if (rec) {
+      loopRef.current?.setRecordingLock(false)
+      await rec.stop()
+      recorderRef.current = null
+      return
+    }
+    const next = new ClipRecorder(canvas, undefined, setCapture, (blob, meta) => {
+      // share (celular) ou download (desktop) — nunca descartar o clipe
+      void saveCapture(blob, meta.filename, meta.mime)
+    })
+    if (next.start()) {
+      recorderRef.current = next
+      loopRef.current?.setRecordingLock(true)
+    } else {
+      setCapture(next.state)
+    }
+  }, [])
+
+  const recording =
+    capture.status === 'gravando' || capture.status === 'finalizando'
 
   // fallback Canvas2D quando não há WebGL2: desenho direto com filtro simples
   useEffect(() => {
@@ -238,12 +308,22 @@ export default function CameraStage() {
       {(camera.status === 'ativa' || demo) && (
         <div className={styles.topBar}>
           {demo && <span className={styles.badge}>demo</span>}
+          {running && ui?.kind !== 'camera2d-fallback' && (
+            <CaptureBar
+              state={capture}
+              recorderSupported={recSupported}
+              onPhoto={handlePhoto}
+              onToggleRecord={handleToggleRecord}
+            />
+          )}
           {camera.status === 'ativa' && (
             <button
               type="button"
               className={styles.btnSquare}
               onClick={handleSwitch}
               aria-label="Trocar câmera"
+              disabled={recording}
+              title={recording ? 'Indisponível durante a gravação' : 'Trocar câmera'}
             >
               <IconSwitchCamera size={20} />
             </button>

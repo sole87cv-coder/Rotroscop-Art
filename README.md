@@ -31,8 +31,8 @@ O app NÃO faz: não usa IA nem segmentação (é aproximação estilizada em GP
 não tem backend, analytics ou CDN; não mexe nas mídias do usuário; não é
 filtro de rede social.
 
-> **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ (tags `s0`, `s1`, `s2`) · próximo:
-> **S3 — Captura** ⬜ (aguardando aprovação).
+> **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ (tags `s0`…`s3`) · próximo:
+> **S4 — Modo Palco e gestos** ⬜ (aguardando aprovação).
 > Roteiro fixo e método obrigatório: [seção 9](#9-roteiro-fixo-sprints-e-método).
 > Se você é outra pessoa ou outra IA: leia a seção 9 **antes** de tocar em
 > qualquer arquivo. Não invente passos.
@@ -201,7 +201,7 @@ responsável aprovar o próximo.
       no canvas `.kombai/canvas/rotroscop-art-ui.canvas` (Visor, Controles,
       Paleta, Palco) — implementar conforme o design, sem improvisar layout.
       _Aceite:_ resposta em tempo real; look restaurável.
-- [ ] **S3 — Captura** · foto PNG com efeito, gravação ≤ 60 s via
+- [x] **S3 — Captura** (tag `s3`) · foto PNG com efeito, gravação ≤ 60 s via
       MediaRecorder (MP4 → WebM escolhido por `isTypeSupported`), share/download,
       extensão real do formato salvo.
       _Aceite:_ arquivos abrem fora do app; troca de câmera não corrompe.

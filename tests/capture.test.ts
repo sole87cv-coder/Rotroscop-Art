@@ -1,0 +1,193 @@
+/**
+ * Testes do S3 — Captura.
+ * Aceite coberto: extensão real do formato, limite de 60 s, estados do
+ * contrato, share/download. MediaRecorder é injetado (sem navegador).
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { RECORDING_LIMIT_MS } from '../src/contracts'
+import { ClipRecorder, recorderSupported, type RecorderDeps } from '../src/capture/recorder'
+import { buildCaptureFilename, formatBytes } from '../src/capture/filenames'
+import { saveCapture } from '../src/capture/saveFile'
+
+class FakeRecorder {
+  static last: FakeRecorder | null = null
+  state: 'inactive' | 'recording' | 'stopped' = 'inactive'
+  ondataavailable: ((e: { data: Blob }) => void) | null = null
+  onerror: (() => void) | null = null
+  onstop: (() => void) | null = null
+  timeslice = 0
+  stream: unknown
+  options: { mimeType: string }
+
+  constructor(stream: unknown, options: { mimeType: string }) {
+    this.stream = stream
+    this.options = options
+    FakeRecorder.last = this
+  }
+
+  start(timeslice: number): void {
+    this.timeslice = timeslice
+    this.state = 'recording'
+  }
+
+  stop(): void {
+    this.state = 'inactive'
+    this.ondataavailable?.({ data: new Blob(['x'.repeat(100)]) })
+    this.onstop?.()
+  }
+}
+
+function makeDeps(supportedMimes: readonly string[]): RecorderDeps {
+  return {
+    createStream: () => ({ getTracks: () => [] }) as unknown as MediaStream,
+    RecorderCtor: FakeRecorder as unknown as typeof MediaRecorder,
+    isTypeSupported: (m) => supportedMimes.includes(m),
+  }
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+describe('buildCaptureFilename / formatBytes', () => {
+  it('data local AAAAMMDD-HHMMSS com a extensão pedida', () => {
+    const d = new Date(2026, 10, 29, 20, 5, 9)
+    expect(buildCaptureFilename('png', d)).toBe('rotroscop-20261129-200509.png')
+    expect(buildCaptureFilename('mp4', d)).toBe('rotroscop-20261129-200509.mp4')
+    expect(buildCaptureFilename('webm', d)).toBe('rotroscop-20261129-200509.webm')
+  })
+
+  it('formata tamanhos', () => {
+    expect(formatBytes(500)).toBe('500 B')
+    expect(formatBytes(2048)).toBe('2 KB')
+    expect(formatBytes(3_145_728)).toBe('3.0 MB')
+  })
+})
+
+describe('ClipRecorder (máquina de estados do contrato)', () => {
+  it('ociosa → preparando → gravando → finalizando → salva, com extensão real', async () => {
+    const states: string[] = []
+    const rec = new ClipRecorder(
+      document.createElement('canvas'),
+      makeDeps(['video/webm']),
+      (s) => states.push(s.status),
+    )
+    expect(rec.start()).toBe(true)
+    expect(states).toEqual(['preparando', 'gravando'])
+    const g = rec.state
+    if (g.status !== 'gravando') throw new Error('esperava gravando')
+    expect(g.hasAudio).toBe(false)
+    expect(FakeRecorder.last?.timeslice).toBe(1000)
+
+    await rec.stop()
+    expect(states).toEqual(['preparando', 'gravando', 'finalizando', 'salva'])
+    const s = rec.state
+    if (s.status !== 'salva') throw new Error('esperava salva')
+    expect(s.mime).toBe('video/webm')
+    expect(s.filename.endsWith('.webm')).toBe(true)
+    expect(s.bytes).toBe(100)
+  })
+
+  it('sem formato suportado: start=false e estado erro', () => {
+    const states: string[] = []
+    const rec = new ClipRecorder(
+      document.createElement('canvas'),
+      makeDeps([]),
+      (s) => states.push(s.status),
+    )
+    expect(rec.start()).toBe(false)
+    expect(states).toEqual(['erro'])
+  })
+
+  it('auto-stop no limite de 60 s do contrato', async () => {
+    vi.useFakeTimers()
+    const rec = new ClipRecorder(document.createElement('canvas'), makeDeps(['video/mp4']))
+    expect(rec.start()).toBe(true)
+    vi.advanceTimersByTime(RECORDING_LIMIT_MS + 10)
+    await Promise.resolve()
+    const s = rec.state
+    if (s.status !== 'salva') throw new Error(`esperava salva, veio ${s.status}`)
+    expect(s.filename.endsWith('.mp4')).toBe(true)
+  })
+
+  it('entrega o blob real ao callback onSaved (bug pego no QA: blob era descartado)', async () => {
+    const saved: { size: number; name: string; mime: string }[] = []
+    const rec = new ClipRecorder(
+      document.createElement('canvas'),
+      makeDeps(['video/webm']),
+      undefined,
+      (blob, meta) => saved.push({ size: blob.size, name: meta.filename, mime: meta.mime }),
+    )
+    rec.start()
+    await rec.stop()
+    expect(saved).toHaveLength(1)
+    expect(saved[0]!.size).toBe(100)
+    expect(saved[0]!.name.endsWith('.webm')).toBe(true)
+    expect(saved[0]!.mime).toBe('video/webm')
+  })
+
+  it('mp4 tem prioridade sobre webm quando ambos suportados', () => {
+    const rec = new ClipRecorder(
+      document.createElement('canvas'),
+      makeDeps(['video/mp4', 'video/webm']),
+    )
+    rec.start()
+    expect(FakeRecorder.last?.options.mimeType).toBe('video/mp4')
+  })
+
+  it('recorderSupported é false onde MediaRecorder não existe (jsdom)', () => {
+    expect(recorderSupported()).toBe(false)
+  })
+})
+
+describe('saveCapture', () => {
+  it('baixa quando share não existe', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {})
+    const method = await saveCapture(new Blob(['abc']), 'x.png', 'image/png')
+    expect(method).toBe('download')
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+    const anchor = clickSpy.mock.instances[0] as unknown as HTMLAnchorElement
+    expect(anchor.download).toBe('x.png')
+  })
+
+  it('compartilha quando canShare aceita arquivos', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(window.navigator, 'share', { value: share, configurable: true })
+    Object.defineProperty(window.navigator, 'canShare', {
+      value: (d: ShareData) => Array.isArray(d.files) && d.files.length > 0,
+      configurable: true,
+    })
+    const method = await saveCapture(new Blob(['abc']), 'y.mp4', 'video/mp4')
+    expect(method).toBe('share')
+    expect(share).toHaveBeenCalledTimes(1)
+    const data = share.mock.calls[0]?.[0] as ShareData
+    const file = data.files?.[0]
+    expect(file?.name).toBe('y.mp4')
+    expect(file?.type).toBe('video/mp4')
+  })
+
+  it('share cancelado cai para download sem perder o arquivo', async () => {
+    Object.defineProperty(window.navigator, 'share', {
+      value: vi.fn().mockRejectedValue(new DOMException('cancelado', 'AbortError')),
+      configurable: true,
+    })
+    Object.defineProperty(window.navigator, 'canShare', {
+      value: () => true,
+      configurable: true,
+    })
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {})
+    const method = await saveCapture(new Blob(['abc']), 'z.webm', 'video/webm')
+    expect(method).toBe('download')
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+  })
+})
