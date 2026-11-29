@@ -4,7 +4,8 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-- **Fase:** S3 concluído — aguardando aprovação para S4
+- **Fase:** sessão encerrada por hoje — S0–S3 prontos e publicados;
+  **S4 (Palco/gestos) aguarda aprovação**
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`)
 - **Data da última atualização:** 2026-11-29
 - **Roteiro oficial:** README.md §9 (checklist de sprints + regras de método)
@@ -55,6 +56,18 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   de ações (botões quadrados 48 px do design); gravando: botão vira parar,
   Laranja-Tinta + cronômetro `Ns / 60s`; status honesto
   (nome real + tamanho real); botão de gravar invisível sem suporte (regra 2)
+
+## Fora de sprint — encerramento do dia (2026-11-29, noite)
+
+- **Câmera testável no Pages com `?demo=1`:** o estado pré-câmera passou a
+  mostrar _Rodar demo_ **e** _Iniciar câmera_ (antes, o flag demo escondia a
+  câmera); alternância **dianteira/traseira** pelo botão quadrado (já existia
+  com câmera ativa)
+- **Marca @V1suart:** crédito discreto no estado pré-câmera e no visor
+  (cinza-baixa, só decorativo); queimada na foto PNG (tamanho relativo ao
+  quadro, sombra sutil); vídeo sem marca — documentado no README §1
+- **README §3:** rota principal do celular agora é o link do Pages (HTTPS
+  nativo); túnel/cloudflared rebaixado a método de desenvolvimento
 
 ## Evidências (regra 2 — quatro níveis)
 

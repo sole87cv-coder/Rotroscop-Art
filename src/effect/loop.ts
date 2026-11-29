@@ -66,6 +66,16 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
       return
     }
     ctx.drawImage(src, 0, 0)
+    // marca d'água discreta queimada na foto: crédito @V1suart
+    const wm = Math.max(11, Math.round(copyCanvas.width / 40))
+    ctx.font = `600 ${wm}px Inter, system-ui, sans-serif`
+    ctx.textAlign = 'right'
+    ctx.textBaseline = 'bottom'
+    ctx.shadowColor = 'rgba(19, 19, 24, 0.75)'
+    ctx.shadowBlur = wm / 3
+    ctx.fillStyle = 'rgba(245, 241, 230, 0.55)'
+    ctx.fillText('@V1suart', copyCanvas.width - wm, copyCanvas.height - wm)
+    ctx.shadowBlur = 0
     copyCanvas.toBlob((b) => cb(b), 'image/png')
   }
 

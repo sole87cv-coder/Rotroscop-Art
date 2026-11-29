@@ -31,6 +31,9 @@ O app NÃO faz: não usa IA nem segmentação (é aproximação estilizada em GP
 não tem backend, analytics ou CDN; não mexe nas mídias do usuário; não é
 filtro de rede social.
 
+Crédito: marca **@V1suart** discreta no visor e queimada nas fotos PNG; o
+vídeo não leva marca (é o canvas cru do efeito).
+
 > **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ (tags `s0`…`s3`) · próximo:
 > **S4 — Modo Palco e gestos** ⬜ (aguardando aprovação).
 > Roteiro fixo e método obrigatório: [seção 9](#9-roteiro-fixo-sprints-e-método).
@@ -52,8 +55,15 @@ filtro de rede social.
   `npm run preview`.
 - **Testes:** `npm run test`. **Tipos:** `npm run typecheck`.
   **Lint:** `npm run lint`.
-- **No celular (exige HTTPS):** a câmera só funciona em contexto seguro.
-  Método funcional sem instalar nada no projeto:
+- **No celular (rota principal de hoje — GitHub Pages):** abra
+  https://sole87cv-coder.github.io/Rotroscop-Art/ no Chrome do celular —
+  HTTPS nativo, a câmera funciona sem túnel nem certificado. Toque em
+  **Iniciar câmera** e permita o acesso; o botão quadrado no topo-direito
+  alterna **dianteira/traseira**. Com `?demo=1` na URL aparecem dois
+  botões: _Rodar demo_ (padrão sintético, dispensa câmera) e _Iniciar
+  câmera_ (ao vivo).
+- **No celular pela rede local (desenvolvimento antes do push):** a câmera
+  só funciona em contexto seguro. Método funcional sem instalar nada no projeto:
   1. `npm run dev -- --host` (anote o endereço da rede).
   2. Em outro terminal: `npx cloudflared tunnel --url http://localhost:5173`
      (ou `npx ngrok http 5173`). Ele devolve um endereço `https://...`.
@@ -75,7 +85,8 @@ filtro de rede social.
 - **Webcam HD do laptop (teste local com imagem real):** `npm run test:webcam`
   abre Chrome/Edge com a câmera integrada (`HD User Facing`) e permissão
   auto-concedida — sem pop-up, sem HTTPS. Para escolher outra câmera, o app
-  usa `facingMode`; a seleção por dispositivo chega no S2 (controles).
+  usa `facingMode` (botão dianteira/traseira no visor); a seleção por
+  dispositivo específico no desktop é o `?cam=` (já disponível).
 - **Publicar:** `dist/` é 100% estático. Qualquer hospedagem serve
   (GitHub Pages, Netlify, Vercel). HTTPS é obrigatório para a câmera.
 - **Site de testes e diagnósticos (GitHub Pages):**

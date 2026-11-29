@@ -141,8 +141,8 @@ export default function CameraStage() {
     })
   }, [getSource])
 
-  const handleStart = useCallback(async () => {
-    if (demo) {
+  const handleStart = useCallback(async (mode: 'demo' | 'camera') => {
+    if (mode === 'demo') {
       startLoop()
       setRunning(true)
       return
@@ -154,7 +154,7 @@ export default function CameraStage() {
     setRunning(true)
     // desktop com ?cam=: troca para a webcam nomeada assim que houver labels
     await reconcileCamera(video)
-  }, [demo, startLoop, reconcileCamera])
+  }, [startLoop, reconcileCamera])
 
   const handleSwitch = useCallback(async () => {
     const video = videoRef.current
@@ -274,10 +274,22 @@ export default function CameraStage() {
 
       {camera.status === 'desligada' && (
         <div className={styles.overlay}>
-          <button type="button" className={styles.primary} onClick={handleStart}>
-            {demo ? 'Rodar demo' : 'Iniciar câmera'}
-          </button>
+          {demo ? (
+            <>
+              <button type="button" className={styles.primary} onClick={() => handleStart('demo')}>
+                Rodar demo
+              </button>
+              <button type="button" className={styles.secondary} onClick={() => handleStart('camera')}>
+                Iniciar câmera
+              </button>
+            </>
+          ) : (
+            <button type="button" className={styles.primary} onClick={() => handleStart('camera')}>
+              Iniciar câmera
+            </button>
+          )}
           <p className={styles.hint}>O processamento acontece no aparelho.</p>
+          <p className={styles.credit}>@V1suart</p>
         </div>
       )}
 
@@ -346,6 +358,12 @@ export default function CameraStage() {
           {sample.fps} fps · p95 {sample.p95FrameMs} ms · {sample.level} ·{' '}
           {sample.internalWidth}×{sample.internalHeight} · ~{sample.estimatedMemoryMb} MB
         </div>
+      )}
+
+      {running && (
+        <span className={styles.creditLive} aria-hidden="true">
+          @V1suart
+        </span>
       )}
     </div>
   )
