@@ -12,6 +12,8 @@ export interface ControlsSheetProps {
   onNumeric: (key: EffectNumericKey, value: number) => void
   onPalette: (id: PaletteId) => void
   onReset: () => void
+  /** Opcional: chamado quando o sheet abre/fecha. Usado para coordenar com gestos de Palco. */
+  onOpenChange?: (open: boolean) => void
 }
 
 type SheetView = 'controls' | 'palettes'
@@ -54,6 +56,7 @@ export default function ControlsSheet({
   onNumeric,
   onPalette,
   onReset,
+  onOpenChange,
 }: ControlsSheetProps) {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<SheetView>('controls')
@@ -62,6 +65,14 @@ export default function ControlsSheet({
   const swipedRef = useRef(false)
 
   const selectedPalette = paletteById(params.palette)
+
+  const setOpenState = (nextOpen: boolean | ((prev: boolean) => boolean)) => {
+    setOpen((prev) => {
+      const next = typeof nextOpen === 'function' ? nextOpen(prev) : nextOpen
+      onOpenChange?.(next)
+      return next
+    })
+  }
 
   const handleGrabberPointerDown = (e: PointerEvent<HTMLButtonElement>): void => {
     startYRef.current = e.clientY
@@ -74,10 +85,10 @@ export default function ControlsSheet({
     if (start === null) return
     const dy = e.clientY - start
     if (dy <= -SWIPE_THRESHOLD_PX) {
-      setOpen(true)
+      setOpenState(true)
       swipedRef.current = true
     } else if (dy >= SWIPE_THRESHOLD_PX) {
-      setOpen(false)
+      setOpenState(false)
       swipedRef.current = true
     }
   }
@@ -88,7 +99,7 @@ export default function ControlsSheet({
       swipedRef.current = false
       return
     }
-    setOpen((o) => !o)
+    setOpenState((o) => !o)
   }
 
   return (

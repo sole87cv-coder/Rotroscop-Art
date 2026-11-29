@@ -34,8 +34,8 @@ filtro de rede social.
 Crédito: marca **@V1suart** discreta no visor e queimada nas fotos PNG; o
 vídeo não leva marca (é o canvas cru do efeito).
 
-> **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ (tags `s0`…`s3`) · próximo:
-> **S4 — Modo Palco e gestos** ⬜ (aguardando aprovação).
+> **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ · S4 ✅ (tags `s0`…`s4`) · próximo:
+> **S5 — Áudio reativo** ⬜ (aguardando aprovação).
 > Roteiro fixo e método obrigatório: [seção 9](#9-roteiro-fixo-sprints-e-método).
 > Se você é outra pessoa ou outra IA: leia a seção 9 **antes** de tocar em
 > qualquer arquivo. Não invente passos.
@@ -216,7 +216,7 @@ responsável aprovar o próximo.
       MediaRecorder (MP4 → WebM escolhido por `isTypeSupported`), share/download,
       extensão real do formato salvo.
       _Aceite:_ arquivos abrem fora do app; troca de câmera não corrompe.
-- [ ] **S4 — Modo Palco e gestos** · tela sem nenhuma interface (só o
+- [x] **S4 — Modo Palco e gestos** (tag `s4`) · tela sem nenhuma interface (só o
       quadro); entrada/saída por gestos conforme PLANO.md §8 (risco 5): tempos
       300/500 ms, swipe ≥ 60 px, ignorando bordas do sistema.
       _Aceite:_ sem conflito com o bottom sheet, inclusive gravando.

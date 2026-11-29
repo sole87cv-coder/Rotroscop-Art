@@ -4,9 +4,8 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-- **Fase:** sessão encerrada por hoje — S0–S3 prontos e publicados;
-  **S4 (Palco/gestos) aguarda aprovação**
-- **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`)
+- **Fase:** S0–S4 prontos; **S5 (Áudio reativo) aguarda aprovação**
+- **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`)
 - **Data da última atualização:** 2026-11-29
 - **Roteiro oficial:** README.md §9 (checklist de sprints + regras de método)
 - **Ambiente principal de teste em celular:** https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1 (Pages, HTTPS pronto)
@@ -56,6 +55,21 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   de ações (botões quadrados 48 px do design); gravando: botão vira parar,
   Laranja-Tinta + cronômetro `Ns / 60s`; status honesto
   (nome real + tamanho real); botão de gravar invisível sem suporte (regra 2)
+
+## Feito no S4
+
+- **Modo Palco** (`src/contracts/stage.ts`, `src/hooks/useStageGestures.ts`,
+  `src/components/CameraStage.tsx`): tela sem nenhuma interface (só o quadro
+  do efeito); entrada por toque longo ≥ 300 ms, saída por toque longo ≥ 500 ms
+  OU swipe ≥ 60 px; ignora safe areas do sistema (32 px das bordas).
+- **Sem conflito com bottom sheet** (regra 5 do PLANO): gestos desabilitados
+  quando o sheet está aberto; o hook recebe `sheetOpen` do ControlsSheet via
+  `onOpenChange`.
+- **Funciona durante gravação**: variável `recording` não bloqueia gestos de
+  Palco; troca de câmera permanece desabilitada só pela gravação, não pelo Palco.
+- **Contratos e testes**: `StageMode`, `StageGestureConfig`, `isStageMode`,
+  `clampStageMode` em `src/contracts/stage.ts`; 3 testes em `tests/contracts.test.ts`.
+- **Build/testes**: typecheck, lint, 62/62 testes, build OK.
 
 ## Bugfix — "câmera liga mas não grava" no Android (2026-11-29, noite)
 
@@ -154,9 +168,9 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 
 **Verificado em build/teste automatizado:**
 
-- typecheck, oxlint (0 warnings), **59/59 testes** (S2: 13 em
+- typecheck, oxlint (0 warnings), **62/62 testes** (S2: 13 em
   `tests/components.test.tsx` + 3 da barra de captura; S3/bugfix: 13 em
-  `tests/capture.test.ts`), build ok
+  `tests/capture.test.ts`; S4: 3 em `tests/contracts.test.ts`), build ok
 - Deploy Pages validado ao vivo: workflows `Rotroscopia_Art` #1–#6 verdes
   (#6 = fix do chip de salvamento, 33 s);
   fontes `Syne-var.ttf`/`Inter-var.ttf` respondem **200** em
@@ -172,8 +186,7 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   (no demo o botão nem aparece; lógica e atributo `disabled` prontos)
 - Gravação em aparelho real (codec/limite podem diferir do desktop)
 
-**Não feito (próximos sprints):** Palco S4, áudio S5, importação S6,
-estabilização S7.
+**Não feito (próximos sprints):** áudio S5, importação S6, estabilização S7.
 
 ## Decisões registradas nesta sessão
 
@@ -189,17 +202,15 @@ estabilização S7.
 ## Pendências / próximos passos
 
 1. S2 aprovado (inclui validação em aparelho real) ✓ · S3 concluído (tag
-   `s3`) · bugfix do salvamento no Android publicado (run #6) ✓
+   `s3`) · S4 concluído (tag `s4`) · bugfix do salvamento no Android publicado (run #6) ✓
 2. Amanhã, no celular via Pages: confirmar que o **chip de arquivo** salva
    de verdade (compartilhar/Downloads), foto com marca @V1suart, e medir
-   fps reais com câmera ao vivo (não-demo)
-3. **S4** (aguardando aprovação): Modo Palco e gestos — tela sem interface;
-   entrada/saída por toque longo/swipe conforme PLANO §8 (risco 5); aceite:
-   sem conflito com o sheet, inclusive gravando
+   fps reais com câmera ao vivo (não-demo); testar **Modo Palco** (toque longo 300 ms entra, 500 ms/swipe 60 px sai)
+3. **S5** (aguardando aprovação): Áudio reativo — AnalyserNode 4 bandas + centroide + fluxo espectral, matriz fonte→destino; Escuta 0 não altera imagem; som gravado intacto
 4. Paletas: hex ainda [proposta]; share em iOS a validar na matriz §6
 
 ## Como voltar
 
-- `git log --oneline` → `git revert <commit>`; tags: `s0`, `s1`, `s2`, `s3`
+- `git log --oneline` → `git revert <commit>`; tags: `s0`, `s1`, `s2`, `s3`, `s4`
 - Deploy: cada push na `main` publica em
   https://sole87cv-coder.github.io/Rotroscop-Art/ (workflow Rotroscopia_Art)

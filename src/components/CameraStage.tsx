@@ -6,6 +6,7 @@ import type {
   EffectParams,
   PerfLevelId,
   PerfSample,
+  StageMode,
 } from '../contracts'
 import { CameraController } from '../camera/cameraController'
 import { EffectPipeline, WebGLNotSupportedError } from '../effect/pipeline'
@@ -16,6 +17,7 @@ import { useEffectControls } from '../hooks/useEffectControls'
 import { ClipRecorder, recorderSupported } from '../capture/recorder'
 import { buildCaptureFilename } from '../capture/filenames'
 import { saveCapture } from '../capture/saveFile'
+import { useStageGestures } from '../hooks/useStageGestures'
 import ControlsSheet from './ControlsSheet'
 import CaptureBar from './CaptureBar'
 import { IconSwitchCamera } from './icons'
@@ -49,6 +51,8 @@ export default function CameraStage() {
   const [sample, setSample] = useState<PerfSample | null>(null)
   const [ui, setUi] = useState<UiState | null>(null)
   const [running, setRunning] = useState(false)
+  // S4: modo Palco (visor | palco)
+  const [stageMode, setStageMode] = useState<StageMode>('visor')
   // S2: espelho React dos parâmetros; escreve no objeto do loop em tempo real.
   const controls = useEffectControls(paramsRef)
   // S3: captura
@@ -246,6 +250,17 @@ export default function CameraStage() {
   const recording =
     capture.status === 'gravando' || capture.status === 'finalizando'
 
+  // S4: rastrear se o sheet está aberto para desabilitar gestos de Palco
+  const [sheetOpen, setSheetOpen] = useState(false)
+
+  // S4: hook de gestos para entrar/sair do Modo Palco
+  const { handlers: stageGestureHandlers } = useStageGestures({
+    onEnterPalco: () => setStageMode('palco'),
+    onExitPalco: () => setStageMode('visor'),
+    enabled: running && (camera.status === 'ativa' || demo),
+    sheetOpen,
+  })
+
   // fallback Canvas2D quando não há WebGL2: desenho direto com filtro simples
   useEffect(() => {
     if (ui?.kind !== 'camera2d-fallback') return
@@ -282,8 +297,11 @@ export default function CameraStage() {
     )
   }
 
-  return (
-    <div className={styles.stage}>
+return (
+    <div
+      className={styles.stage}
+      {...stageGestureHandlers}
+    >
       <video ref={videoRef} className={styles.hiddenVideo} playsInline muted />
 
       {ui?.kind === 'camera2d-fallback' ? (
@@ -341,7 +359,7 @@ export default function CameraStage() {
         </div>
       )}
 
-      {(camera.status === 'ativa' || demo) && (
+      {(camera.status === 'ativa' || demo) && stageMode === 'visor' && (
         <div className={styles.topBar}>
           {demo && camera.status !== 'ativa' && (
             <span className={styles.badge}>demo</span>
@@ -370,24 +388,25 @@ export default function CameraStage() {
         </div>
       )}
 
-      {/* S2: sheet de controles — só com o loop rodando (câmera ativa ou demo) */}
-      {running && (
+      {/* S2: sheet de controles — só com o loop rodando (câmera ativa ou demo) e fora do Palco */}
+      {running && stageMode === 'visor' && (
         <ControlsSheet
           params={controls.params}
           onNumeric={controls.setNumeric}
           onPalette={controls.setPalette}
           onReset={controls.resetToFactory}
+          onOpenChange={setSheetOpen}
         />
       )}
 
-      {sample && (
+      {sample && stageMode === 'visor' && (
         <div className={styles.metrics} aria-live="off">
           {sample.fps} fps · p95 {sample.p95FrameMs} ms · {sample.level} ·{' '}
           {sample.internalWidth}×{sample.internalHeight} · ~{sample.estimatedMemoryMb} MB
         </div>
       )}
 
-      {running && (
+      {running && stageMode === 'visor' && (
         <span className={styles.creditLive} aria-hidden="true">
           @V1suart
         </span>

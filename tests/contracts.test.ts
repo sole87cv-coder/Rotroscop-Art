@@ -28,6 +28,9 @@ import {
   SETTINGS_VERSION,
   parseSettings,
   serializeSettings,
+  DEFAULT_STAGE_GESTURE_CONFIG,
+  isStageMode,
+  clampStageMode,
 } from '../src/contracts'
 
 describe('efeito: faixas e padrões', () => {
@@ -200,5 +203,28 @@ describe('áudio: cenas e quadro ocioso', () => {
     expect(IDLE_AUDIO_FRAME.rms).toBe(0)
     expect(IDLE_AUDIO_FRAME.onsetFlow).toBe(0)
     expect(IDLE_AUDIO_FRAME.phase).toBe('silencio')
+  })
+})
+
+describe('palco: modos e gestos', () => {
+  it('configuração padrão de gestos bate com o plano', () => {
+    expect(DEFAULT_STAGE_GESTURE_CONFIG.enterLongPressMs).toBe(300)
+    expect(DEFAULT_STAGE_GESTURE_CONFIG.exitLongPressMs).toBe(500)
+    expect(DEFAULT_STAGE_GESTURE_CONFIG.exitSwipePx).toBe(60)
+    expect(DEFAULT_STAGE_GESTURE_CONFIG.safeAreaInsetPx).toBe(32)
+  })
+
+  it('isStageMode aceita apenas visor e palco', () => {
+    expect(isStageMode('visor')).toBe(true)
+    expect(isStageMode('palco')).toBe(true)
+    expect(isStageMode('outro')).toBe(false)
+    expect(isStageMode(null)).toBe(false)
+  })
+
+  it('clampStageMode retorna padrão para valores inválidos', () => {
+    expect(clampStageMode('visor')).toBe('visor')
+    expect(clampStageMode('palco')).toBe('palco')
+    expect(clampStageMode('invalido')).toBe('visor')
+    expect(clampStageMode(123)).toBe('visor')
   })
 })
