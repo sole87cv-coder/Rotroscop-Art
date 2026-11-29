@@ -28,3 +28,6 @@ coverage/
 # Logs locais de diagnóstico (nunca versionar)
 logs/
 *.log
+
+# Capturas de teste (emulador/navegador)
+tmp/

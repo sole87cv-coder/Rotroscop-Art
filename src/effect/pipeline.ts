@@ -1,0 +1,362 @@
+/**
+ * Pipeline de rotoscopia em WebGL2 puro. Vive fora do React.
+ * Passes (na ordem do prompt mestre):
+ *   1 blur (bilateral) → 2 quantize (OKLab) → 3 trace (Sobel + respiração)
+ *   → 5 temporal/memória → 6 wet (camada úmida, meia resolução)
+ *   → 8 finish (veladura, grão, vinheta, paleta).
+ * (O "passe 4" de respiração está dentro do trace; o 7 dentro do temporal.)
+ *
+ * Regras respeitadas: nada é criado por quadro (buffers reutilizados),
+ * sem readPixels/getError no loop, RGBA8 + dithering (iOS-safe), seed fixa.
+ */
+import type { EffectParams, PerfLevelSpec } from '../contracts'
+import { bindTexture, createFbo, createFullscreenTriangle, createProgram, disposeFbo, drawTo, type Fbo } from './glUtils'
+import { paletteById, paletteUniform } from './palettes'
+
+import vertSrc from './shaders/common.vert.glsl?raw'
+import blurSrc from './shaders/blur.frag.glsl?raw'
+import quantizeSrc from './shaders/quantize.frag.glsl?raw'
+import traceSrc from './shaders/trace.frag.glsl?raw'
+import temporalSrc from './shaders/temporal.frag.glsl?raw'
+import wetSrc from './shaders/wet.frag.glsl?raw'
+import finishSrc from './shaders/finish.frag.glsl?raw'
+import copySrc from './shaders/copy.frag.glsl?raw'
+
+interface Programs {
+  blur: WebGLProgram
+  quantize: WebGLProgram
+  trace: WebGLProgram
+  temporal: WebGLProgram
+  wet: WebGLProgram
+  finish: WebGLProgram
+  copy: WebGLProgram
+}
+
+export class WebGLNotSupportedError extends Error {
+  constructor() {
+    super('WebGL2 indisponível')
+    this.name = 'WebGLNotSupportedError'
+  }
+}
+
+type Loc = WebGLUniformLocation | null
+
+interface ProgramUniforms {
+  blur: { uSrc: Loc; uTexel: Loc; uSigma: Loc; uRange: Loc }
+  quantize: { uSrc: Loc; uLevels: Loc; uSeed: Loc; uRes: Loc; uPaletteCount: Loc; uPalette: Loc }
+  trace: { uSrc: Loc; uTexel: Loc; uIntensity: Loc; uMotion: Loc; uTime: Loc; uSeed: Loc }
+  temporal: { uNew: Loc; uMem: Loc; uDt: Loc; uTau: Loc; uSeed: Loc }
+  wet: { uWetPrev: Loc; uColor: Loc; uTexel: Loc; uDt: Loc; uTime: Loc; uWater: Loc; uSeed: Loc }
+  finish: { uColor: Loc; uTrace: Loc; uWet: Loc; uWater: Loc; uPaperTint: Loc; uSeed: Loc; uRes: Loc }
+  copy: { uSrc: Loc }
+}
+
+export class EffectPipeline {
+  readonly gl: WebGL2RenderingContext
+  private canvas: HTMLCanvasElement
+  private vao: WebGLVertexArrayObject
+  private programs!: Programs
+  private u!: ProgramUniforms
+  private srcTex!: WebGLTexture
+  private blurFbo!: Fbo
+  private quantFbo!: Fbo
+  private traceFbo!: Fbo
+  private memFbo: [Fbo, Fbo] | null = null
+  private wetFbo: [Fbo, Fbo] | null = null
+  private memIndex = 0
+  private wetIndex = 0
+  private paletteBuf = new Float32Array(48)
+  private disposed = false
+  private contextLost = false
+
+  constructor(canvas: HTMLCanvasElement) {
+    const gl = canvas.getContext('webgl2', {
+      antialias: false,
+      alpha: false,
+      preserveDrawingBuffer: false,
+      powerPreference: 'high-performance',
+    })
+    if (!gl) throw new WebGLNotSupportedError()
+    this.gl = gl
+    this.canvas = canvas
+    this.vao = createFullscreenTriangle(gl)
+    this.initPrograms()
+    canvas.addEventListener('webglcontextlost', this.onLost)
+    canvas.addEventListener('webglcontextrestored', this.onRestored)
+  }
+
+  get isContextLost(): boolean {
+    return this.contextLost
+  }
+
+  private onLost = (e: Event): void => {
+    e.preventDefault() // permite o evento restored
+    this.contextLost = true
+  }
+
+  private onRestored = (): void => {
+    // Reconstrói tudo que vivia no contexto; memórias recomeçam vazias
+    // (aceitável: prompt pede preservar memória no ADAPTATIVO, não aqui).
+    this.contextLost = false
+    this.vao = createFullscreenTriangle(this.gl)
+    this.initPrograms()
+    this.allocateTextures()
+    this.memFbo = null
+    this.wetFbo = null
+  }
+
+  private initPrograms(): void {
+    const gl = this.gl
+    const mk = (frag: string, name: string) => createProgram(gl, vertSrc, frag, name)
+    this.programs = {
+      blur: mk(blurSrc, 'blur'),
+      quantize: mk(quantizeSrc, 'quantize'),
+      trace: mk(traceSrc, 'trace'),
+      temporal: mk(temporalSrc, 'temporal'),
+      wet: mk(wetSrc, 'wet'),
+      finish: mk(finishSrc, 'finish'),
+      copy: mk(copySrc, 'copy'),
+    }
+    const U = (p: WebGLProgram) => (n: string): Loc => gl.getUniformLocation(p, n)
+    const bu = U(this.programs.blur)
+    const qu = U(this.programs.quantize)
+    const tu = U(this.programs.trace)
+    const pu = U(this.programs.temporal)
+    const wu = U(this.programs.wet)
+    const fu = U(this.programs.finish)
+    const cu = U(this.programs.copy)
+    this.u = {
+      blur: { uSrc: bu('uSrc'), uTexel: bu('uTexel'), uSigma: bu('uSigma'), uRange: bu('uRange') },
+      quantize: { uSrc: qu('uSrc'), uLevels: qu('uLevels'), uSeed: qu('uSeed'), uRes: qu('uRes'), uPaletteCount: qu('uPaletteCount'), uPalette: qu('uPalette') },
+      trace: { uSrc: tu('uSrc'), uTexel: tu('uTexel'), uIntensity: tu('uIntensity'), uMotion: tu('uMotion'), uTime: tu('uTime'), uSeed: tu('uSeed') },
+      temporal: { uNew: pu('uNew'), uMem: pu('uMem'), uDt: pu('uDt'), uTau: pu('uTau'), uSeed: pu('uSeed') },
+      wet: { uWetPrev: wu('uWetPrev'), uColor: wu('uColor'), uTexel: wu('uTexel'), uDt: wu('uDt'), uTime: wu('uTime'), uWater: wu('uWater'), uSeed: wu('uSeed') },
+      finish: { uColor: fu('uColor'), uTrace: fu('uTrace'), uWet: fu('uWet'), uWater: fu('uWater'), uPaperTint: fu('uPaperTint'), uSeed: fu('uSeed'), uRes: fu('uRes') },
+      copy: { uSrc: cu('uSrc') },
+    }
+    this.allocateTextures()
+  }
+
+  private allocateTextures(): void {
+    const gl = this.gl
+    const tex = gl.createTexture()
+    if (!tex) throw new Error('falha ao criar textura de origem')
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    this.srcTex = tex
+  }
+
+  /**
+   * Dimensiona os buffers internos. Chamado quando o nível muda ou a
+   * proporção do vídeo muda. Recria FBOs apenas quando o tamanho muda
+   * (por quadro, NUNCA — regra de vazamento).
+   */
+  setSize(level: PerfLevelSpec, aspectH: number): void {
+    const gl = this.gl
+    const short = level.internalShortSide
+    let w: number
+    let h: number
+    if (aspectH >= 1) {
+      h = short
+      w = Math.round(short * aspectH)
+    } else {
+      w = short
+      h = Math.round(short / aspectH)
+    }
+    // par para evitar amostragem ímpar em meia resolução
+    w = Math.max(2, w - (w % 2))
+    h = Math.max(2, h - (h % 2))
+    if (this.blurFbo?.width === w && this.blurFbo.height === h) return
+
+    // guarda as memórias atuais para MIGRAR — o modo adaptativo não apaga
+    // o sonho (regra explícita do prompt mestre)
+    const oldMem = this.memFbo ? this.memFbo[this.memIndex] : null
+    const oldWet = this.wetFbo ? this.wetFbo[this.wetIndex] : null
+
+    for (const f of [this.blurFbo, this.quantFbo, this.traceFbo]) {
+      if (f) disposeFbo(gl, f)
+    }
+    // NÃO destruir oldMem/oldWet aqui; elas são a fonte da migração
+    if (this.memFbo) {
+      for (const f of this.memFbo) if (f !== oldMem) disposeFbo(gl, f)
+    }
+    if (this.wetFbo) {
+      for (const f of this.wetFbo) if (f !== oldWet) disposeFbo(gl, f)
+    }
+    this.canvas.width = w
+    this.canvas.height = h
+    this.blurFbo = createFbo(gl, w, h)
+    this.quantFbo = createFbo(gl, w, h)
+    this.traceFbo = createFbo(gl, w, h)
+    this.memFbo = [createFbo(gl, w, h), createFbo(gl, w, h)]
+    this.wetFbo = [createFbo(gl, w / 2, h / 2), createFbo(gl, w / 2, h / 2)]
+
+    if (oldMem || oldWet) {
+      gl.useProgram(this.programs.copy)
+      gl.uniform1i(this.u.copy.uSrc, 0)
+      if (oldMem) {
+        bindTexture(gl, 0, oldMem.texture)
+        drawTo(gl, this.vao, this.memFbo[0])
+        drawTo(gl, this.vao, this.memFbo[1])
+        disposeFbo(gl, oldMem)
+      }
+      if (oldWet) {
+        bindTexture(gl, 0, oldWet.texture)
+        drawTo(gl, this.vao, this.wetFbo[0])
+        drawTo(gl, this.vao, this.wetFbo[1])
+        disposeFbo(gl, oldWet)
+      }
+    } else {
+      // primeira alocação: memórias começam com a cor do palco (não preto puro)
+      gl.clearColor(0.075, 0.075, 0.094, 1)
+      for (const pair of [this.memFbo, this.wetFbo]) {
+        for (const f of pair) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, f.framebuffer)
+          gl.clear(gl.COLOR_BUFFER_BIT)
+        }
+      }
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    this.memIndex = 0
+    this.wetIndex = 0
+  }
+
+  /** Carrega a origem (vídeo ou canvas) para a GPU. */
+  private uploadSource(source: TexImageSource): void {
+    const gl = this.gl
+    gl.bindTexture(gl.TEXTURE_2D, this.srcTex)
+    // imagem de tela tem v=0 no topo; a convenção do shader é v=0 embaixo
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+  }
+
+  /**
+   * Renderiza um quadro. `timeSec` deve ser congelado pelo CHAMADOR quando
+   * movimento=0 e água=0 (determinismo). `dtSec` vem do tempo decorrido real
+   * (nunca de contagem de quadros).
+   */
+  renderFrame(source: TexImageSource, params: EffectParams, dtSec: number, timeSec: number): void {
+    if (this.disposed || this.contextLost || !this.memFbo || !this.wetFbo) return
+    const gl = this.gl
+    const seedNorm = (params.seed % 1000) / 1000 + 0.137
+    const w = this.blurFbo.width
+    const h = this.blurFbo.height
+    const tx = 1 / w
+    const ty = 1 / h
+
+    this.uploadSource(source)
+
+    // 1 — bilateral (abstração)
+    gl.useProgram(this.programs.blur)
+    gl.uniform1i(this.u.blur.uSrc, 0)
+    bindTexture(gl, 0, this.srcTex)
+    gl.uniform2f(this.u.blur.uTexel, tx, ty)
+    const ab = params.abstraction / 100
+    gl.uniform1f(this.u.blur.uSigma, 1.2 + ab * 2.3)
+    gl.uniform1f(this.u.blur.uRange, 0.05 + ab * 0.3)
+    drawTo(gl, this.vao, this.blurFbo)
+
+    // 2 — quantização OKLab + paleta
+    const pal = paletteById(params.palette)
+    gl.useProgram(this.programs.quantize)
+    gl.uniform1i(this.u.quantize.uSrc, 0)
+    bindTexture(gl, 0, this.blurFbo.texture)
+    gl.uniform1i(this.u.quantize.uLevels, params.colorLevels)
+    gl.uniform1f(this.u.quantize.uSeed, seedNorm)
+    gl.uniform2f(this.u.quantize.uRes, w, h)
+    gl.uniform1i(this.u.quantize.uPaletteCount, pal.hex.length)
+    if (pal.hex.length > 0) {
+      this.paletteBuf = paletteUniform(pal)
+      gl.uniform3fv(this.u.quantize.uPalette, this.paletteBuf)
+    }
+    drawTo(gl, this.vao, this.quantFbo)
+
+    // 3 — traço com respiração (movimento congela se 0)
+    gl.useProgram(this.programs.trace)
+    gl.uniform1i(this.u.trace.uSrc, 0)
+    bindTexture(gl, 0, this.blurFbo.texture)
+    gl.uniform2f(this.u.trace.uTexel, tx, ty)
+    gl.uniform1f(this.u.trace.uIntensity, params.traceIntensity / 100)
+    gl.uniform1f(this.u.trace.uMotion, params.lineMotion / 100)
+    gl.uniform1f(this.u.trace.uTime, timeSec)
+    gl.uniform1f(this.u.trace.uSeed, seedNorm)
+    drawTo(gl, this.vao, this.traceFbo)
+
+    // 5 — tempo onírico: memória de cor (dreamTime 0 → tau mínimo ≈ cópia)
+    const memRead = this.memFbo[this.memIndex]!
+    const memWrite = this.memFbo[1 - this.memIndex]!
+    gl.useProgram(this.programs.temporal)
+    gl.uniform1i(this.u.temporal.uNew, 0)
+    gl.uniform1i(this.u.temporal.uMem, 1)
+    bindTexture(gl, 0, this.quantFbo.texture)
+    bindTexture(gl, 1, memRead.texture)
+    gl.uniform1f(this.u.temporal.uDt, dtSec)
+    const dream = params.dreamTime / 100
+    gl.uniform1f(this.u.temporal.uTau, dream === 0 ? 0.001 : 0.2 + dream * 2.3)
+    gl.uniform1f(this.u.temporal.uSeed, seedNorm)
+    drawTo(gl, this.vao, memWrite)
+    this.memIndex = 1 - this.memIndex
+
+    // 6 — camada úmida (meia resolução); água 0 → usa a própria memória
+    const water = params.water / 100
+    let wetTex = memWrite.texture
+    if (water > 0) {
+      const wetRead = this.wetFbo[this.wetIndex]!
+      const wetWrite = this.wetFbo[1 - this.wetIndex]!
+      gl.useProgram(this.programs.wet)
+      gl.uniform1i(this.u.wet.uWetPrev, 0)
+      gl.uniform1i(this.u.wet.uColor, 1)
+      bindTexture(gl, 0, wetRead.texture)
+      bindTexture(gl, 1, memWrite.texture)
+      gl.uniform2f(this.u.wet.uTexel, 2 / w, 2 / h)
+      gl.uniform1f(this.u.wet.uDt, dtSec)
+      gl.uniform1f(this.u.wet.uTime, timeSec)
+      gl.uniform1f(this.u.wet.uWater, water)
+      gl.uniform1f(this.u.wet.uSeed, seedNorm)
+      drawTo(gl, this.vao, wetWrite)
+      this.wetIndex = 1 - this.wetIndex
+      wetTex = wetWrite.texture
+    }
+
+    // 8 — acabamento na tela
+    gl.useProgram(this.programs.finish)
+    gl.uniform1i(this.u.finish.uColor, 0)
+    gl.uniform1i(this.u.finish.uTrace, 1)
+    gl.uniform1i(this.u.finish.uWet, 2)
+    bindTexture(gl, 0, memWrite.texture)
+    bindTexture(gl, 1, this.traceFbo.texture)
+    bindTexture(gl, 2, wetTex)
+    gl.uniform1f(this.u.finish.uWater, water)
+    gl.uniform1f(this.u.finish.uPaperTint, pal.paperTint)
+    gl.uniform1f(this.u.finish.uSeed, seedNorm)
+    gl.uniform2f(this.u.finish.uRes, w, h)
+    // último passe vai para a tela: viewport volta ao tamanho do canvas
+    drawTo(gl, this.vao, null, [this.canvas.width, this.canvas.height])
+  }
+
+  /** Troca de câmera: a imagem anterior se dissolve na nova (memória fica). */
+  resetMemories(): void {
+    // não apaga: o prompt quer DISSOLUÇÃO na troca. Mantém memórias.
+  }
+
+  dispose(): void {
+    if (this.disposed) return
+    this.disposed = true
+    const gl = this.gl
+    this.canvas.removeEventListener('webglcontextlost', this.onLost)
+    this.canvas.removeEventListener('webglcontextrestored', this.onRestored)
+    for (const f of [this.blurFbo, this.quantFbo, this.traceFbo]) {
+      if (f) disposeFbo(gl, f)
+    }
+    for (const pair of [this.memFbo, this.wetFbo]) {
+      if (pair) for (const f of pair) disposeFbo(gl, f)
+    }
+    gl.deleteTexture(this.srcTex)
+    gl.deleteVertexArray(this.vao)
+    for (const p of Object.values(this.programs)) gl.deleteProgram(p)
+  }
+}

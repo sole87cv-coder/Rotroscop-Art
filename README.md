@@ -56,11 +56,12 @@ filtro de rede social.
   pedir aprovação e seguir a regra 8 do projeto.
 - **No emulador Android local (sem HTTPS):** `npm run dev` num terminal e,
   noutro, `npm run test:emulator`. O script liga o AVD, faz
-  `adb forward tcp:5173` e abre `http://localhost:5173` **dentro** do
-  emulador — localhost é contexto seguro lá, então a câmera funciona sem
-  túnel. A câmera do emulador é virtual (padrão em movimento) ou a webcam do
-  PC, definida no AVD. Requer Android SDK (`adb`) instalado; o script diz o
-  que fazer se não encontrar.
+  `adb reverse tcp:5173` (empresta o dev server do PC para o localhost do
+  emulador) e abre `http://localhost:5173` **dentro** do emulador —
+  localhost é contexto seguro lá, então a câmera funciona sem túnel. A
+  câmera do emulador é virtual (padrão em movimento) ou a webcam do PC,
+  definida no AVD. Requer Android SDK (`adb`) instalado; o script diz o que
+  fazer se não encontrar.
 - **Sem celular e sem emulador:** `npm run test:fakecam` abre Chrome/Edge com
   câmera sintética do Chromium e permissão automática — ótimo para desenvolver
   o pipeline do efeito.

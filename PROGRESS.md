@@ -4,57 +4,81 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-- **Fase:** aprovada (2026-11-29) — **Sprint S0 concluído**, aguardando
-  aprovação para S1
+- **Fase:** S1 em revisão — aguardando aprovação para S2
+- **Sprint concluído com evidências:** S0 (tag `s0`) e S1 (código + validação)
 - **Data da última atualização:** 2026-11-29
 
-## Feito no S0
+## Feito no S1
 
-- Scaffold Vite (create-vite v9) mesclado à estrutura já existente;
-  `package.json` próprio com scripts dev/build/preview/typecheck/lint/format/test
-- **React fixado em 18.3.1** (template trazia 19; stack aprovada diz 18)
-- Dependências instaladas: vite 8.4.0, typescript 7.0.2, vitest 5.1.2,
-  @testing-library/react 16.3.3, jest-dom 8.0.0, jsdom 31.0.1, oxlint 1.95.0,
-  prettier 3.10.1 (versões reais conferidas por `npm ls`)
-- `tsconfig.app.json` com `strict` + `noUncheckedIndexedAccess` (o template
-  v9 não trazia `strict`; a spec exige)
-- Contratos completos em `src/contracts/` (câmera, efeito, áudio, captura,
-  desempenho, configurações) com validadores puros
-- `tests/contracts.test.ts`: 20 testes de cálculos, estados e configurações
-- Identidade: `src/styles/tokens.css` (cores exatas do prompt), fontes Syne e
-  Inter variáveis hospedadas em `public/fonts/` + licenças OFL
-- Shell S0 (`App.tsx`) com wordmark Syne ExtraBold e tagline oficial
-- `.vscode/` completo (extensions, settings, tasks, launch), `.prettierrc`,
-  `.gitattributes` (LF), README S0 com as 12 seções
+- **Câmera** (`src/camera/cameraController.ts`): máquina de estados do
+  contrato, erros mapeados (negada/ausente/ocupada/restrita/interrompida),
+  troca de câmera, liberação de tracks
+- **Pipeline WebGL2** (`src/effect/`): 8 passes em shaders separados
+  (bilateral, quantização OKLab com croma em escala própria, traço Sobel com
+  respiração, memória temporal com `1-exp(-dt/tau)`, camada úmida meia-
+  resolução ping-pong, acabamento veladura/grão/vinheta/paleta, copy para
+  migração)
+- **Loop fora do React** (`src/effect/loop.ts`): rVFC com fallback rAF,
+  tempo congelado com movimento=0 e água=0, medidor por intervalo de quadro
+- **Modo adaptativo** (`src/performance/fpsMeter.ts` + loop): leve→alto com
+  folga, histerese, **migração de memórias no resize** (não apaga o sonho)
+- **Tela** (`src/components/CameraStage.tsx`): visor, estados com mensagem e
+  ação, espelhamento só na pré-visualização, métricas 12x/s, fallback
+  Canvas2D simplificado quando não há WebGL2, `?demo=1` com padrão fixo
+- **Scripts de teste**: `npm run test:emulator` (adb reverse + AVD) e
+  `npm run test:fakecam` (câmera sintética Chrome/Edge)
 
-## Verificado nesta sessão (resultados reais)
+## Evidências (regra 2 — quatro níveis)
 
-- `npm run typecheck` → sem erros
-- `npm run lint` → 0 avisos, 0 erros (12 arquivos, 116 regras)
-- `npm run test` → 20/20 passaram (882 ms)
-- `npm run build` → ok: JS 141,23 kB (gzip 46,08 kB), CSS 3,26 kB
-- Nada de desempenho/câmera foi medido ainda (é o S1)
+**Testado em dispositivo:**
+- Emulador Android 35 x86_64 (AVD BlobTrackEmulator, Google APIs, Chrome do
+  AVD, GPU por software): efeito AO VIVO sobre a câmera virtual (regiões
+  chapadas OKLab + traço + grão), fluxo de permissão, estado ativo,
+  troca de câmera visível. FPS medido no emulador: ~10 (software GPU — o
+  alvo de 24 fps é para aparelho real, ainda não medido).
 
-## Decisões registradas
+**Verificado em build/teste automatizado:**
+- typecheck, oxlint, 30/30 testes, build ok
+- Determinismo (aceite S1): imagem fixa + movimento 0 + escuta 0 + memória
+  estabilizada → dois quadros consecutivos byte-idênticos (medido via
+  drawImage+toDataURL no Chrome desktop)
+- Medições por nível: leve 512×910 ~14,9 MB / alto 720×1280 ~29,5 MB
+  (coincidem com PLANO.md §4); promoção adaptativa leve→medio→alto observada
+  com folga de fps no desktop
+- Comparação Água/Tempo 0 vs padrão: pixel medido — passe de memória e
+  camada úmida corretos; convergência lenta do sonho é o comportamento
+  onírico pedido
 
-- Perguntas sobre dependências e paletas foram puladas na aprovação →
-  adotadas as propostas do PLANO.md; paletas serão revisadas visualmente no S2
-- Lint via **oxlint** (padrão do template create-vite v9) em vez de ESLint —
-  mesma finalidade, zero dependências extras; reverter é fácil se o usuário pedir
-- HTTPS no celular documentado via túnel (`npx cloudflared`/`ngrok`), sem
-  dependência nova; `@vitejs/plugin-basic-ssl` fica como opção a aprovar
-- Migração de Settings entre versões fica para depois (por ora: versão
-  diferente → padrões, com teste cobrindo)
+**Implementado, não testado:**
+- Erros de câmera "ocupada/restrita/interrompida" (ramos prontos, não
+  provocados), webglcontextlost/restored, pausa em segundo plano, câmera
+  frontal (AVD sem câmera frontal: `hw.camera.front=none`), aparelho real
+
+**Não feito (próximos sprints):** controles S2, captura S3, Palco S4,
+áudio S5, importação S6, estabilização S7.
+
+## Decisões registradas nesta sessão
+
+- SDK Android mínimo instalado em `%LOCALAPPDATA%\Android\Sdk` (aprovado pelo
+  usuário; ~1,7 GB: cmdline-tools 12.0, platform-tools, emulator,
+  platforms;android-35, system-images;android-35;google_apis;x86_64)
+- `adb reverse` (não forward) para o localhost do emulador acessar o dev
+  server — mantém contexto seguro sem HTTPS
+- Screencap via `screencap /sdcard + pull` (redireção do PowerShell corrompe
+  PNG binário)
+- Gancho de QA `window.__rotroscopParams` (será substituído pela UI do S2)
+- Croma quantizado na escala ±0.4 (antes achatava saturação em cinza)
 
 ## Pendências / próximos passos
 
-1. Usuário aprova o S0 (aceite: "roda do zero seguindo só o README")
-2. **S1**: câmera (getUserMedia + estados do contrato), pipeline WebGL2 com
-   os 8 passes em `src/effect/shaders/`, calibração por medição, modo
-   adaptativo, fallbacks; aceites: efeito ao vivo, erros tratados,
-   determinismo com entrada fixa, medição por nível, comparação Água/Tempo
-3. Teste no celular real marca como "não testado" até o usuário confirmar
+1. Usuário aprova S1 (ou pede ajustes de aparência: força do traço,
+   suavização, paleta padrão)
+2. **S2**: bottom sheet de controles (alça), paletas com hex, restaurar look
+   de fábrica; aceite: resposta em tempo real, look restaurável
+3. Teste em aparelho Android real continua marcado como não testado até o
+   usuário rodar via `npm run test:emulator`/túnel e confirmar
 
 ## Como voltar
 
-- `git log --oneline` → `git revert <commit>`; tag deste sprint: `s0`
+- `git log --oneline` → `git revert <commit>`; tag do último sprint concluído:
+  `s0` (S1 ainda sem tag — será `s1` após aprovação)

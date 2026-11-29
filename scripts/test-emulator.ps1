@@ -9,10 +9,11 @@
 #      .local-build\android-sdk deste projeto).
 #   2. Se nenhum emulador estiver ligado, inicia o AVD com emulator.exe.
 #   3. Espera o boot (sys.boot_completed) com timeout.
-#   4. `adb forward tcp:PORT tcp:PORT` — assim, DENTRO do emulador,
-#      http://localhost:PORT é contexto SEGURO e a câmera (getUserMedia) é
-#      permitida sem HTTPS nem túnel. A câmera do emulador é virtual
-#      (padrão animado) ou webcam do PC, configurável no AVD.
+#   4. `adb reverse tcp:PORT tcp:PORT` — liga o localhost DO EMULADOR ao
+#      dev server do PC. Assim, dentro do emulador, http://localhost:PORT é
+#      contexto SEGURO e a câmera (getUserMedia) funciona sem HTTPS nem
+#      túnel. A câmera do emulador é virtual (padrão animado) ou webcam do
+#      PC, configurável no AVD. (forward = host→device; reverse = device→host)
 #   5. Abre o Chrome do emulador no app.
 #   6. -Screenshot: salva captura em tmp/emulator-screenshot.png.
 
@@ -77,7 +78,7 @@ if (($boot | Out-String).Trim() -ne '1') {
 Write-Host 'Dispositivo pronto.' -ForegroundColor Green
 
 # 3) localhost do emulador -> dev server do PC (contexto seguro p/ camera)
-& $adb forward tcp:$Port tcp:$Port | Out-Null
+& $adb reverse tcp:$Port tcp:$Port | Out-Null
 
 # 4) Abre o app no navegador do emulador
 $open = "http://localhost:$Port"
@@ -90,11 +91,15 @@ if ($LASTEXITCODE -ne 0 -or $true) {
 }
 
 # 5) Screenshot opcional
+# (não usar `exec-out ... > arquivo` no PowerShell: ele re-codifica bytes
+# como texto e corrompe o PNG. gravar no aparelho e puxar é o caminho seguro)
 if ($Screenshot) {
   $out = Join-Path $PSScriptRoot '..\tmp'
   New-Item -ItemType Directory -Force -Path $out | Out-Null
   $png = Join-Path $out 'emulator-screenshot.png'
-  & $adb exec-out screencap -p > $png
+  & $adb shell screencap -p /sdcard/rotroscop-screen.png | Out-Null
+  & $adb pull /sdcard/rotroscop-screen.png $png | Out-Null
+  & $adb shell rm /sdcard/rotroscop-screen.png | Out-Null
   Write-Host "Captura salva em $png" -ForegroundColor Green
 }
 
