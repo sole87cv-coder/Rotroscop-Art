@@ -1,0 +1,8 @@
+# Normaliza finais de linha no repositório (LF) — GLSL, TS e scripts dependem disso
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.woff2 binary
+*.ttf binary
+*.mp4 binary
+*.webm binary
