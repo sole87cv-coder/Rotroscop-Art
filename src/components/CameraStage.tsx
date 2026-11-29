@@ -33,7 +33,32 @@ export default function CameraStage() {
   const [camera, setCamera] = useState<CameraState>({ status: 'desligada' })
   const [sample, setSample] = useState<PerfSample | null>(null)
   const [ui, setUi] = useState<UiState | null>(null)
-  const demo = new URLSearchParams(window.location.search).get('demo') === '1'
+  const query = new URLSearchParams(window.location.search)
+  const demo = query.get('demo') === '1'
+  // ?cam=HD User Facing → fixa webcam por rótulo (desktop; só tem label após
+  // a permissão). Smartphones não usam: lá facingMode resolve frontal/traseira.
+  const camLabel = query.get('cam')
+
+  // Depois de ativar, se ?cam= casa com outra câmera, reinicia nela.
+  const reconcileCamera = useCallback(
+    async (video: HTMLVideoElement) => {
+      if (!camLabel || !controllerRef.current) return
+      const list = await navigator.mediaDevices.enumerateDevices()
+      const match = list.find(
+        (d) =>
+          d.kind === 'videoinput' &&
+          d.label.toLowerCase().includes(camLabel.toLowerCase()),
+      )
+      if (!match?.deviceId) return
+      if (controllerRef.current.current.status !== 'ativa') return
+      // já está na câmera certa: nada a fazer (evita reinício em toda sessão)
+      if (controllerRef.current.currentDeviceId() === match.deviceId) return
+      controllerRef.current.setPreference({ deviceId: match.deviceId })
+      controllerRef.current.stop()
+      await controllerRef.current.start('environment', video)
+    },
+    [camLabel],
+  )
 
   const getSource = useCallback((): TexImageSource | null => {
     if (demo) {
@@ -101,7 +126,9 @@ export default function CameraStage() {
     if (!video) return
     await controllerRef.current?.start('environment', video)
     startLoop()
-  }, [demo, startLoop])
+    // desktop com ?cam=: troca para a webcam nomeada assim que houver labels
+    await reconcileCamera(video)
+  }, [demo, startLoop, reconcileCamera])
 
   const handleSwitch = useCallback(async () => {
     const video = videoRef.current

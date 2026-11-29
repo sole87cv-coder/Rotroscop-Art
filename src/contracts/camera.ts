@@ -5,6 +5,16 @@
 
 export type CameraFacing = 'user' | 'environment'
 
+/**
+ * Preferência de câmera: facingMode padrão OU deviceId exato (permite fixar
+ * a webcam HD do laptop em desktop, evitando câmeras virtuais como EOS
+ * Webcam Utility / NDI / OBS). Sem deviceId, comportamento antigo.
+ */
+export interface CameraPreference {
+  facing?: CameraFacing
+  deviceId?: string
+}
+
 export type CameraErrorCode =
   | 'permissao-negada'
   | 'sem-camera'

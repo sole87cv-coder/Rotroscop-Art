@@ -36,6 +36,13 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   chapadas OKLab + traço + grão), fluxo de permissão, estado ativo,
   troca de câmera visível. FPS medido no emulador: ~10 (software GPU — o
   alvo de 24 fps é para aparelho real, ainda não medido).
+- Desktop Windows (Chrome for Testing): webcam HD do laptop
+  `HD User Facing (0408:a061)` AO VIVO pelo pipeline a 144 fps via
+  `?cam=HD User Facing` / `npm run test:webcam` — look onírico confirmado
+  (regiões chapadas, traço escuro irregular, sangramento laranja, grão de
+  aquarela, rosto reconhecível). A câmera default do navegador era a
+  "EOS Webcam Utility" (virtual); a seleção por deviceId com `?cam=`
+  resolveu.
 
 **Verificado em build/teste automatizado:**
 - typecheck, oxlint, 30/30 testes, build ok

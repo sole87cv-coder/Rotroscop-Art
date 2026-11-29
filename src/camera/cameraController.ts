@@ -4,7 +4,12 @@
  * Quem cria as tracks é este módulo; quem as libera também.
  */
 
-import type { CameraError, CameraFacing, CameraState } from '../contracts'
+import type {
+  CameraError,
+  CameraFacing,
+  CameraPreference,
+  CameraState,
+} from '../contracts'
 import { canTransitionCamera } from '../contracts'
 
 type Listener = (state: CameraState) => void
@@ -33,9 +38,23 @@ export class CameraController {
   private stream: MediaStream | null = null
   private listeners = new Set<Listener>()
   private facing: CameraFacing = 'environment'
+  /** deviceId exato quando o usuário escolhe uma câmera específica (S2 UI). */
+  private deviceId: string | null = null
+
+  setPreference(pref: CameraPreference): void {
+    if (pref.facing) this.facing = pref.facing
+    this.deviceId = pref.deviceId ?? null
+  }
 
   get current(): CameraState {
     return this.state
+  }
+
+  /** deviceId da track ativa (null se desligada). Serve para não reiniciar
+   *  a câmera quando ela já é a escolhida. */
+  currentDeviceId(): string | null {
+    const track = this.stream?.getVideoTracks()[0]
+    return track ? (track.getSettings().deviceId ?? null) : null
   }
 
   subscribe(listener: Listener): () => void {
@@ -64,8 +83,13 @@ export class CameraController {
     }
     this.setState({ status: 'pedindo-permissao' })
     try {
+      // Com deviceId exato (escolha do usuário / desktop), ele manda; senão,
+      // facingMode. Assim o laptop usa a webcam HD em vez de câmera virtual.
+      const videoConstraint: MediaTrackConstraints = this.deviceId
+        ? { deviceId: { exact: this.deviceId } }
+        : { facingMode: facing }
       this.stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing },
+        video: videoConstraint,
         // Áudio NÃO é pedido aqui: microfone só quando Escuta sair de 0 (S5).
         audio: false,
       })

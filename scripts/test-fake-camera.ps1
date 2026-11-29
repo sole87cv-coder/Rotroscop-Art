@@ -14,11 +14,21 @@
 #   npm run test:webcam
 
 param(
-  [string]$Url = 'http://localhost:5173',
+  [string]$Url = '',
   [ValidateSet('fake', 'real')]
   [string]$Camera = 'fake'
 )
 $ErrorActionPreference = 'Stop'
+
+# No modo real, padrao ja fixa a webcam HD do laptop (?cam=). Sobrescreva
+# com -Url se quiser outra camera ou sem o parametro.
+if (-not $Url) {
+  if ($Camera -eq 'real') {
+    $Url = 'http://localhost:5173/?cam=HD%20User%20Facing'
+  } else {
+    $Url = 'http://localhost:5173'
+  }
+}
 
 $candidates = @(
   'C:\Program Files\Google\Chrome\Application\chrome.exe',
