@@ -86,14 +86,21 @@ export default function CameraStage() {
     [camLabel],
   )
 
+  // A fonte do loop segue a ESCOLHA DO USUÁRIO, não a URL: com ?demo=1 é
+  // possível iniciar a câmera real; a partir daí o visor (e a gravação)
+  // mostram a câmera, não o padrão sintético.
+  const modeRef = useRef<'demo' | 'camera' | null>(null)
   const getSource = useCallback((): TexImageSource | null => {
-    if (demo) {
+    if (modeRef.current === 'camera') {
+      const v = videoRef.current
+      return v && v.readyState >= 2 ? v : null
+    }
+    if (modeRef.current === 'demo') {
       if (!demoSourceRef.current) demoSourceRef.current = createDemoPattern()
       return demoSourceRef.current
     }
-    const v = videoRef.current
-    return v && v.readyState >= 2 ? v : null
-  }, [demo])
+    return null
+  }, [])
 
   // montagem/desmontagem idempotente (StrictMode monta duas vezes)
   useEffect(() => {
@@ -146,6 +153,7 @@ export default function CameraStage() {
   }, [getSource])
 
   const handleStart = useCallback(async (mode: 'demo' | 'camera') => {
+    modeRef.current = mode
     if (mode === 'demo') {
       startLoop()
       setRunning(true)
@@ -166,6 +174,7 @@ export default function CameraStage() {
   }, [])
 
   const handleRetry = useCallback(async () => {
+    modeRef.current = 'camera'
     const video = videoRef.current
     if (video) await controllerRef.current?.retry(video)
     startLoop()
@@ -334,7 +343,9 @@ export default function CameraStage() {
 
       {(camera.status === 'ativa' || demo) && (
         <div className={styles.topBar}>
-          {demo && <span className={styles.badge}>demo</span>}
+          {demo && camera.status !== 'ativa' && (
+            <span className={styles.badge}>demo</span>
+          )}
           {running && ui?.kind !== 'camera2d-fallback' && (
             <CaptureBar
               state={capture}
