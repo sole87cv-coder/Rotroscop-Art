@@ -1,0 +1,50 @@
+/**
+ * Design tokens globais — identidade do prompt mestre (PLANO.md §5).
+ * Use SEMPRE estas variáveis; nunca hex solto em componentes.
+ */
+
+:root {
+  /* Cores estruturais */
+  --preto-palco: #131318;
+  --grafite-fundo: #1c1c26;
+  --borda: #32323e;
+  --branco-giz: #f5f1e6;
+  --cinza: #8b8b96;
+  /* --cinza-baixa só em elemento decorativo ou desativado (contraste baixo) */
+  --cinza-baixa: #5b5b66;
+
+  /* Destaques — regras de uso no comentário de cada um */
+  /* Laranja-Tinta: ÚNICO destaque da UI, somente em estados ativos */
+  --laranja-tinta: #f25c3b;
+  /* Violeta-Sonho e Âmbar-Campo: somente elementos oníricos e paletas */
+  --violeta-sonho: #9b7fd4;
+  --ambar-campo: #efd9a7;
+
+  /* Semânticas */
+  --sucesso: #5bb98c;
+  --erro: #e5484d;
+
+  /* Tipografia — fallback geométrico documentado no README §fontes */
+  --fonte-display: 'Syne', 'Futura', 'Century Gothic', system-ui, sans-serif;
+  --fonte-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Espaçamento (base 4 px) */
+  --espaco-xs: 8px;
+  --espaco-sm: 12px;
+  --espaco-md: 16px;
+  --espaco-lg: 24px;
+  --espaco-xl: 32px;
+
+  /* Raios */
+  --raio-sm: 8px;
+  --raio-md: 12px;
+  --raio-lg: 16px;
+  --raio-pilula: 999px;
+
+  /* Acessibilidade e dispositivo */
+  --alvo-toque: 48px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}

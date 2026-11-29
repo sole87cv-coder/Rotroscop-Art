@@ -1,0 +1,54 @@
+@import './styles/fonts.css';
+@import './styles/tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--preto-palco);
+  color: var(--branco-giz);
+  font-family: var(--fonte-ui);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  /* app de câmera em tela cheia: sem elástico nem scroll do body */
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  /* alvos de toque ≥ 48 px (identidade) */
+  min-height: var(--alvo-toque);
+  min-width: var(--alvo-toque);
+  border-radius: var(--raio-md);
+  border: 1px solid var(--borda);
+  background: var(--grafite-fundo);
+  cursor: pointer;
+}
+
+/* Foco visível com o único destaque da UI */
+:focus-visible {
+  outline: 2px solid var(--laranja-tinta);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

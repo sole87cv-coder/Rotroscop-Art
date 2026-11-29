@@ -1,0 +1,89 @@
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--espaco-xl);
+  padding: calc(var(--safe-top) + var(--espaco-xl))
+    calc(var(--safe-right) + var(--espaco-lg))
+    calc(var(--safe-bottom) + var(--espaco-lg))
+    calc(var(--safe-left) + var(--espaco-lg));
+  background:
+    radial-gradient(120% 90% at 50% 0%, var(--grafite-fundo), transparent 60%),
+    var(--preto-palco);
+}
+
+.brand {
+  text-align: center;
+}
+
+.wordmark {
+  margin: 0;
+  font-family: var(--fonte-display);
+  font-weight: 800; /* Syne ExtraBold */
+  font-size: clamp(34px, 10vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--branco-giz);
+}
+
+.tagline {
+  margin: var(--espaco-sm) 0 0;
+  font-family: var(--fonte-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.32em;
+  color: var(--cinza);
+}
+
+.subtitle {
+  margin: var(--espaco-xs) 0 0;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--cinza-baixa); /* decorativo: uso permitido da cinza baixa */
+}
+
+.status {
+  align-self: center;
+  max-width: 420px;
+  width: 100%;
+  padding: var(--espaco-lg);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-lg);
+  background: color-mix(in oklab, var(--grafite-fundo) 82%, transparent);
+  text-align: center;
+}
+
+.statusTitle {
+  margin: 0 0 var(--espaco-xs);
+  font-family: var(--fonte-display);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+
+.status p {
+  margin: 0 0 var(--espaco-xs);
+  font-size: 14px;
+  color: var(--cinza);
+}
+
+.note {
+  color: var(--cinza-baixa) !important;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-xs);
+  font-size: 12px;
+  color: var(--cinza-baixa);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--raio-pilula);
+  background: var(--sucesso);
+}

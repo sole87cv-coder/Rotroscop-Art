@@ -1,0 +1,22 @@
+/**
+ * Fontes hospedadas no app (regra 7: sem CDN).
+ * Syne e Inter em versão variável (pesos contínuos), arquivos em public/fonts.
+ * Licenças OFL junto aos arquivos. Se um arquivo faltar, o fallback geométrico
+ * (--fonte-display) mantém o layout — está documentado no README.
+ */
+
+@font-face {
+  font-family: 'Syne';
+  src: url('/fonts/Syne-var.ttf') format('truetype');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-var.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
