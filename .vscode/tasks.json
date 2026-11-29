@@ -52,6 +52,18 @@
       "script": "preview",
       "isBackground": true,
       "problemMatcher": []
+    },
+    {
+      "label": "Emulador: abrir app",
+      "type": "shell",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-emulator.ps1",
+      "problemMatcher": []
+    },
+    {
+      "label": "Teste: camera sintetica",
+      "type": "shell",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-fake-camera.ps1",
+      "problemMatcher": []
     }
   ]
 }
