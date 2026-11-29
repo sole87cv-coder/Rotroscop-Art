@@ -94,11 +94,11 @@ export default function CameraStage() {
       )
       if (!match?.deviceId) return
       if (controllerRef.current.current.status !== 'ativa') return
-      // já está na câmera certa: nada a fazer (evita reinício em toda sessão)
-      if (controllerRef.current.currentDeviceId() === match.deviceId) return
-      controllerRef.current.setPreference({ deviceId: match.deviceId })
-      controllerRef.current.stop()
-      await controllerRef.current.start('environment', video)
+// já está na câmera certa: nada a fazer (evita reinício em toda sessão)
+       if (controllerRef.current.currentDeviceId() === match.deviceId) return
+       controllerRef.current.setPreference({ deviceId: match.deviceId })
+       controllerRef.current.stop()
+       await controllerRef.current.start('user', video)
     },
     [camLabel],
   )
@@ -204,7 +204,7 @@ export default function CameraStage() {
         setAudioSupported(false)
       }
     }
-    await controllerRef.current?.start('environment', video)
+    await controllerRef.current?.start('user', video)
     startLoop()
     setRunning(true)
     // desktop com ?cam=: troca para a webcam nomeada assim que houver labels

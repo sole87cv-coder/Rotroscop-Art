@@ -37,7 +37,7 @@ export class CameraController {
   private state: CameraState = { status: 'desligada' }
   private stream: MediaStream | null = null
   private listeners = new Set<Listener>()
-  private facing: CameraFacing = 'environment'
+  private facing: CameraFacing = 'user'
   /** deviceId exato quando o usuário escolhe uma câmera específica (S2 UI). */
   private deviceId: string | null = null
 
