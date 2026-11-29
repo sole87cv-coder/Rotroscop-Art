@@ -74,7 +74,7 @@ export class CameraController {
   }
 
   /** Liga a câmera por toque do usuário (exigência de gesture). */
-  async start(facing: CameraFacing = 'environment', video: HTMLVideoElement): Promise<void> {
+  async start(facing: CameraFacing = 'user', video: HTMLVideoElement): Promise<void> {
     if (this.state.status === 'ativa' || this.state.status === 'pedindo-permissao') return
     this.facing = facing
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -85,9 +85,36 @@ export class CameraController {
     try {
       // Com deviceId exato (escolha do usuário / desktop), ele manda; senão,
       // facingMode. Assim o laptop usa a webcam HD em vez de câmera virtual.
-      const videoConstraint: MediaTrackConstraints = this.deviceId
-        ? { deviceId: { exact: this.deviceId } }
-        : { facingMode: facing }
+      let videoConstraint: MediaTrackConstraints
+      
+      if (this.deviceId) {
+        // Device ID explícito (escolha do usuário via ?cam= ou UI)
+        videoConstraint = { deviceId: { exact: this.deviceId } }
+      } else if (facing === 'user') {
+        // Desktop: tenta encontrar "HD User Facing" por label ANTES de pedir permissão
+        // Mobile: usa facingMode 'user' (frontal)
+        const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+        if (!isMobile) {
+          try {
+            const devices = await navigator.mediaDevices.enumerateDevices()
+            const hdUserFacing = devices.find(
+              (d) => d.kind === 'videoinput' && d.label.toLowerCase().includes('hd user facing')
+            )
+            if (hdUserFacing?.deviceId) {
+              videoConstraint = { deviceId: { exact: hdUserFacing.deviceId } }
+            } else {
+              videoConstraint = { facingMode: 'user' }
+            }
+          } catch {
+            videoConstraint = { facingMode: 'user' }
+          }
+        } else {
+          videoConstraint = { facingMode: 'user' }
+        }
+      } else {
+        videoConstraint = { facingMode: facing }
+      }
+      
       this.stream = await navigator.mediaDevices.getUserMedia({
         video: videoConstraint,
         // Áudio NÃO é pedido aqui: microfone só quando Escuta sair de 0 (S5).
