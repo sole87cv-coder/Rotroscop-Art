@@ -1,16 +1,22 @@
 # Rotroscop-Art — teste local SEM emulador e SEM celular.
 #
-# Abre Chrome ou Edge com câmera SINTÉTICA (padrão rolante do Chromium) e
-# permissão auto-concedida. Como o endereço é localhost (contexto seguro),
-# getUserMedia funciona sem HTTPS e sem túnel — ideal para desenvolver o
-# pipeline do efeito (S1) e o determinismo.
+# Abre Chrome ou Edge com permissão de câmera auto-concedida. Como o
+# endereço é localhost (contexto seguro), getUserMedia funciona sem HTTPS
+# nem túnel.
+#
+#   -Camera fake (padrão): câmera SINTÉTICA do Chromium (padrão rolante) —
+#     ideal para desenvolver o pipeline e testar determinismo.
+#   -Camera real: usa a WEBCAM INTEGRADA DO LAPTOP (HD User Facing) com a
+#     permissão concedida automaticamente — teste local com imagem real.
 #
 # Uso (com `npm run dev` rodando):
-#   .\scripts\test-fake-camera.ps1
-#   .\scripts\test-fake-camera.ps1 -Url http://localhost:5173
+#   .\scripts\test-fake-camera.ps1 -Camera real
+#   npm run test:webcam
 
 param(
-  [string]$Url = 'http://localhost:5173'
+  [string]$Url = 'http://localhost:5173',
+  [ValidateSet('fake', 'real')]
+  [string]$Camera = 'fake'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -29,13 +35,24 @@ if (-not $browser) {
 }
 
 # Perfil dedicado: as flags só valem para a instância que ele cria.
-$profile = Join-Path $env:TEMP 'rotroscop-fakecam'
-Write-Host "Abrindo $browser com camera sintetica..." -ForegroundColor Cyan
-Start-Process $browser -ArgumentList @(
+$profile = Join-Path $env:TEMP "rotroscop-$Camera-cam"
+# ($args é reservada no PowerShell; usar outro nome)
+$flags = @(
   "--user-data-dir=$profile",
-  '--use-fake-ui-for-media-stream',
-  '--use-fake-device-for-media-stream',
-  '--window-size=390,844',
-  $Url
-) | Out-Null
-Write-Host 'Pronto. A "camera" mostra um padrao grafico em movimento.' -ForegroundColor Green
+  '--use-fake-ui-for-media-stream', # auto-permissão (evita o pop-up)
+  '--window-size=390,844'
+)
+if ($Camera -eq 'fake') {
+  $flags += '--use-fake-device-for-media-stream' # só o padrão sintético
+  Write-Host "Abrindo $browser com camera SINTETICA..." -ForegroundColor Cyan
+} else {
+  Write-Host "Abrindo $browser com a WEBCAM REAL do laptop..." -ForegroundColor Cyan
+}
+$flags += $Url
+Start-Process $browser -ArgumentList $flags | Out-Null
+if ($Camera -eq 'fake') {
+  Write-Host 'Pronto. A "camera" mostra um padrao grafico em movimento.' -ForegroundColor Green
+} else {
+  Write-Host 'Pronto. Clique em Iniciar camera: a webcam HD entra direto, sem pop-up.' -ForegroundColor Green
+  Write-Host 'Se outra app usar a camera, o app mostra o erro "camera ocupada" (tratado).'
+}

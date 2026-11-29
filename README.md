@@ -65,6 +65,10 @@ filtro de rede social.
 - **Sem celular e sem emulador:** `npm run test:fakecam` abre Chrome/Edge com
   câmera sintética do Chromium e permissão automática — ótimo para desenvolver
   o pipeline do efeito.
+- **Webcam HD do laptop (teste local com imagem real):** `npm run test:webcam`
+  abre Chrome/Edge com a câmera integrada (`HD User Facing`) e permissão
+  auto-concedida — sem pop-up, sem HTTPS. Para escolher outra câmera, o app
+  usa `facingMode`; a seleção por dispositivo chega no S2 (controles).
 - **Publicar:** `dist/` é 100% estático. Qualquer hospedagem serve
   (GitHub Pages, Netlify, Vercel). HTTPS é obrigatório para a câmera.
 

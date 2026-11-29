@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:emulator": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-emulator.ps1",
-    "test:fakecam": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-fake-camera.ps1"
+    "test:fakecam": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-fake-camera.ps1",
+    "test:webcam": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-fake-camera.ps1 -Camera real"
   },
   "dependencies": {
     "react": "^18.3.1",
