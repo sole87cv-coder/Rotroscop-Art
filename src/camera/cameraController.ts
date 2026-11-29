@@ -82,6 +82,9 @@ export class CameraController {
       return
     }
     this.setState({ status: 'pedindo-permissao' })
+    
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    
     try {
       // Com deviceId exato (escolha do usuário / desktop), ele manda; senão,
       // facingMode. Assim o laptop usa a webcam HD em vez de câmera virtual.
@@ -91,26 +94,10 @@ export class CameraController {
         // Device ID explícito (escolha do usuário via ?cam= ou UI)
         videoConstraint = { deviceId: { exact: this.deviceId } }
       } else if (facing === 'user') {
-        // Desktop: tenta encontrar "HD User Facing" por label ANTES de pedir permissão
+        // Desktop: primeiro usa facingMode para obter permissão,
+        // depois troca para deviceId exato do "HD User Facing" quando labels estiverem disponíveis
         // Mobile: usa facingMode 'user' (frontal)
-        const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
-        if (!isMobile) {
-          try {
-            const devices = await navigator.mediaDevices.enumerateDevices()
-            const hdUserFacing = devices.find(
-              (d) => d.kind === 'videoinput' && d.label.toLowerCase().includes('hd user facing')
-            )
-            if (hdUserFacing?.deviceId) {
-              videoConstraint = { deviceId: { exact: hdUserFacing.deviceId } }
-            } else {
-              videoConstraint = { facingMode: 'user' }
-            }
-          } catch {
-            videoConstraint = { facingMode: 'user' }
-          }
-        } else {
-          videoConstraint = { facingMode: 'user' }
-        }
+        videoConstraint = { facingMode: 'user' }
       } else {
         videoConstraint = { facingMode: facing }
       }
@@ -134,9 +121,53 @@ export class CameraController {
         facing,
         mirroredPreview: facing === 'user',
       })
+      
+      // Desktop: após obter permissão, labels ficam disponíveis.
+      // Tenta trocar para "HD User Facing" exato se não for já essa câmera.
+      if (!isMobile && facing === 'user' && !this.deviceId) {
+        this.ensureHDUserFacing(video)
+      }
     } catch (err) {
       this.stopTracks()
       this.setState({ status: 'erro', error: mapError(err) })
+    }
+  }
+
+  /** Garante que a câmera ativa seja "HD User Facing" no desktop.
+   *  Chama após start() quando labels já estão disponíveis. */
+  private async ensureHDUserFacing(video: HTMLVideoElement): Promise<void> {
+    if (this.state.status !== 'ativa' || this.facing !== 'user') return
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices()
+      const hdUserFacing = devices.find(
+        (d) => d.kind === 'videoinput' && d.label.toLowerCase().includes('hd user facing')
+      )
+      if (!hdUserFacing?.deviceId) return
+      
+      const currentDeviceId = this.currentDeviceId()
+      if (currentDeviceId === hdUserFacing.deviceId) return // já é a certa
+      
+      // Troca para HD User Facing exato
+      const newStream = await navigator.mediaDevices.getUserMedia({
+        video: { deviceId: { exact: hdUserFacing.deviceId } },
+        audio: false,
+      })
+      video.srcObject = newStream
+      video.muted = true
+      video.playsInline = true
+      await video.play()
+      
+      this.stopTracks()
+      this.stream = newStream
+      this.deviceId = hdUserFacing.deviceId // memoriza para não trocar de novo
+      
+      const newTrack = newStream.getVideoTracks()[0]
+      newTrack?.addEventListener('ended', () => {
+        this.setState({ status: 'interrompida' })
+      })
+    } catch (err) {
+      console.warn('[camera] Falha ao garantir HD User Facing:', err)
+      // Mantém a câmera atual funcionando
     }
   }
 
@@ -144,13 +175,22 @@ export class CameraController {
   async switchCamera(video: HTMLVideoElement): Promise<void> {
     if (this.state.status !== 'ativa') return
     const next: CameraFacing = this.facing === 'user' ? 'environment' : 'user'
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
     
     // Pega a nova stream ANTES de parar a antiga (evita ficar sem câmera no mobile)
     if (!navigator.mediaDevices?.getUserMedia) return
     try {
-      const videoConstraint: MediaTrackConstraints = this.deviceId
-        ? { deviceId: { exact: this.deviceId } }
-        : { facingMode: next }
+      let videoConstraint: MediaTrackConstraints
+      
+      if (next === 'user' && !isMobile && !this.deviceId) {
+        // Desktop trocando para frontal: usa facingMode primeiro
+        videoConstraint = { facingMode: 'user' }
+      } else if (this.deviceId) {
+        videoConstraint = { deviceId: { exact: this.deviceId } }
+      } else {
+        videoConstraint = { facingMode: next }
+      }
+      
       const newStream = await navigator.mediaDevices.getUserMedia({
         video: videoConstraint,
         audio: false,
@@ -176,6 +216,11 @@ export class CameraController {
         facing: next,
         mirroredPreview: next === 'user',
       })
+      
+      // Desktop: se trocou para frontal, garante HD User Facing
+      if (!isMobile && next === 'user' && !this.deviceId) {
+        this.ensureHDUserFacing(video)
+      }
     } catch (err) {
       // Falhou: mantém a câmera original funcionando
       console.warn('[camera] Falha ao trocar câmera:', err)
