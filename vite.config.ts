@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: '/Rotroscop-Art/',
   plugins: [react()],
   server: {
     // Deixa o celular na mesma rede acessar o dev server.
