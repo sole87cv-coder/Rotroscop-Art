@@ -134,10 +134,11 @@ fallback + chip) · typecheck/lint/build verdes
 
 **Verificado em build/teste automatizado:**
 
-- typecheck, oxlint (0 warnings), **57/57 testes** (S2: 13 em
-  `tests/components.test.tsx`; S3: 11 em `tests/capture.test.ts` + 3 na
-  barra de captura), build ok
-- Deploy Pages validado ao vivo: workflows `Rotroscopia_Art` #1/#2 verdes;
+- typecheck, oxlint (0 warnings), **59/59 testes** (S2: 13 em
+  `tests/components.test.tsx` + 3 da barra de captura; S3/bugfix: 13 em
+  `tests/capture.test.ts`), build ok
+- Deploy Pages validado ao vivo: workflows `Rotroscopia_Art` #1–#6 verdes
+  (#6 = fix do chip de salvamento, 33 s);
   fontes `Syne-var.ttf`/`Inter-var.ttf` respondem **200** em
   `/Rotroscop-Art/fonts/` (Vite 8 reescreve `url()` do public com `base`;
   a suspeita de 404 do S1 foi estimativa desmentida por medição)
@@ -167,9 +168,11 @@ estabilização S7.
 
 ## Pendências / próximos passos
 
-1. S2 aprovado (inclui validação em aparelho real) ✓ · S3 concluído (tag `s3`)
-2. Usuário testa S3 no celular via Pages: foto (share), clipe (share), e
-   mede fps reais com câmera ao vivo (não-demo)
+1. S2 aprovado (inclui validação em aparelho real) ✓ · S3 concluído (tag
+   `s3`) · bugfix do salvamento no Android publicado (run #6) ✓
+2. Amanhã, no celular via Pages: confirmar que o **chip de arquivo** salva
+   de verdade (compartilhar/Downloads), foto com marca @V1suart, e medir
+   fps reais com câmera ao vivo (não-demo)
 3. **S4** (aguardando aprovação): Modo Palco e gestos — tela sem interface;
    entrada/saída por toque longo/swipe conforme PLANO §8 (risco 5); aceite:
    sem conflito com o sheet, inclusive gravando
@@ -177,6 +180,6 @@ estabilização S7.
 
 ## Como voltar
 
-- `git log --oneline` → `git revert <commit>`; tags: `s0`, `s1`, `s2`
+- `git log --oneline` → `git revert <commit>`; tags: `s0`, `s1`, `s2`, `s3`
 - Deploy: cada push na `main` publica em
   https://sole87cv-coder.github.io/Rotroscop-Art/ (workflow Rotroscopia_Art)
