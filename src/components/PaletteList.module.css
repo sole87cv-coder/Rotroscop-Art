@@ -1,0 +1,102 @@
+/* Design travado no canvas (tela Paleta): linhas de 56 px, amostras 12×20,
+   seleção com borda Laranja-Tinta + check. */
+
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-xs);
+  align-self: flex-start;
+  min-height: var(--alvo-toque);
+  padding: 0 var(--espaco-xs);
+  margin-left: calc(var(--espaco-xs) * -1);
+  background: none;
+  border: 0;
+  border-radius: var(--raio-sm);
+  color: var(--cinza);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.back:active {
+  color: var(--laranja-tinta);
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-xs);
+}
+
+.row {
+  width: 100%;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--espaco-sm);
+  box-sizing: border-box;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--raio-md);
+  color: var(--branco-giz);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.row:hover {
+  border-color: var(--borda);
+}
+
+.selected {
+  border-color: var(--laranja-tinta);
+}
+
+.rowName {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.rowRight {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-xs);
+}
+
+.swatches {
+  display: flex;
+}
+
+.swatch {
+  width: 12px;
+  height: 20px;
+  border-radius: 2px;
+}
+
+/* Vigília: sem hex fixo — amostra da cena com os tokens da identidade */
+.sceneStrip {
+  width: 96px;
+  height: 20px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--branco-giz),
+    var(--cinza),
+    var(--violeta-sonho),
+    var(--ambar-campo),
+    var(--laranja-tinta)
+  );
+}
+
+.check {
+  color: var(--laranja-tinta);
+}

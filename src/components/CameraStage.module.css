@@ -52,13 +52,24 @@
   color: var(--laranja-tinta);
 }
 
-.chip {
-  padding: var(--espaco-xs) var(--espaco-md);
-  font-size: 14px;
-  color: var(--branco-giz);
-  background: color-mix(in oklab, var(--grafite-fundo) 80%, transparent);
+/* botão quadrado de troca de câmera (design travado no canvas) */
+.btnSquare {
+  width: var(--alvo-toque);
+  height: var(--alvo-toque);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--preto-palco);
   border: 1px solid var(--borda);
-  border-radius: var(--raio-pilula);
+  border-radius: var(--raio-md);
+  color: var(--branco-giz);
+  cursor: pointer;
+  transition: border-color 0.18s ease;
+}
+
+.btnSquare:active {
+  border-color: var(--laranja-tinta);
+  color: var(--laranja-tinta);
 }
 
 .topBar {
@@ -67,8 +78,11 @@
   left: 0;
   right: 0;
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0 var(--espaco-md);
   pointer-events: none;
+  z-index: 4;
 }
 
 .topBar > * {
@@ -102,10 +116,12 @@
 .metrics {
   position: absolute;
   left: var(--espaco-md);
-  bottom: calc(var(--safe-bottom) + var(--espaco-md));
+  /* fica acima do sheet recolhido (82 px) — design travado no canvas */
+  bottom: calc(var(--safe-bottom) + 96px);
   font-size: 11px;
   color: var(--cinza);
   background: color-mix(in oklab, var(--preto-palco) 60%, transparent);
   padding: 4px 8px;
   border-radius: var(--raio-sm);
+  z-index: 3;
 }

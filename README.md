@@ -31,8 +31,8 @@ O app NÃO faz: não usa IA nem segmentação (é aproximação estilizada em GP
 não tem backend, analytics ou CDN; não mexe nas mídias do usuário; não é
 filtro de rede social.
 
-> **Onde estamos:** S0 ✅ · S1 ✅ (tags `s0`, `s1`) · próximo: **S2 —
-> Controles e paletas** ⬜ (design travado, aguardando aprovação).
+> **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ (tags `s0`, `s1`, `s2`) · próximo:
+> **S3 — Captura** ⬜ (aguardando aprovação).
 > Roteiro fixo e método obrigatório: [seção 9](#9-roteiro-fixo-sprints-e-método).
 > Se você é outra pessoa ou outra IA: leia a seção 9 **antes** de tocar em
 > qualquer arquivo. Não invente passos.
@@ -78,6 +78,14 @@ filtro de rede social.
   usa `facingMode`; a seleção por dispositivo chega no S2 (controles).
 - **Publicar:** `dist/` é 100% estático. Qualquer hospedagem serve
   (GitHub Pages, Netlify, Vercel). HTTPS é obrigatório para a câmera.
+- **Site de testes e diagnósticos (GitHub Pages):**
+  https://sole87cv-coder.github.io/Rotroscop-Art/ — publicado
+  automaticamente pelo workflow `Rotroscopia_Art` a cada push na `main`.
+  Serve para **testar e diagnosticar o app em desenvolvimento** em celular
+  real (HTTPS pronto, parâmetros `?demo=1` e `?cam=` funcionam lá). Não é
+  lançamento nem promessa de estabilidade: o conteúdo é exatamente o que os
+  sprints concluídos entregaram (checklist na seção 9). Quando um aceite
+  pedir "dispositivo", ele pode ser validado aqui.
 
 ## 4. Como o app funciona
 
@@ -92,9 +100,9 @@ câmera ──▶ efeito WebGL2 ──▶ tela (pré-visualização)
 O loop de renderização vive fora do React. O React mostra controles e recebe
 métricas. Tudo é processado no aparelho, localmente.
 
-> Estado atual: câmera e efeito ao vivo implementados (S1). Faltam a interface
-> de controles (S2), captura (S3), Palco (S4), áudio (S5) e importação (S6) —
-> tudo na ordem da seção 9; os contratos abaixo já travam suas interfaces.
+> Estado atual: câmera, efeito ao vivo e controles implementados (S1, S2).
+> Faltam captura (S3), Palco (S4), áudio (S5) e importação (S6) — tudo na
+> ordem da seção 9; os contratos abaixo já travam suas interfaces.
 
 ## 5. Cada pasta
 
@@ -186,7 +194,7 @@ responsável aprovar o próximo.
       scripts de teste (emulador, câmera sintética, webcam).
       _Aceite:_ efeito ao vivo; erros tratados; determinismo (movimento 0 +
       escuta 0 → quadros idênticos); medição por nível.
-- [ ] **S2 — Controles e paletas** · bottom sheet aberto só pela alça, com os
+- [x] **S2 — Controles e paletas** (tag `s2`) · bottom sheet aberto só pela alça, com os
       seis sliders (traço 65, cores 8, abstração 55, movimento 35, água 35,
       sonho 40 — defaults do PLANO §5), seletor de paleta como **segunda vista do
       mesmo sheet** e "Restaurar look de fábrica". A UI está desenhada e travada

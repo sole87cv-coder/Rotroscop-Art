@@ -4,88 +4,91 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-- **Fase:** S1 em revisão — aguardando aprovação para S2
-- **Sprint concluído com evidências:** S0 (tag `s0`) e S1 (código + validação)
+- **Fase:** S2 concluído — aguardando aprovação para S3
+- **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`)
 - **Data da última atualização:** 2026-11-29
+- **Roteiro oficial:** README.md §9 (checklist de sprints + regras de método)
 
-## Feito no S1
+## Feito no S2
 
-- **Câmera** (`src/camera/cameraController.ts`): máquina de estados do
-  contrato, erros mapeados (negada/ausente/ocupada/restrita/interrompida),
-  troca de câmera, liberação de tracks
-- **Pipeline WebGL2** (`src/effect/`): 8 passes em shaders separados
-  (bilateral, quantização OKLab com croma em escala própria, traço Sobel com
-  respiração, memória temporal com `1-exp(-dt/tau)`, camada úmida meia-
-  resolução ping-pong, acabamento veladura/grão/vinheta/paleta, copy para
-  migração)
-- **Loop fora do React** (`src/effect/loop.ts`): rVFC com fallback rAF,
-  tempo congelado com movimento=0 e água=0, medidor por intervalo de quadro
-- **Modo adaptativo** (`src/performance/fpsMeter.ts` + loop): leve→alto com
-  folga, histerese, **migração de memórias no resize** (não apaga o sonho)
-- **Tela** (`src/components/CameraStage.tsx`): visor, estados com mensagem e
-  ação, espelhamento só na pré-visualização, métricas 12x/s, fallback
-  Canvas2D simplificado quando não há WebGL2, `?demo=1` com padrão fixo
-- **Scripts de teste**: `npm run test:emulator` (adb reverse + AVD) e
-  `npm run test:fakecam` (câmera sintética Chrome/Edge)
+- **Bottom sheet** (`src/components/ControlsSheet.tsx` + module.css): abre
+  só pela alça (toque ou swipe ≥ 40 px; sem botão fechar); duas vistas no
+  MESMO sheet — Controles e Paletas (a segunda substitui o corpo); recolhido
+  mostra 82 px (alça + título) sobre o visor
+- **Sliders** (`src/components/ParamSlider.tsx`): `role=slider` acessível
+  (setas ±1, PageUp/Down ±10, Home/End), arraste com pointer capture, alvo
+  48 px; Laranja-Tinta só no slider em manipulação (um por vez)
+- **Paletas** (`src/components/PaletteList.tsx`): 5 linhas com amostras
+  reais dos hex de `src/effect/palettes.ts`; seleção = borda laranja + check;
+  Vigília usa tira "cores da cena"
+- **Ponte tempo real** (`src/hooks/useEffectControls.ts`): muta o MESMO
+  objeto compartilhado que o loop lê (identidade estável); espelho React só
+  para a UI
+- **Persistência** (`src/settings/settingsStore.ts`): contrato Settings v1
+  em localStorage, debounce 250 ms, retorno seguro (corrompido/versão
+  antiga/fora de faixa → padrões + clamp)
+- **Restaurar look de fábrica**: botão neutro → `DEFAULT_EFFECT_PARAMS`
+- **Extras travados no design:** botão quadrado trocar câmera (ícone) no
+  topo-direito; métricas de diagnóstico acima do sheet recolhido; ícones
+  inline derivados do lucide (`src/components/icons.tsx`, sem dependência
+  nova)
+- **Palco NÃO entra** (é S4; regra 2 — sem botão morto)
 
 ## Evidências (regra 2 — quatro níveis)
 
-**Testado em dispositivo:**
-- Emulador Android 35 x86_64 (AVD BlobTrackEmulator, Google APIs, Chrome do
-  AVD, GPU por software): efeito AO VIVO sobre a câmera virtual (regiões
-  chapadas OKLab + traço + grão), fluxo de permissão, estado ativo,
-  troca de câmera visível. FPS medido no emulador: ~10 (software GPU — o
-  alvo de 24 fps é para aparelho real, ainda não medido).
-- Desktop Windows (Chrome for Testing): webcam HD do laptop
-  `HD User Facing (0408:a061)` AO VIVO pelo pipeline a 144 fps via
-  `?cam=HD User Facing` / `npm run test:webcam` — look onírico confirmado
-  (regiões chapadas, traço escuro irregular, sangramento laranja, grão de
-  aquarela, rosto reconhecível). A câmera default do navegador era a
-  "EOS Webcam Utility" (virtual); a seleção por deviceId com `?cam=`
-  resolveu.
+**Testado ao vivo (navegador, `?demo=1`, 390×844):**
+
+- Alça abre/fecha (`aria-expanded` true/false); 6 sliders com defaults do
+  contrato (65/8/55/35/35/40)
+- Resposta em tempo real: Água +5 setas → `window.__rotroscopParams.water`
+  = 40 no objeto do loop, sem rebuild
+- Paleta Trem Noturno aplicada (`palette` no objeto do loop) e campo passa a
+  exibi-la
+- Persistência: reload → água 40 e trem-noturno restaurados do storage
+- Restaurar look → água 35, paleta Vigília (fábrica)
+- Zero erros de console; métricas visíveis acima do sheet (130 fps · leve ·
+  512×910 · ~14,9 MB — desktop, software)
 
 **Verificado em build/teste automatizado:**
-- typecheck, oxlint, 30/30 testes, build ok
-- Determinismo (aceite S1): imagem fixa + movimento 0 + escuta 0 + memória
-  estabilizada → dois quadros consecutivos byte-idênticos (medido via
-  drawImage+toDataURL no Chrome desktop)
-- Medições por nível: leve 512×910 ~14,9 MB / alto 720×1280 ~29,5 MB
-  (coincidem com PLANO.md §4); promoção adaptativa leve→medio→alto observada
-  com folga de fps no desktop
-- Comparação Água/Tempo 0 vs padrão: pixel medido — passe de memória e
-  camada úmida corretos; convergência lenta do sonho é o comportamento
-  onírico pedido
+
+- typecheck, oxlint (0 warnings), **43/43 testes** (13 novos em
+  `tests/components.test.tsx`), build ok
+- Deploy Pages validado ao vivo: workflows `Rotroscopia_Art` #1/#2 verdes;
+  fontes `Syne-var.ttf`/`Inter-var.ttf` respondem **200** em
+  `/Rotroscop-Art/fonts/` (Vite 8 reescreve `url()` do public com `base`;
+  a suspeita de 404 do S1 foi estimativa desmentida por medição)
 
 **Implementado, não testado:**
-- Erros de câmera "ocupada/restrita/interrompida" (ramos prontos, não
-  provocados), webglcontextlost/restored, pausa em segundo plano, câmera
-  frontal (AVD sem câmera frontal: `hw.camera.front=none`), aparelho real
 
-**Não feito (próximos sprints):** controles S2, captura S3, Palco S4,
-áudio S5, importação S6, estabilização S7.
+- Arraste por toque em aparelho real (pointer capture funciona no mouse;
+  gesto de polegar no sheet ainda não validado no emulador)
+- Swipe vertical na alça (lógica pronta, não provocada ao vivo)
+
+**Não feito (próximos sprints):** captura S3, Palco S4, áudio S5,
+importação S6, estabilização S7.
 
 ## Decisões registradas nesta sessão
 
-- SDK Android mínimo instalado em `%LOCALAPPDATA%\Android\Sdk` (aprovado pelo
-  usuário; ~1,7 GB: cmdline-tools 12.0, platform-tools, emulator,
-  platforms;android-35, system-images;android-35;google_apis;x86_64)
-- `adb reverse` (não forward) para o localhost do emulador acessar o dev
-  server — mantém contexto seguro sem HTTPS
-- Screencap via `screencap /sdcard + pull` (redireção do PowerShell corrompe
-  PNG binário)
-- Gancho de QA `window.__rotroscopParams` (será substituído pela UI do S2)
-- Croma quantizado na escala ±0.4 (antes achatava saturação em cinza)
+- Deploy GitHub Pages: workflow `.github/workflows/pages.yml` +
+  `base: '/Rotroscop-Art/'` no Vite; site = ambiente de **testes e
+  diagnósticos** (README §3), não lançamento
+- `tests/setup.ts` registra `cleanup()` do RTL (Vitest sem globals não faz
+  auto-cleanup; sem isso o DOM acumula entre testes)
+- Palco omitido no S2 (S4); botão de troca de câmera virou ícone quadrado
+  conforme design travado
+- Paletas: hex continuam [proposta] até aprovação do responsável
 
 ## Pendências / próximos passos
 
-1. Usuário aprova S1 (ou pede ajustes de aparência: força do traço,
-   suavização, paleta padrão)
-2. **S2**: bottom sheet de controles (alça), paletas com hex, restaurar look
-   de fábrica; aceite: resposta em tempo real, look restaurável
-3. Teste em aparelho Android real continua marcado como não testado até o
-   usuário rodar via `npm run test:emulator`/túnel e confirmar
+1. Usuário aprova S2 (ou pede ajustes de aparência dos controles)
+2. **S3**: foto PNG + gravação ≤ 60 s (MP4→WebM por `isTypeSupported`),
+   share/download; aceite: arquivos abrem fora do app; troca de câmera não
+   corrompe
+3. Testar swipe/toque do sheet no emulador Android (pendência acima)
+4. Aparelho real continua "não testado" até confirmação do usuário
 
 ## Como voltar
 
-- `git log --oneline` → `git revert <commit>`; tag do último sprint concluído:
-  `s0` (S1 ainda sem tag — será `s1` após aprovação)
+- `git log --oneline` → `git revert <commit>`; tags: `s0`, `s1`, `s2`
+- Deploy: cada push na `main` publica em
+  https://sole87cv-coder.github.io/Rotroscop-Art/ (workflow Rotroscopia_Art)

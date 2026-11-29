@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { CameraState, EffectParams, PerfLevelId, PerfSample } from '../contracts'
-import { DEFAULT_EFFECT_PARAMS } from '../contracts'
 import { CameraController } from '../camera/cameraController'
 import { EffectPipeline, WebGLNotSupportedError } from '../effect/pipeline'
 import { startRenderLoop, type LoopHandle } from '../effect/loop'
 import { createDemoPattern } from '../effect/demoPattern'
+import { loadSettings } from '../settings/settingsStore'
+import { useEffectControls } from '../hooks/useEffectControls'
+import ControlsSheet from './ControlsSheet'
+import { IconSwitchCamera } from './icons'
 import styles from './CameraStage.module.css'
 
 type UiState =
@@ -26,13 +29,18 @@ export default function CameraStage() {
   const controllerRef = useRef<CameraController | null>(null)
   const pipelineRef = useRef<EffectPipeline | null>(null)
   const loopRef = useRef<LoopHandle | null>(null)
-  const paramsRef = useRef<EffectParams>({ ...DEFAULT_EFFECT_PARAMS })
+  // S2: abre com os ajustes persistidos (contrato Settings v1); sem dado
+  // válido, os padrões do contrato.
+  const paramsRef = useRef<EffectParams>({ ...loadSettings().effect })
   const levelRef = useRef<'auto' | PerfLevelId>('auto')
   const demoSourceRef = useRef<HTMLCanvasElement | null>(null)
 
   const [camera, setCamera] = useState<CameraState>({ status: 'desligada' })
   const [sample, setSample] = useState<PerfSample | null>(null)
   const [ui, setUi] = useState<UiState | null>(null)
+  const [running, setRunning] = useState(false)
+  // S2: espelho React dos parâmetros; escreve no objeto do loop em tempo real.
+  const controls = useEffectControls(paramsRef)
   const query = new URLSearchParams(window.location.search)
   const demo = query.get('demo') === '1'
   // ?cam=HD User Facing → fixa webcam por rótulo (desktop; só tem label após
@@ -75,8 +83,8 @@ export default function CameraStage() {
     controllerRef.current = controller
     const unsub = controller.subscribe(setCamera)
 
-    // Gancho de QA/S2: permite ajustar parâmetros do efeito sem rebuild.
-    // O S2 substitui isto pela UI de controles (bottom sheet).
+    // Gancho de diagnóstico: expõe o MESMO objeto mutável que a UI e o loop
+    // usam — permite ajustar parâmetros no console sem rebuild.
     const w = window as unknown as Record<string, unknown>
     w.__rotroscopParams = paramsRef.current
 
@@ -120,12 +128,14 @@ export default function CameraStage() {
   const handleStart = useCallback(async () => {
     if (demo) {
       startLoop()
+      setRunning(true)
       return
     }
     const video = videoRef.current
     if (!video) return
     await controllerRef.current?.start('environment', video)
     startLoop()
+    setRunning(true)
     // desktop com ?cam=: troca para a webcam nomeada assim que houver labels
     await reconcileCamera(video)
   }, [demo, startLoop, reconcileCamera])
@@ -139,6 +149,7 @@ export default function CameraStage() {
     const video = videoRef.current
     if (video) await controllerRef.current?.retry(video)
     startLoop()
+    setRunning(true)
   }, [startLoop])
 
   // fallback Canvas2D quando não há WebGL2: desenho direto com filtro simples
@@ -226,16 +237,28 @@ export default function CameraStage() {
 
       {(camera.status === 'ativa' || demo) && (
         <div className={styles.topBar}>
-          {demo ? (
-            <span className={styles.badge}>demo</span>
-          ) : (
-            camera.status === 'ativa' && (
-              <button type="button" className={styles.chip} onClick={handleSwitch}>
-                Trocar câmera
-              </button>
-            )
+          {demo && <span className={styles.badge}>demo</span>}
+          {camera.status === 'ativa' && (
+            <button
+              type="button"
+              className={styles.btnSquare}
+              onClick={handleSwitch}
+              aria-label="Trocar câmera"
+            >
+              <IconSwitchCamera size={20} />
+            </button>
           )}
         </div>
+      )}
+
+      {/* S2: sheet de controles — só com o loop rodando (câmera ativa ou demo) */}
+      {running && (
+        <ControlsSheet
+          params={controls.params}
+          onNumeric={controls.setNumeric}
+          onPalette={controls.setPalette}
+          onReset={controls.resetToFactory}
+        />
       )}
 
       {sample && (

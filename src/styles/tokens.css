@@ -39,6 +39,7 @@
   --raio-sm: 8px;
   --raio-md: 12px;
   --raio-lg: 16px;
+  --raio-xl: 24px; /* bottom sheet (design travado no canvas) */
   --raio-pilula: 999px;
 
   /* Acessibilidade e dispositivo */

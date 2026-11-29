@@ -1,0 +1,79 @@
+import type { ReactNode, SVGProps } from 'react'
+
+/**
+ * Ícones monocromáticos derivados do set público lucide (licença ISC).
+ * Inline SVG: sem dependência nova (regra 8) e cor herdada via currentColor.
+ * Todos decorativos por padrão (aria-hidden); o rótulo acessível fica no
+ * botão que os envolve.
+ */
+export interface IconProps extends Pick<SVGProps<SVGSVGElement>, 'className'> {
+  size?: number
+}
+
+function Svg({
+  size = 18,
+  className,
+  children,
+}: IconProps & { children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  )
+}
+
+export function IconSwitchCamera(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M11 18H9a2 2 0 0 1-2-2v-3" />
+      <path d="M2 12h20" />
+      <path d="M13 6h2a2 2 0 0 1 2 2v3" />
+      <path d="m17 8 3-3-3-3" />
+      <path d="m7 16-3 3 3 3" />
+    </Svg>
+  )
+}
+
+export function IconRotateCcw(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+    </Svg>
+  )
+}
+
+export function IconChevronDown(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m6 9 6 6 6-6" />
+    </Svg>
+  )
+}
+
+export function IconChevronLeft(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m15 18-6-6 6-6" />
+    </Svg>
+  )
+}
+
+export function IconCheck(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M20 6 9 17l-5-5" />
+    </Svg>
+  )
+}

@@ -1,0 +1,154 @@
+/* Bottom sheet do S2 — design travado no canvas.
+   Recolhido: 82 px visíveis (alça + título). Aberto: sobe, corpo rolável.
+   Sem botão fechar: só a alça manipula (swipe ≥ 40 px ou toque). */
+
+.sheet {
+  --peek: 82px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  background: var(--grafite-fundo);
+  border-top: 1px solid var(--borda);
+  border-radius: var(--raio-xl) var(--raio-xl) 0 0;
+  padding: 0 var(--espaco-md) calc(var(--safe-bottom) + var(--espaco-xs));
+  box-sizing: border-box;
+  transition: transform 0.28s ease;
+  max-height: calc(100dvh - 104px);
+  display: flex;
+  flex-direction: column;
+}
+
+.open {
+  transform: translateY(0);
+}
+
+.closed {
+  transform: translateY(calc(100% - var(--peek)));
+}
+
+.closed .body {
+  visibility: hidden;
+}
+
+.grabberZone {
+  flex: none;
+  min-height: var(--peek);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--espaco-xs);
+  padding: var(--espaco-sm) 0 var(--espaco-xs);
+  background: none;
+  border: 0;
+  border-radius: var(--raio-md);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.grabber {
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  border-radius: var(--raio-pilula);
+  background: var(--cinza-baixa);
+}
+
+.sheetTitle {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cinza);
+  line-height: 16px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-sm);
+  /* y rolável; x escondido — a margem negativa do alvo 48px não cria barra */
+  overflow: hidden auto;
+  padding-bottom: var(--espaco-xs);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-sm);
+}
+
+/* campo Paleta: linha neutra que troca a vista do corpo */
+.paletteField {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--espaco-xs) 0;
+  background: none;
+  border: 0;
+  border-radius: var(--raio-md);
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.fieldLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--branco-giz);
+}
+
+.paletteRight {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-xs);
+}
+
+.swatches {
+  display: flex;
+}
+
+.swatch {
+  width: 12px;
+  height: 20px;
+  border-radius: 2px;
+}
+
+.paletteName {
+  font-size: 14px;
+  color: var(--cinza);
+}
+
+.chevron {
+  color: var(--cinza);
+}
+
+/* restaurar look: ação neutra, sem alarme; laranja só no estado ativo */
+.resetBtn {
+  width: 100%;
+  height: var(--alvo-toque);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: var(--preto-palco);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-md);
+  color: var(--branco-giz);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.18s ease;
+}
+
+.resetBtn:active {
+  border-color: var(--laranja-tinta);
+  color: var(--laranja-tinta);
+}
