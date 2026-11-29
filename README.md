@@ -1,44 +1,210 @@
-# Rotroscop-Art
-
-**ROToSCOPIA AO VIVO** — para artistas visuais.
+# Rotroscop-Art — Rotoscopia ao vivo
 
 App web mobile que transforma, ao vivo, o que a câmera do celular vê em
 animação com aparência de rotoscopia artesanal onírica: linhas que respiram,
 aquarela viva e imagem que escuta o som.
 
-Público: cineastas experimentais, animadores, artistas audiovisuais, VJs e
+Índice:
+[1. Propósito](#1-propósito) ·
+[2. Instalação](#2-instalação-no-vs-code-do-zero) ·
+[3. Rodar, celular, build, publicar](#3-rodar-testar-no-celular-build-e-publicar) ·
+[4. Como funciona](#4-como-o-app-funciona) ·
+[5. Pastas](#5-cada-pasta) ·
+[6. Arquivos](#6-cada-arquivo) ·
+[7. Dependências](#7-cada-dependência) ·
+[8. Regras](#8-regras-do-projeto) ·
+[9. Contratos](#9-contratos-em-linguagem-comum) ·
+[10. Manutenções manuais](#10-manutenções-manuais-práticas) ·
+[11. Problemas comuns](#11-problemas-comuns) ·
+[12. Atualizações e glossário](#12-atualizar-dependências-com-segurança)
+
+## 1. Propósito
+
+Para quem: cineastas experimentais, animadores, artistas audiovisuais, VJs e
 performers.
 
-## O que este app não faz
+O app faz: efeito de rotoscopia em tempo real na câmera, foto com efeito,
+gravação de vídeo curto, modo Palco, reação ao som.
 
-- Não usa IA, segmentação inteligente nem rotoscopia vetorial. É uma
-  aproximação estilizada em GPU (WebGL2 + GLSL).
-- Não tem backend, analytics ou CDN. Tudo roda local, no navegador.
-- Não modifica nem apaga mídia do usuário.
+O app NÃO faz: não usa IA nem segmentação (é aproximação estilizada em GPU);
+não tem backend, analytics ou CDN; não mexe nas mídias do usuário; não é
+filtro de rede social.
 
-## Status atual
+## 2. Instalação no VS Code (do zero)
 
-- **Fase 0 concluída** (inspeção) e **Fase 1 em aprovação**: veja [PLANO.md](PLANO.md).
-- Nenhum código foi escrito ainda. O progresso por sprint é registrado em
-  [PROGRESS.md](PROGRESS.md).
+1. Instale o Node.js LTS 22 (https://nodejs.org — ou `nvm install 22`).
+2. Abra a pasta do projeto no VS Code. Ele recomenda as extensões
+   (Oxc, Vitest, Prettier) — aceite.
+3. Terminal: `npm install`.
+4. `npm run dev` → abra http://localhost:5173.
 
-## Como o projeto se organiza
+## 3. Rodar, testar no celular, build e publicar
 
-- `src/contracts/` — tipos e contratos (câmera, efeito, áudio, captura, desempenho)
-- `src/effect/` — pipeline WebGL2; shaders separados em `src/effect/shaders/`
-- `src/camera/`, `src/audio/`, `src/capture/`, `src/import/`, `src/export/`
-- `src/components/` — UI React (bottom sheet, controles, palco, medidores)
-- `src/performance/`, `src/diagnostics/` — níveis adaptativos e painel de diagnóstico
-- `tests/` — testes de cálculos, contratos, estados e configurações
+- **Rodar no computador:** `npm run dev`.
+- **Build:** `npm run build` → gera `dist/`. **Testar o build:**
+  `npm run preview`.
+- **Testes:** `npm run test`. **Tipos:** `npm run typecheck`.
+  **Lint:** `npm run lint`.
+- **No celular (exige HTTPS):** a câmera só funciona em contexto seguro.
+  Método funcional sem instalar nada no projeto:
+  1. `npm run dev -- --host` (anote o endereço da rede).
+  2. Em outro terminal: `npx cloudflared tunnel --url http://localhost:5173`
+     (ou `npx ngrok http 5173`). Ele devolve um endereço `https://...`.
+  3. Abra esse endereço no Chrome do celular (mesma rede não é obrigatória
+     com túnel). Aceite o aviso do túnel gratuito na primeira vez.
+  Alternativa permanente (adiciona 1 dependência de dev, `@vitejs/plugin-basic-ssl`):
+  pedir aprovação e seguir a regra 8 do projeto.
+- **Publicar:** `dist/` é 100% estático. Qualquer hospedagem serve
+  (GitHub Pages, Netlify, Vercel). HTTPS é obrigatório para a câmera.
 
-A documentação completa (instalação passo a passo, cada arquivo, cada
-dependência, manutenções manuais e problemas comuns) será escrita no sprint
-S0, como exige o prompt mestre.
+## 4. Como o app funciona
 
-## Regras do projeto (resumo)
+```
+câmera ──▶ efeito WebGL2 ──▶ tela (pré-visualização)
+ (S1)      (S1, 8 passes)      │
+                               ├─▶ foto PNG (S3)
+                               └─▶ gravação MP4/WebM (S3)
+áudio (mic) ─▶ análise ─▶ modulação do efeito (S5)
+```
 
-1. Só APIs reais do navegador, com detecção em runtime.
+O loop de renderização vive fora do React. O React mostra controles e recebe
+métricas. Tudo é processado no aparelho, localmente.
+
+> Estado atual: S0 (estrutura + contratos). Os módulos de câmera/efeito/áudio
+> chegam nos sprints seguintes; os contratos abaixo já travam suas interfaces.
+
+## 5. Cada pasta
+
+| Pasta | Propósito | O que pode entrar |
+|---|---|---|
+| `src/contracts/` | Tipos e contratos compartilhados | só tipos, constantes e validadores puros; NADA de DOM/navegador |
+| `src/components/` | UI React | componentes com CSS Modules |
+| `src/camera/` | getUserMedia e estados | lógica de câmera (S1) |
+| `src/effect/` | pipeline WebGL2 | loop + `shaders/` com um `.glsl` por passe |
+| `src/audio/` | análise e modulação | Web Audio (S5) |
+| `src/capture/` | MediaRecorder e foto | gravação/PNG (S3) |
+| `src/import/` | vídeo local | decoder no mesmo pipeline (S6) |
+| `src/export/` | formatos e nomes | empacotamento de captura |
+| `src/performance/` | níveis e adaptativo | medidor por intervalo de quadro (S1) |
+| `src/diagnostics/` | log local exportável | sem imagem/áudio/dados pessoais |
+| `src/styles/` | tokens e fontes globais | só variáveis e `@font-face` |
+| `tests/` | testes automáticos | cálculos, contratos, estados, configurações |
+| `public/` | arquivos servidos como estão | fontes hospedadas, favicon |
+| `.vscode/` | integração com o editor | extensões, tasks, launch |
+| `node_modules/` | dependências instaladas | criada só por `npm install`; não editar nunca |
+| `dist/` | build de produção | criada só por `npm run build`; não editar |
+
+## 6. Cada arquivo (S0)
+
+| Arquivo | Propósito | Quem usa | Cuidado ao editar |
+|---|---|---|---|
+| `index.html` | casca da página, meta mobile | navegador/Vite | manter `viewport-fit=cover` e `theme-color` |
+| `src/main.tsx` | monta o React (StrictMode) | index.html | StrictMode é obrigatório (regra de vazamento) |
+| `src/App.tsx` | shell S0 (identidade) | main.tsx | será substituído pela tela de câmera no S1 |
+| `src/App.module.css` | estilos do shell | App.tsx | só tokens, sem hex solto |
+| `src/index.css` | reset + base global | main.tsx | importar aqui novos globais |
+| `src/styles/tokens.css` | todas as cores/fontes/espaços | todo CSS | mudou aqui = mudou no app inteiro |
+| `src/styles/fonts.css` | `@font-face` Syne/Inter | index.css | arquivos em `public/fonts` |
+| `src/contracts/*.ts` | contratos (§9) | todos os módulos | quebrar contrato = quebrar sprint; teste antes |
+| `tests/contracts.test.ts` | testes de contratos/cálculos | vitest | números esperados vêm do PLANO.md §4 |
+| `vite.config.ts` | dev server + config do vitest | Vite | `server.host` é necessário p/ celular |
+| `tsconfig*.json` | TypeScript estrito | tsc | não desligar `strict` |
+| `.oxlintrc.json` | regras de lint | oxlint | — |
+| `PLANO.md` / `PROGRESS.md` | plano e estado do projeto | humanos | atualizar a cada sprint |
+
+## 7. Cada dependência
+
+Runtime (quebra o app se removida):
+
+| Pacote | Versão | Propósito | Onde é usada | Atualizar |
+|---|---|---|---|---|
+| `react` / `react-dom` | ^18.3 | biblioteca de UI | `src/main.tsx`, `components/` | `npm i react@latest` — checar guia de migração antes |
+
+Só de desenvolvimento (quebra ferramentas, não o app):
+
+| Pacote | Propósito | Usada em | Remover quebra |
+|---|---|---|---|
+| `vite` + `@vitejs/plugin-react` | dev server e build | `npm run dev/build` | nada roda |
+| `typescript` | checagem de tipos | `typecheck`, `build` | build falha |
+| `vitest` + `jsdom` | testes automáticos | `npm test` | aceite de sprints impossível |
+| `@testing-library/react` + `@testing-library/jest-dom` | testes de componentes | testes do S2+ | idem |
+| `oxlint` | lint rápido | `npm run lint` | qualidade |
+| `prettier` | formatação | `npm run format` | consistência |
+| `@types/*` | tipos do React/Node | tsc | typecheck falha |
+
+## 8. Regras do projeto
+
+1. Só APIs reais do navegador, detectadas em runtime.
 2. Recurso não suportado fica invisível — nenhum botão morto.
-3. Número medido e número estimado ficam sempre separados.
-4. 100% local; fontes hospedadas no app.
-5. Pausar e perguntar antes de adicionar dependência ou mudar tecnologia.
+3. Número medido ≠ número estimado; sempre separados.
+4. Nunca modificar/apagar mídia do usuário.
+5. 100% local; fontes hospedadas no app.
+6. Pausar e perguntar antes de: dependência nova, troca de tecnologia,
+   corte de requisito.
+7. Um sprint por vez, com relatório e aprovação (ver PLANO.md §9).
+
+## 9. Contratos em linguagem comum
+
+- **[CameraState](src/contracts/camera.ts)** — a câmera só anda por trilhos:
+  desligada → pedindo permissão → ativa → interrompida/erro. Ir de
+  "desligada" direto para "ativa" é impossível (teste garante).
+- **[EffectParams](src/contracts/effect.ts)** — os seis controles com faixa e
+  padrão (traço 65, cores 8, abstração 55, movimento 35, água 35, sonho 40) +
+  paleta + seed fixa.
+- **[AudioFrame / ModRoute / AudioScene](src/contracts/audio.ts)** — o que a
+  análise devolve por quadro e como qualquer fonte pode modular qualquer
+  destino, dentro de limites.
+- **[CaptureState](src/contracts/capture.ts)** — gravar tem estados explícitos
+  e limite de 60 s; formato escolhido por `isTypeSupported` (MP4 → WebM).
+- **[PerfLevel / fórmulas](src/contracts/performance.ts)** — níveis Leve/Médio/
+  Alto e as contas de orçamento do plano, testadas.
+- **[Settings](src/contracts/settings.ts)** — ajustes salvos têm versão 1;
+  dado corrompido ou antigo volta seguro aos padrões.
+
+## 10. Manutenções manuais práticas
+
+**Mudar uma cor:** edite `src/styles/tokens.css` (ex.: `--laranja-tinta`).
+Teste: `npm run dev`. Desfazer: `git checkout src/styles/tokens.css`.
+
+**Criar uma paleta nova:** 1) adicione o id em `PALETTE_IDS` e o tipo em
+[effect.ts](src/contracts/effect.ts); 2) quando o S1 existir, adicione os hex
+na tabela de paletas do efeito. Teste: `npm run test` (a lista de cenas/ids é
+verificada). Desfazer: `git checkout src/contracts/effect.ts`.
+
+**Mudar um padrão de controle:** `DEFAULT_EFFECT_PARAMS` em
+[src/contracts/effect.ts](src/contracts/effect.ts). O teste de faixa continua
+validando.
+
+**Mudar o limite de gravação:** `RECORDING_LIMIT_MS` em
+[src/contracts/capture.ts](src/contracts/capture.ts) (ex.: 30_000 = 30 s).
+
+**Mudar níveis de desempenho:** `PERF_LEVELS` em
+[src/contracts/performance.ts](src/contracts/performance.ts) — ajuste lado
+menor e leituras/px; rode `npm run test` (as fórmulas recalculam).
+
+**Adicionar um controle:** campo em `EffectParams` + faixa em `EFFECT_LIMITS`
++ padrão + clamp; depois a UI (S2) e o shader (S1).
+
+## 11. Problemas comuns
+
+| Sintoma | Causa provável | Solução |
+|---|---|---|
+| `npm install` falha no OneDrive | sincronização travando arquivos | pausar o OneDrive ou marcar a pasta "sempre manter neste dispositivo" |
+| `npm run dev` não abre no celular | firewall ou sem HTTPS | usar o túnel da seção 3; permitir o Node no firewall |
+| Câmera não liga no celular | página sem HTTPS | HTTPS é obrigatório fora de localhost |
+| `tsc` reclama de `undefined` em array | `noUncheckedIndexedAccess` ativo | tratar o caso (é o objetivo: pegar bugs reais) |
+| Fonte parece estranha | arquivo ausente em `public/fonts` | refazer o download (seção 6) ou ver fallback geométrico |
+
+## 12. Atualizar dependências com segurança
+
+1. `npm outdated` — veja o que mudou.
+2. Atualize UMA dependência, rode `npm run typecheck && npm run test && npm run build`.
+3. Passou? `git commit`. Não passou? `git checkout package.json package-lock.json && npm install`.
+4. Voltar versão inteira: `git log --oneline` → `git checkout <tag>` (ex.: `s0`)
+   ou `git revert <commit>`.
+
+**Glossário:** *rotoscopia* — animação traçada sobre frames reais; *FBO* —
+buffer de quadro fora da tela; *ping-pong* — alternar entre dois buffers;
+*OKLab* — espaço de cor perceptual; *RMS* — energia média do som;
+*veladura* — camada de tinta transparente; *histerese* — não voltar ao nível
+anterior no primeiro bom quadro.
