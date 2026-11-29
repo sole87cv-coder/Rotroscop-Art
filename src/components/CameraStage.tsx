@@ -55,6 +55,10 @@ export default function CameraStage() {
   const recorderRef = useRef<ClipRecorder | null>(null)
   const [capture, setCapture] = useState<CaptureState>({ status: 'ociosa' })
   const recSupported = useMemo(() => recorderSupported(), [])
+  // O último arquivo fica guardado até o usuário TOCAR no chip: share e
+  // download exigem ativação de gesto no Chrome do Android (sem isso, o
+  // celular bloqueia silenciosamente o salvamento automático pós-gravação).
+  const lastFileRef = useRef<{ blob: Blob; filename: string; mime: string } | null>(null)
   const query = new URLSearchParams(window.location.search)
   const demo = query.get('demo') === '1'
   // ?cam=HD User Facing → fixa webcam por rótulo (desktop; só tem label após
@@ -168,7 +172,7 @@ export default function CameraStage() {
     setRunning(true)
   }, [startLoop])
 
-  // S3: foto — lê o próximo quadro do loop e salva PNG (share ou download)
+  // S3: foto — lê o próximo quadro do loop e guarda o PNG para o chip
   const handlePhoto = useCallback(async () => {
     const loop = loopRef.current
     if (!loop) return
@@ -180,7 +184,7 @@ export default function CameraStage() {
         return
       }
       const filename = buildCaptureFilename('png')
-      await saveCapture(blob, filename, 'image/png')
+      lastFileRef.current = { blob, filename, mime: 'image/png' }
       setCapture({
         status: 'salva',
         kind: 'photo',
@@ -196,6 +200,17 @@ export default function CameraStage() {
     }
   }, [])
 
+  // chip tocado pelo usuário → share (celular) ou download com ativação válida
+  const handleSaveLast = useCallback(async () => {
+    const last = lastFileRef.current
+    if (!last) return
+    try {
+      await saveCapture(last.blob, last.filename, last.mime)
+    } catch {
+      // share cancelado: o blob continua guardado, dá para tentar de novo
+    }
+  }, [])
+
   // S3: clipe — grava do canvas com nível travado; troca de câmera bloqueia
   const handleToggleRecord = useCallback(async () => {
     const canvas = canvasRef.current
@@ -208,8 +223,8 @@ export default function CameraStage() {
       return
     }
     const next = new ClipRecorder(canvas, undefined, setCapture, (blob, meta) => {
-      // share (celular) ou download (desktop) — nunca descartar o clipe
-      void saveCapture(blob, meta.filename, meta.mime)
+      // guarda o clipe; o salvamento acontece no toque do chip (ativação real)
+      lastFileRef.current = { blob, filename: meta.filename, mime: meta.mime }
     })
     if (next.start()) {
       recorderRef.current = next
@@ -326,6 +341,7 @@ export default function CameraStage() {
               recorderSupported={recSupported}
               onPhoto={handlePhoto}
               onToggleRecord={handleToggleRecord}
+              onSaveLast={handleSaveLast}
             />
           )}
           {camera.status === 'ativa' && (

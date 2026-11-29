@@ -57,6 +57,32 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   Laranja-Tinta + cronômetro `Ns / 60s`; status honesto
   (nome real + tamanho real); botão de gravar invisível sem suporte (regra 2)
 
+## Bugfix — "câmera liga mas não grava" no Android (2026-11-29, noite)
+
+**Causa raiz (medida no emulador Android, não estimada):** share/download
+eram disparados ASSÍNCRONOS depois do toque (onstop → blob → salvar). O
+Chrome do Android exige ativação de gesto no momento do salvamento e
+BLOQUEIA silenciosamente quando o blob nasce tarde — o app dizia "salva"
+mas nada chegava. No desktop o mesmo bloqueio apareceu como `downloads: []`
+no QA (evidência secundária).
+
+**Correção:**
+
+- O app agora GUARDA o blob (foto e clipe) e mostra um **chip de arquivo**
+  ("rotroscop-….webm · 910 KB") na barra de ações; o salvamento
+  (compartilhar no celular / baixar no desktop) acontece **no toque do
+  chip**, com ativação válida
+- `ClipRecorder.start()` tenta cada MIME suportado e, se `start(1000)`
+  falhar, tenta `start()` puro (Androids reais recusam MP4 na construção ou
+  timeslice — emulador gravou webm pelo fallback)
+- Chip quebra para a segunda linha em telas estreitas (320 px do emulador
+  flagrou overflow: chip cortado na borda)
+
+**Evidência (emulador Android 35, Chrome, toque real via CDP):**
+gravar → parar → chip presente → tocar → **diálogo nativo "Choose where to
+download" com o arquivo de 909,71 KB** ✓ · 59/59 testes (2 novos de
+fallback + chip) · typecheck/lint/build verdes
+
 ## Fora de sprint — encerramento do dia (2026-11-29, noite)
 
 - **Câmera testável no Pages com `?demo=1`:** o estado pré-câmera passou a

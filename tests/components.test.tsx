@@ -214,6 +214,7 @@ describe('CaptureBar (S3)', () => {
         recorderSupported={false}
         onPhoto={() => {}}
         onToggleRecord={() => {}}
+        onSaveLast={() => {}}
       />,
     )
     expect(screen.getByRole('button', { name: 'Foto PNG' })).toBeInTheDocument()
@@ -234,6 +235,7 @@ describe('CaptureBar (S3)', () => {
         recorderSupported
         onPhoto={() => {}}
         onToggleRecord={() => {}}
+        onSaveLast={() => {}}
       />,
     )
     const stop = screen.getByRole('button', { name: 'Parar gravação' })
@@ -246,7 +248,8 @@ describe('CaptureBar (S3)', () => {
     vi.useRealTimers()
   })
 
-  it('salva: status honesto com nome real e tamanho real', () => {
+  it('salva: chip tocável com nome e tamanho reais que chama onSaveLast', () => {
+    const onSaveLast = vi.fn()
     render(
       <CaptureBar
         state={{
@@ -259,11 +262,14 @@ describe('CaptureBar (S3)', () => {
         recorderSupported
         onPhoto={() => {}}
         onToggleRecord={() => {}}
+        onSaveLast={onSaveLast}
       />,
     )
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'rotroscop-20261129-200509.mp4 · 3.0 MB',
-    )
+    // o arquivo NÃO se salva sozinho: precisa do toque (ativação no Android)
+    const chip = screen.getByRole('button', { name: 'Salvar rotroscop-20261129-200509.mp4' })
+    expect(chip).toHaveTextContent('3.0 MB')
+    fireEvent.click(chip)
+    expect(onSaveLast).toHaveBeenCalledTimes(1)
   })
 })
 

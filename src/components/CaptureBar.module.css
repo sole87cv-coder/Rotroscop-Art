@@ -5,6 +5,11 @@
   display: inline-flex;
   align-items: center;
   gap: var(--espaco-xs);
+  /* telas estreitas (320 px): o chip desce para a segunda linha em vez de
+     sair da tela — emulador Android real flagrou o overflow */
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 6px;
   pointer-events: auto;
 }
 
@@ -57,4 +62,39 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* chip de arquivo pronto: só salva/compartilha porque o usuário TOCA nele
+   (ativação de gesto exigida pelo Chrome do Android) */
+.saveChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px;
+  background: var(--preto-palco);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pilula);
+  color: var(--branco-giz);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  max-width: min(230px, 72vw);
+}
+
+.saveChip:active {
+  border-color: var(--laranja-tinta);
+  color: var(--laranja-tinta);
+}
+
+.saveName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.saveSize {
+  color: var(--cinza);
+  flex: none;
 }

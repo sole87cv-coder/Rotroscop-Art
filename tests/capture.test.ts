@@ -3,7 +3,7 @@
  * Aceite coberto: extensão real do formato, limite de 60 s, estados do
  * contrato, share/download. MediaRecorder é injetado (sem navegador).
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RECORDING_LIMIT_MS } from '../src/contracts'
 import { ClipRecorder, recorderSupported, type RecorderDeps } from '../src/capture/recorder'
@@ -12,6 +12,13 @@ import { saveCapture } from '../src/capture/saveFile'
 
 class FakeRecorder {
   static last: FakeRecorder | null = null
+  static throwOnCtor: (mime: string) => boolean = () => false
+  static throwOnStartWithSlice = false
+  static reset(): void {
+    FakeRecorder.last = null
+    FakeRecorder.throwOnCtor = () => false
+    FakeRecorder.throwOnStartWithSlice = false
+  }
   state: 'inactive' | 'recording' | 'stopped' = 'inactive'
   ondataavailable: ((e: { data: Blob }) => void) | null = null
   onerror: (() => void) | null = null
@@ -21,13 +28,19 @@ class FakeRecorder {
   options: { mimeType: string }
 
   constructor(stream: unknown, options: { mimeType: string }) {
+    if (FakeRecorder.throwOnCtor(options.mimeType)) {
+      throw new DOMException('NotSupported', 'NotSupportedError')
+    }
     this.stream = stream
     this.options = options
     FakeRecorder.last = this
   }
 
-  start(timeslice: number): void {
-    this.timeslice = timeslice
+  start(timeslice?: number): void {
+    if (timeslice !== undefined && FakeRecorder.throwOnStartWithSlice) {
+      throw new DOMException('General Protection Fault')
+    }
+    this.timeslice = timeslice ?? 0
     this.state = 'recording'
   }
 
@@ -37,6 +50,10 @@ class FakeRecorder {
     this.onstop?.()
   }
 }
+
+beforeEach(() => {
+  FakeRecorder.reset()
+})
 
 function makeDeps(supportedMimes: readonly string[]): RecorderDeps {
   return {
@@ -135,6 +152,27 @@ describe('ClipRecorder (máquina de estados do contrato)', () => {
     )
     rec.start()
     expect(FakeRecorder.last?.options.mimeType).toBe('video/mp4')
+  })
+
+  it('cais para o próximo formato quando o construtor do mp4 explode (Android real)', () => {
+    FakeRecorder.throwOnCtor = (mime) => mime.startsWith('video/mp4')
+    const rec = new ClipRecorder(
+      document.createElement('canvas'),
+      makeDeps(['video/mp4', 'video/webm']),
+    )
+    expect(rec.start()).toBe(true)
+    expect(FakeRecorder.last?.options.mimeType).toBe('video/webm')
+  })
+
+  it('start com timeslice explode: tenta start puro e grava mesmo assim', () => {
+    FakeRecorder.throwOnStartWithSlice = true
+    const rec = new ClipRecorder(
+      document.createElement('canvas'),
+      makeDeps(['video/mp4']),
+    )
+    expect(rec.start()).toBe(true)
+    expect(FakeRecorder.last?.timeslice).toBe(0)
+    expect(rec.state.status).toBe('gravando')
   })
 
   it('recorderSupported é false onde MediaRecorder não existe (jsdom)', () => {

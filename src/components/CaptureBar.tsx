@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CaptureState } from '../contracts'
 import { formatBytes } from '../capture/filenames'
-import { IconCamera, IconRecord, IconStop } from './icons'
+import { IconCamera, IconDownload, IconRecord, IconStop } from './icons'
 import styles from './CaptureBar.module.css'
 
 export interface CaptureBarProps {
@@ -10,6 +10,12 @@ export interface CaptureBarProps {
   recorderSupported: boolean
   onPhoto: () => void
   onToggleRecord: () => void
+  /**
+   * Tocado PELO USUÁRIO: compartilha/salva o último arquivo guardado.
+   * Chrome do Android bloqueia share/download disparados fora de um gesto
+   * — por isso o app segura o blob e espera este toque.
+   */
+  onSaveLast: () => void
 }
 
 /**
@@ -23,6 +29,7 @@ export default function CaptureBar({
   recorderSupported,
   onPhoto,
   onToggleRecord,
+  onSaveLast,
 }: CaptureBarProps) {
   const recording = state.status === 'gravando'
   const [elapsed, setElapsed] = useState(0)
@@ -44,12 +51,11 @@ export default function CaptureBar({
     onToggleRecord()
   }
 
-  let status: string | null = null
+  let saved: { filename: string; bytes: number } | null = null
   if (state.status === 'salva') {
-    status = `${state.filename} · ${formatBytes(state.bytes)}`
-  } else if (state.status === 'erro') {
-    status = state.message
+    saved = { filename: state.filename, bytes: state.bytes }
   }
+  const errorText = state.status === 'erro' ? state.message : null
 
   return (
     <div className={styles.bar}>
@@ -82,9 +88,22 @@ export default function CaptureBar({
         </span>
       )}
 
-      {status && (
+      {saved && (
+        <button
+          type="button"
+          className={styles.saveChip}
+          onClick={onSaveLast}
+          aria-label={`Salvar ${saved.filename}`}
+        >
+          <IconDownload size={14} />
+          <span className={styles.saveName}>{saved.filename}</span>
+          <span className={styles.saveSize}>{formatBytes(saved.bytes)}</span>
+        </button>
+      )}
+
+      {errorText && (
         <span className={styles.status} role="status">
-          {status}
+          {errorText}
         </span>
       )}
     </div>

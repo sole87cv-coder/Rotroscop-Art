@@ -9,8 +9,8 @@
 import type { CaptureState } from '../contracts'
 import {
   RECORDING_LIMIT_MS,
+  RECORDER_MIME_PRIORITY,
   extensionForMime,
-  pickRecorderMime,
 } from '../contracts'
 import { buildCaptureFilename } from './filenames'
 
@@ -35,7 +35,7 @@ export function recorderSupported(): boolean {
   if (typeof MediaRecorder === 'undefined') return false
   if (typeof HTMLCanvasElement.prototype.captureStream !== 'function') return false
   try {
-    return pickRecorderMime((m) => MediaRecorder.isTypeSupported(m)) !== null
+    return RECORDER_MIME_PRIORITY.some((m) => MediaRecorder.isTypeSupported(m))
   } catch {
     return false
   }
@@ -81,20 +81,48 @@ export class ClipRecorder {
     this.onState?.(state)
   }
 
-  /** ociosa → preparando → gravando. Retorna false se não houver formato. */
+  /**
+   * ociosa → preparando → gravando. Retorna false se nenhum formato funcionar.
+   * Android real: alguns builds aceitam o MIME na listagem e recusam na
+   * construção (ou no start com timeslice) — tentamos cada suportado, com
+   * e sem timeslice, antes de declarar erro.
+   */
   start(): boolean {
     const s = this._state.status
     if (s === 'gravando' || s === 'preparando' || s === 'finalizando') return false
-    const mime = pickRecorderMime(this.deps.isTypeSupported)
-    if (!mime) {
+    const candidates = RECORDER_MIME_PRIORITY.filter((m) => {
+      try {
+        return this.deps.isTypeSupported(m)
+      } catch {
+        return false
+      }
+    })
+    if (candidates.length === 0) {
       this.set({ status: 'erro', message: 'Nenhum formato de gravação suportado' })
       return false
     }
-    this.mime = mime
     this.set({ status: 'preparando', kind: 'video' })
+
+    let stream: MediaStream
     try {
-      const stream = this.deps.createStream(this.canvas, FPS)
-      const rec = new this.deps.RecorderCtor(stream, { mimeType: mime })
+      stream = this.deps.createStream(this.canvas, FPS)
+    } catch (err) {
+      this.set({
+        status: 'erro',
+        message: err instanceof Error ? err.message : 'Erro ao capturar o visor',
+      })
+      return false
+    }
+
+    let lastErr: unknown = null
+    for (const mime of candidates) {
+      let rec: MediaRecorder
+      try {
+        rec = new this.deps.RecorderCtor(stream, { mimeType: mime })
+      } catch (err) {
+        lastErr = err
+        continue // próximo formato
+      }
       this.chunks = []
       rec.ondataavailable = (e: BlobEvent) => {
         if (e.data.size > 0) this.chunks.push(e.data)
@@ -108,13 +136,26 @@ export class ClipRecorder {
         const meta: SavedClip = { filename, mime: this.mime, bytes: blob.size }
         this.set({ status: 'salva', kind: 'video', ...meta })
         this.rec = null
-        // o blob tem destino: share/download (inclusive no auto-stop dos 60 s)
+        // o blob fica guardado: o usuário toca no chip para compartilhar/salvar
+        // (share e download exigem ativação de toque no Chrome do Android)
         this.onSaved?.(blob, meta)
         const waiters = this.stopWaiters
         this.stopWaiters = []
         for (const resolve of waiters) resolve()
       }
-      rec.start(1000)
+      try {
+        rec.start(1000)
+      } catch (errWithSlice) {
+        lastErr = errWithSlice
+        try {
+          this.chunks = []
+          rec.start()
+        } catch (errNoSlice) {
+          lastErr = errNoSlice
+          continue // próximo formato
+        }
+      }
+      this.mime = mime
       this.rec = rec
       this.timer = window.setTimeout(() => {
         void this.stop()
@@ -126,13 +167,14 @@ export class ClipRecorder {
         hasAudio: false,
       })
       return true
-    } catch (err) {
-      this.set({
-        status: 'erro',
-        message: err instanceof Error ? err.message : 'Erro ao iniciar gravação',
-      })
-      return false
     }
+
+    this.set({
+      status: 'erro',
+      message:
+        lastErr instanceof Error ? lastErr.message : 'Gravador indisponível neste aparelho',
+    })
+    return false
   }
 
   /** gravando → finalizando → salva. Resolve quando o blob estiver pronto. */

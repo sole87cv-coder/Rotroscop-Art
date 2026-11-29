@@ -303,13 +303,14 @@ menor e leituras/px; rode `npm run test` (as fórmulas recalculam).
 
 ## 12. Problemas comuns
 
-| Sintoma                               | Causa provável                    | Solução                                                               |
-| ------------------------------------- | --------------------------------- | --------------------------------------------------------------------- |
-| `npm install` falha no OneDrive       | sincronização travando arquivos   | pausar o OneDrive ou marcar a pasta "sempre manter neste dispositivo" |
-| `npm run dev` não abre no celular     | firewall ou sem HTTPS             | usar o túnel da seção 3; permitir o Node no firewall                  |
-| Câmera não liga no celular            | página sem HTTPS                  | HTTPS é obrigatório fora de localhost                                 |
-| `tsc` reclama de `undefined` em array | `noUncheckedIndexedAccess` ativo  | tratar o caso (é o objetivo: pegar bugs reais)                        |
-| Fonte parece estranha                 | arquivo ausente em `public/fonts` | refazer o download (seção 6) ou ver fallback geométrico               |
+| Sintoma                               | Causa provável                                                   | Solução                                                                                                                |
+| ------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `npm install` falha no OneDrive       | sincronização travando arquivos                                  | pausar o OneDrive ou marcar a pasta "sempre manter neste dispositivo"                                                  |
+| `npm run dev` não abre no celular     | firewall ou sem HTTPS                                            | usar o túnel da seção 3; permitir o Node no firewall                                                                   |
+| Câmera não liga no celular            | página sem HTTPS                                                 | HTTPS é obrigatório fora de localhost                                                                                  |
+| `tsc` reclama de `undefined` em array | `noUncheckedIndexedAccess` ativo                                 | tratar o caso (é o objetivo: pegar bugs reais)                                                                         |
+| Fonte parece estranha                 | arquivo ausente em `public/fonts`                                | refazer o download (seção 6) ou ver fallback geométrico                                                                |
+| Foto/clipe "não salva" no celular     | Chrome do Android bloqueia salvamento disparado fora de um toque | após gravar/fotar, **toque no chip do arquivo** na barra de ações — ele abre Compartilhar/Downloads com o gesto válido |
 
 ## 13. Atualizar dependências com segurança
 
