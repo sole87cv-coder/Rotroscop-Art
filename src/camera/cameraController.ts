@@ -117,8 +117,43 @@ export class CameraController {
   async switchCamera(video: HTMLVideoElement): Promise<void> {
     if (this.state.status !== 'ativa') return
     const next: CameraFacing = this.facing === 'user' ? 'environment' : 'user'
-    this.stopTracks()
-    await this.start(next, video)
+    
+    // Pega a nova stream ANTES de parar a antiga (evita ficar sem câmera no mobile)
+    if (!navigator.mediaDevices?.getUserMedia) return
+    try {
+      const videoConstraint: MediaTrackConstraints = this.deviceId
+        ? { deviceId: { exact: this.deviceId } }
+        : { facingMode: next }
+      const newStream = await navigator.mediaDevices.getUserMedia({
+        video: videoConstraint,
+        audio: false,
+      })
+      // Sucesso: troca a stream no video element
+      video.srcObject = newStream
+      video.muted = true
+      video.playsInline = true
+      await video.play()
+      
+      // Para a stream antiga DEPOIS da nova estar rodando
+      this.stopTracks()
+      this.stream = newStream
+      
+      const track = newStream.getVideoTracks()[0]
+      track?.addEventListener('ended', () => {
+        this.setState({ status: 'interrompida' })
+      })
+      
+      this.facing = next
+      this.setState({
+        status: 'ativa',
+        facing: next,
+        mirroredPreview: next === 'user',
+      })
+    } catch (err) {
+      // Falhou: mantém a câmera original funcionando
+      console.warn('[camera] Falha ao trocar câmera:', err)
+      // Não muda o estado - continua com a câmera atual
+    }
   }
 
   stop(): void {
