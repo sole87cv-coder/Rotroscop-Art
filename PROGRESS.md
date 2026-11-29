@@ -83,6 +83,26 @@ gravar → parar → chip presente → tocar → **diálogo nativo "Choose where
 download" com o arquivo de 909,71 KB** ✓ · 59/59 testes (2 novos de
 fallback + chip) · typecheck/lint/build verdes
 
+## Bugfix — `?demo=1` mostrava o padrão demo mesmo com a câmera ligada
+
+**Causa:** `getSource()` do loop priorizava o flag da URL, não a escolha do
+usuário — com `?demo=1`, "Iniciar câmera" ligava a câmera (track live,
+permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
+**Correção (`b402a79`):** a fonte passa a seguir o MODO ESCOLHIDO
+(demo→padrão; câmera→vídeo); badge "demo" só aparece sem câmera ativa.
+
+**Verificado no laptop (webcam real, navegador automatizado):**
+
+- Pages `?demo=1`: métricas `1067×600`/`1280×720` (paisagem = câmera; antes
+  era `720×1280` do demo), badge some ao ligar a câmera, botão trocar
+  câmera religa sem perder o estado, 144 fps, 0 erros ✓
+- dev (`:5173`) e build local (`npm run preview` `:4173`): idêntico ✓
+- Nota do laptop: Chrome resolve as duas facing para a câmera default
+  (aqui, a virtual EOS); a webcam física se escolhe com
+  `?cam=HD User Facing` / `npm run test:webcam`. No celular as facing são
+  as duas câmeras reais. `file://` não testar: câmera exige contexto
+  seguro (use preview).
+
 ## Fora de sprint — encerramento do dia (2026-11-29, noite)
 
 - **Câmera testável no Pages com `?demo=1`:** o estado pré-câmera passou a
