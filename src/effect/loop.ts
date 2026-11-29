@@ -6,11 +6,14 @@
  *   Movimento=0 e Água=0 (determinismo com entrada fixa).
  * - Pausa com document.hidden ou contexto WebGL perdido.
  * - Nada é criado por quadro aqui.
+ * - S5: Áudio reativo — inicializa AnalyserNode, aplica modulação a cada quadro.
  */
-import type { EffectParams, PerfLevelId, PerfSample } from '../contracts'
+import type { EffectParams, PerfLevelId, PerfSample, AudioFrame, AudioScene } from '../contracts'
 import { PERF_LEVELS, RGBA8_BYTES_PER_PIXEL, BUDGET_BUFFER_COUNT, bufferMemoryMb } from '../contracts'
 import { AdaptiveController, FpsMeter } from '../performance/fpsMeter'
 import type { EffectPipeline } from './pipeline'
+import { initAudioAnalyzer, stopAudioAnalyzer, isAudioActive, getAudioFrame, getIdleAudioFrame } from '../audio/analyzer'
+import { applyModulation, clearModulationState } from '../audio/modulation'
 
 export interface LoopHandle {
   stop(): void
@@ -28,6 +31,12 @@ export interface LoopOptions {
   getLevelChoice: () => 'auto' | PerfLevelId
   /** Chamado 10–15x por segundo com métricas (throttle interno). */
   onSample?: (sample: PerfSample) => void
+  /** Stream de áudio do microfone (opcional). Se fornecido, inicializa análise. */
+  audioStream?: MediaStream | null
+  /** Nível de Escuta 0–100 (do Settings). */
+  getListenLevel: () => number
+  /** Cena de áudio ativa. */
+  getAudioScene: () => AudioScene
 }
 
 type RvfcWindow = Window & {
@@ -36,7 +45,7 @@ type RvfcWindow = Window & {
 }
 
 export function startRenderLoop(opts: LoopOptions): LoopHandle {
-  const { pipeline, getSource, getParams, getLevelChoice } = opts
+  const { pipeline, getSource, getParams, getLevelChoice, audioStream, getListenLevel, getAudioScene } = opts
   const meter = new FpsMeter()
   const adaptive = new AdaptiveController('leve')
   let effectTime = 0
@@ -50,6 +59,7 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
   let recordingLocked = false
   let photoCb: ((blob: Blob | null) => void) | null = null
   let copyCanvas: HTMLCanvasElement | null = null
+  let audioInitialized = false
 
   // Snapshot no MESMO task do renderFrame: com preserveDrawingBuffer=false
   // o buffer só é limpo na composição — drawImage aqui é seguro e barato.
@@ -79,7 +89,7 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
     copyCanvas.toBlob((b) => cb(b), 'image/png')
   }
 
-  const frame = (now: number): void => {
+  const frame = async (now: number): Promise<void> => {
     if (stopped) return
     const dtMs = Math.min(now - lastReal, 100)
     lastReal = now
@@ -100,7 +110,28 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
         const frozen = params.lineMotion === 0 && params.water === 0
         if (!frozen) effectTime += dtSec
         // com frozen, effectTime não avança: linhas e água congelam (determinismo)
-        pipeline.renderFrame(source, params, dtSec, effectTime)
+
+        // S5: Inicializa áudio se stream disponível e ainda não inicializado
+        if (audioStream && !audioInitialized) {
+          const ok = await initAudioAnalyzer(audioStream)
+          if (ok) audioInitialized = true
+        }
+
+        // S5: Pega frame de áudio e aplica modulação
+        let audioFrame: AudioFrame | undefined
+        if (audioInitialized && isAudioActive()) {
+          audioFrame = getAudioFrame()
+        } else {
+          audioFrame = getIdleAudioFrame()
+        }
+
+        const listenLevel = getListenLevel()
+        const scene = getAudioScene()
+        const modulatedParams = listenLevel > 0
+          ? applyModulation(params, audioFrame, scene, listenLevel, dtMs)
+          : params
+
+        pipeline.renderFrame(source, modulatedParams, dtSec, effectTime, audioFrame)
         if (photoCb) {
           const cb = photoCb
           photoCb = null
@@ -179,6 +210,10 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
       window.clearInterval(sampler)
       if (rvfcHandle && win.cancelVideoFrameCallback) win.cancelVideoFrameCallback(rvfcHandle)
       cancelAnimationFrame(raf)
+      // S5: para áudio e limpa estado de modulação
+      stopAudioAnalyzer()
+      clearModulationState()
+      audioInitialized = false
     },
     requestPhoto() {
       if (stopped) return Promise.reject(new Error('Loop de renderização parado'))

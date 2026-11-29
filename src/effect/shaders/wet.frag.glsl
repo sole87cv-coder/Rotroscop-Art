@@ -4,6 +4,7 @@
 // sangra; quietude assenta e seca. A luminância da cor atual é preservada
 // para rostos continuarem reconhecíveis. Água = 0 => o pipeline pula este
 // passe (sem aquarela).
+// Áudio: uAudioRms, uAudioOnset, uAudioBands (S5)
 precision highp float;
 
 in vec2 vUv;
@@ -16,6 +17,10 @@ uniform float uDt;
 uniform float uTime;         // congelado se movimento 0
 uniform float uWater;        // 0..1 (controle Água)
 uniform float uSeed;
+// Áudio (S5) — todos 0 quando Escuta = 0
+uniform float uAudioRms;
+uniform float uAudioOnset;
+uniform vec4 uAudioBands;    // sub, low, mid, high
 
 float hash(vec2 p) {
   p = fract(p * vec2(233.34, 851.73) + uSeed);
@@ -37,6 +42,11 @@ void main() {
   vec2 t = vec2(uTime * 0.05, uTime * 0.04);
   // fluxo lento: o papel "molha" em direções que mudam devagar
   vec2 flow = vec2(vnoise(vUv * 6.0 + t), vnoise(vUv * 6.0 - t + 31.7)) - 0.5;
+
+  // Áudio modula fluxo e difusão (S5)
+  flow *= 1.0 + uAudioRms * 0.5;
+  float audioDiffusion = uAudioBands.x * 0.3; // sub-bass aumenta difusão
+
   vec2 uv = vUv + flow * uWater * 0.012;
 
   vec4 adv = texture(uWetPrev, uv);
@@ -48,11 +58,14 @@ void main() {
     texture(uWetPrev, uv + vec2(0.0, -1.0) * tx) +
     texture(uWetPrev, uv + vec2(0.0, 1.0) * tx)
   ) * 0.25;
-  vec4 wet = mix(adv, dif, clamp(uWater * uDt * 6.0, 0.0, 1.0));
+
+  // Áudio aumenta difusão
+  float diffusion = clamp(uWater * uDt * 6.0 + audioDiffusion, 0.0, 1.0);
+  vec4 wet = mix(adv, dif, diffusion);
 
   vec4 cur = texture(uColor, vUv);
   // movimento dissolve e sangra; quietude assenta e seca
-  float dissolve = clamp(uWater * uDt * 3.0, 0.0, 1.0);
+  float dissolve = clamp(uWater * uDt * 3.0 + uAudioOnset * 0.2, 0.0, 1.0);
   wet = mix(wet, cur, 0.10 + 0.35 * dissolve);
   // preserva a luminância da cor atual (rostos reconhecíveis)
   float keepL = dot(cur.rgb, vec3(0.2126, 0.7152, 0.0722));

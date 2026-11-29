@@ -8,8 +8,9 @@
  *
  * Regras respeitadas: nada é criado por quadro (buffers reutilizados),
  * sem readPixels/getError no loop, RGBA8 + dithering (iOS-safe), seed fixa.
+ * S5: Áudio reativo — uAudioRms, uAudioBands, uAudioOnset, uAudioCentroid
  */
-import type { EffectParams, PerfLevelSpec } from '../contracts'
+import type { EffectParams, PerfLevelSpec, AudioFrame } from '../contracts'
 import { bindTexture, createFbo, createFullscreenTriangle, createProgram, disposeFbo, drawTo, type Fbo } from './glUtils'
 import { paletteById, paletteUniform } from './palettes'
 
@@ -44,10 +45,10 @@ type Loc = WebGLUniformLocation | null
 interface ProgramUniforms {
   blur: { uSrc: Loc; uTexel: Loc; uSigma: Loc; uRange: Loc }
   quantize: { uSrc: Loc; uLevels: Loc; uSeed: Loc; uRes: Loc; uPaletteCount: Loc; uPalette: Loc }
-  trace: { uSrc: Loc; uTexel: Loc; uIntensity: Loc; uMotion: Loc; uTime: Loc; uSeed: Loc }
+  trace: { uSrc: Loc; uTexel: Loc; uIntensity: Loc; uMotion: Loc; uTime: Loc; uSeed: Loc; uAudioOnset: Loc; uAudioBands: Loc }
   temporal: { uNew: Loc; uMem: Loc; uDt: Loc; uTau: Loc; uSeed: Loc }
-  wet: { uWetPrev: Loc; uColor: Loc; uTexel: Loc; uDt: Loc; uTime: Loc; uWater: Loc; uSeed: Loc }
-  finish: { uColor: Loc; uTrace: Loc; uWet: Loc; uWater: Loc; uPaperTint: Loc; uSeed: Loc; uRes: Loc }
+  wet: { uWetPrev: Loc; uColor: Loc; uTexel: Loc; uDt: Loc; uTime: Loc; uWater: Loc; uSeed: Loc; uAudioRms: Loc; uAudioOnset: Loc; uAudioBands: Loc }
+  finish: { uColor: Loc; uTrace: Loc; uWet: Loc; uWater: Loc; uPaperTint: Loc; uSeed: Loc; uRes: Loc; uAudioRms: Loc; uAudioBands: Loc; uAudioOnset: Loc; uAudioCentroid: Loc }
   copy: { uSrc: Loc }
 }
 
@@ -129,10 +130,10 @@ export class EffectPipeline {
     this.u = {
       blur: { uSrc: bu('uSrc'), uTexel: bu('uTexel'), uSigma: bu('uSigma'), uRange: bu('uRange') },
       quantize: { uSrc: qu('uSrc'), uLevels: qu('uLevels'), uSeed: qu('uSeed'), uRes: qu('uRes'), uPaletteCount: qu('uPaletteCount'), uPalette: qu('uPalette') },
-      trace: { uSrc: tu('uSrc'), uTexel: tu('uTexel'), uIntensity: tu('uIntensity'), uMotion: tu('uMotion'), uTime: tu('uTime'), uSeed: tu('uSeed') },
+      trace: { uSrc: tu('uSrc'), uTexel: tu('uTexel'), uIntensity: tu('uIntensity'), uMotion: tu('uMotion'), uTime: tu('uTime'), uSeed: tu('uSeed'), uAudioOnset: tu('uAudioOnset'), uAudioBands: tu('uAudioBands') },
       temporal: { uNew: pu('uNew'), uMem: pu('uMem'), uDt: pu('uDt'), uTau: pu('uTau'), uSeed: pu('uSeed') },
-      wet: { uWetPrev: wu('uWetPrev'), uColor: wu('uColor'), uTexel: wu('uTexel'), uDt: wu('uDt'), uTime: wu('uTime'), uWater: wu('uWater'), uSeed: wu('uSeed') },
-      finish: { uColor: fu('uColor'), uTrace: fu('uTrace'), uWet: fu('uWet'), uWater: fu('uWater'), uPaperTint: fu('uPaperTint'), uSeed: fu('uSeed'), uRes: fu('uRes') },
+      wet: { uWetPrev: wu('uWetPrev'), uColor: wu('uColor'), uTexel: wu('uTexel'), uDt: wu('uDt'), uTime: wu('uTime'), uWater: wu('uWater'), uSeed: wu('uSeed'), uAudioRms: wu('uAudioRms'), uAudioOnset: wu('uAudioOnset'), uAudioBands: wu('uAudioBands') },
+      finish: { uColor: fu('uColor'), uTrace: fu('uTrace'), uWet: fu('uWet'), uWater: fu('uWater'), uPaperTint: fu('uPaperTint'), uSeed: fu('uSeed'), uRes: fu('uRes'), uAudioRms: fu('uAudioRms'), uAudioBands: fu('uAudioBands'), uAudioOnset: fu('uAudioOnset'), uAudioCentroid: fu('uAudioCentroid') },
       copy: { uSrc: cu('uSrc') },
     }
     this.allocateTextures()
@@ -239,8 +240,9 @@ export class EffectPipeline {
    * Renderiza um quadro. `timeSec` deve ser congelado pelo CHAMADOR quando
    * movimento=0 e água=0 (determinismo). `dtSec` vem do tempo decorrido real
    * (nunca de contagem de quadros).
+   * `audioFrame` — frame de áudio (S5); se não suportado/ouvindo=0, passa IDLE.
    */
-  renderFrame(source: TexImageSource, params: EffectParams, dtSec: number, timeSec: number): void {
+  renderFrame(source: TexImageSource, params: EffectParams, dtSec: number, timeSec: number, audioFrame?: AudioFrame): void {
     if (this.disposed || this.contextLost || !this.memFbo || !this.wetFbo) return
     const gl = this.gl
     const seedNorm = (params.seed % 1000) / 1000 + 0.137
@@ -248,6 +250,12 @@ export class EffectPipeline {
     const h = this.blurFbo.height
     const tx = 1 / w
     const ty = 1 / h
+
+    // Áudio defaults (Escuta = 0 → todos zero)
+    const aRms = audioFrame?.rms ?? 0
+    const aOnset = audioFrame?.onsetFlow ?? 0
+    const aBands = audioFrame?.bands ?? { sub: 0, low: 0, mid: 0, high: 0 }
+    const aCentroid = audioFrame?.centroidHz ?? 0
 
     this.uploadSource(source)
 
@@ -285,6 +293,9 @@ export class EffectPipeline {
     gl.uniform1f(this.u.trace.uMotion, params.lineMotion / 100)
     gl.uniform1f(this.u.trace.uTime, timeSec)
     gl.uniform1f(this.u.trace.uSeed, seedNorm)
+    // Áudio (S5)
+    gl.uniform1f(this.u.trace.uAudioOnset, aOnset)
+    gl.uniform4f(this.u.trace.uAudioBands, aBands.sub, aBands.low, aBands.mid, aBands.high)
     drawTo(gl, this.vao, this.traceFbo)
 
     // 5 — tempo onírico: memória de cor (dreamTime 0 → tau mínimo ≈ cópia)
@@ -318,6 +329,10 @@ export class EffectPipeline {
       gl.uniform1f(this.u.wet.uTime, timeSec)
       gl.uniform1f(this.u.wet.uWater, water)
       gl.uniform1f(this.u.wet.uSeed, seedNorm)
+      // Áudio (S5)
+      gl.uniform1f(this.u.wet.uAudioRms, aRms)
+      gl.uniform1f(this.u.wet.uAudioOnset, aOnset)
+      gl.uniform4f(this.u.wet.uAudioBands, aBands.sub, aBands.low, aBands.mid, aBands.high)
       drawTo(gl, this.vao, wetWrite)
       this.wetIndex = 1 - this.wetIndex
       wetTex = wetWrite.texture
@@ -335,6 +350,11 @@ export class EffectPipeline {
     gl.uniform1f(this.u.finish.uPaperTint, pal.paperTint)
     gl.uniform1f(this.u.finish.uSeed, seedNorm)
     gl.uniform2f(this.u.finish.uRes, w, h)
+    // Áudio (S5)
+    gl.uniform1f(this.u.finish.uAudioRms, aRms)
+    gl.uniform4f(this.u.finish.uAudioBands, aBands.sub, aBands.low, aBands.mid, aBands.high)
+    gl.uniform1f(this.u.finish.uAudioOnset, aOnset)
+    gl.uniform1f(this.u.finish.uAudioCentroid, Math.min(1, aCentroid / 20000))
     // último passe vai para a tela: viewport volta ao tamanho do canvas
     drawTo(gl, this.vao, null, [this.canvas.width, this.canvas.height])
   }

@@ -152,3 +152,105 @@
   border-color: var(--laranja-tinta);
   color: var(--laranja-tinta);
 }
+
+/* S5: ícone no campo */
+.fieldIcon {
+  color: var(--laranja-tinta);
+}
+
+/* S5: cena name no campo */
+.sceneName {
+  font-size: 14px;
+  color: var(--cinza);
+}
+
+/* S5: vista de cenas */
+.scenesView {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-sm);
+}
+
+.scenesTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--branco-giz);
+  padding: var(--espaco-xs) 0;
+}
+
+.scenesList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-xs);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.sceneItem {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espaco-xs);
+  padding: var(--espaco-sm);
+  background: var(--preto-palco);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-md);
+  color: var(--branco-giz);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.sceneItem:active,
+.sceneActive {
+  border-color: var(--laranja-tinta);
+  background: var(--grafite-fundo);
+}
+
+.sceneItemName {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--branco-giz);
+}
+
+.sceneItemRoutes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-xs);
+}
+
+.routeChip {
+  font-size: 11px;
+  padding: 2px 6px;
+  background: var(--preto-palco);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pilula);
+  color: var(--cinza);
+}
+
+.backBtn {
+  width: 100%;
+  height: var(--alvo-toque);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: var(--preto-palco);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-md);
+  color: var(--branco-giz);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.18s ease;
+}
+
+.backBtn:active {
+  border-color: var(--laranja-tinta);
+  color: var(--laranja-tinta);
+}

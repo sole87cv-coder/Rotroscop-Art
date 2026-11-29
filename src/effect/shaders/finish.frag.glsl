@@ -3,6 +3,7 @@
 // paletas escuras), sangramento da camada úmida nas bordas do traço, traço
 // legível por cima, granulação e grão ESTÁTICOS (seed fixa; com movimento 0
 // nada aqui depende de tempo), contraste suave e vinheta discreta.
+// Áudio: uAudioRms, uAudioBands, uAudioOnset, uAudioCentroid (S5)
 precision highp float;
 
 in vec2 vUv;
@@ -15,6 +16,11 @@ uniform float uWater;      // 0..1
 uniform float uPaperTint;  // 0 = papel giz, 1 = papel tingido (paleta escura)
 uniform float uSeed;
 uniform vec2 uRes;
+// Áudio (S5) — todos 0 quando Escuta = 0
+uniform float uAudioRms;
+uniform vec4 uAudioBands;  // sub, low, mid, high
+uniform float uAudioOnset;
+uniform float uAudioCentroid;
 
 float hash(vec2 p) {
   p = fract(p * vec2(233.34, 851.73) + uSeed);
@@ -43,6 +49,11 @@ void main() {
   // granulação da aquarela + grão de papel: hash ESTÁTICO (não depende de t)
   float grain = (hash(floor(vUv * uRes)) - 0.5) * 0.05;
   float granulation = (hash(floor(vUv * uRes * 0.25) * 1.7) - 0.5) * 0.06 * (0.4 + uWater);
+
+  // Áudio modula grão e granulação (S5)
+  grain *= 1.0 + uAudioRms * 0.5;
+  granulation *= 1.0 + uAudioOnset * 0.3;
+
   ink += grain + granulation;
 
   // contraste suave em direção ao meio

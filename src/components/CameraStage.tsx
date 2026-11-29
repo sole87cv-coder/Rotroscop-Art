@@ -8,6 +8,7 @@ import type {
   PerfSample,
   StageMode,
 } from '../contracts'
+import { DEFAULT_SCENES } from '../contracts'
 import { CameraController } from '../camera/cameraController'
 import { EffectPipeline, WebGLNotSupportedError } from '../effect/pipeline'
 import { startRenderLoop, type LoopHandle } from '../effect/loop'
@@ -63,6 +64,18 @@ export default function CameraStage() {
   // download exigem ativação de gesto no Chrome do Android (sem isso, o
   // celular bloqueia silenciosamente o salvamento automático pós-gravação).
   const lastFileRef = useRef<{ blob: Blob; filename: string; mime: string } | null>(null)
+
+  // S5: áudio
+  const [audioStream, setAudioStream] = useState<MediaStream | null>(null)
+  const [audioSupported, setAudioSupported] = useState(false)
+  const [listen, setListen] = useState(0)
+  const [audioSceneId, setAudioSceneId] = useState(DEFAULT_SCENES[0]!.id)
+  const audioScene = DEFAULT_SCENES.find((s) => s.id === audioSceneId) ?? DEFAULT_SCENES[0]!
+
+  const handleAudioSceneChange = (id: string) => {
+    setAudioSceneId(id)
+  }
+
   const query = new URLSearchParams(window.location.search)
   const demo = query.get('demo') === '1'
   // ?cam=HD User Facing → fixa webcam por rótulo (desktop; só tem label após
@@ -117,6 +130,18 @@ export default function CameraStage() {
     const w = window as unknown as Record<string, unknown>
     w.__rotroscopParams = paramsRef.current
 
+    // S5: verifica suporte a áudio (getUserMedia + AudioContext)
+    const checkAudioSupport = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        stream.getTracks().forEach((t) => t.stop())
+        setAudioSupported(true)
+      } catch {
+        setAudioSupported(false)
+      }
+    }
+    checkAudioSupport()
+
     return () => {
       unsub()
       recorderRef.current?.dispose()
@@ -153,8 +178,12 @@ export default function CameraStage() {
       getParams: () => paramsRef.current,
       getLevelChoice: () => levelRef.current,
       onSample: setSample,
+      // S5: áudio
+      audioStream,
+      getListenLevel: () => listen,
+      getAudioScene: () => audioScene,
     })
-  }, [getSource])
+  }, [getSource, audioStream, listen, audioScene])
 
   const handleStart = useCallback(async (mode: 'demo' | 'camera') => {
     modeRef.current = mode
@@ -165,12 +194,22 @@ export default function CameraStage() {
     }
     const video = videoRef.current
     if (!video) return
+    // S5: solicita permissão de microfone junto com a câmera
+    if (audioSupported && !audioStream) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        setAudioStream(stream)
+      } catch {
+        // sem microfone: continua sem áudio
+        setAudioSupported(false)
+      }
+    }
     await controllerRef.current?.start('environment', video)
     startLoop()
     setRunning(true)
     // desktop com ?cam=: troca para a webcam nomeada assim que houver labels
     await reconcileCamera(video)
-  }, [startLoop, reconcileCamera])
+  }, [startLoop, reconcileCamera, audioSupported, audioStream])
 
   const handleSwitch = useCallback(async () => {
     const video = videoRef.current
@@ -396,6 +435,11 @@ return (
           onPalette={controls.setPalette}
           onReset={controls.resetToFactory}
           onOpenChange={setSheetOpen}
+          listen={listen}
+          onListenChange={setListen}
+          audioScene={audioScene}
+          onAudioSceneChange={handleAudioSceneChange}
+          audioSupported={audioSupported}
         />
       )}
 

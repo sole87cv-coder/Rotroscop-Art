@@ -4,6 +4,7 @@
 // Controle: Intensidade do traço + Movimento das linhas (respiração do
 // traço acontece AQUI; com movimento 0 e tempo congelado, o traço é
 // idêntico quadro a quadro).
+// Áudio: uAudioOnset, uAudioBands (S5)
 precision highp float;
 
 in vec2 vUv;
@@ -15,6 +16,9 @@ uniform float uIntensity;    // 0..1
 uniform float uMotion;       // 0..1 (Movimento das linhas)
 uniform float uTime;         // congelado quando movimento = 0
 uniform float uSeed;
+// Áudio (S5) — todos 0 quando Escuta = 0
+uniform float uAudioOnset;
+uniform vec4 uAudioBands;    // sub, low, mid, high
 
 float hash(vec2 p) {
   p = fract(p * vec2(233.34, 851.73) + uSeed);
@@ -37,7 +41,12 @@ float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 void main() {
   // deslocamento irregular: o traço "habita" outro lugar a cada respiração
   vec2 wob = (vec2(vnoise(vUv * 14.0 + uTime), vnoise(vUv * 14.0 - uTime)) - 0.5)
-           * uMotion * 2.5 * uTexel * 8.0;
+             * uMotion * 2.5 * uTexel * 8.0;
+
+  // Áudio modula wobble (onset) e espessura (bands.low)
+  wob *= 1.0 + uAudioOnset * 2.0;
+  float audioThickness = uAudioBands.y * 0.3; // low band
+
   vec2 uv = vUv + wob;
 
   float tl = luma(texture(uSrc, uv + vec2(-1.0, -1.0) * uTexel).rgb);
@@ -58,6 +67,7 @@ void main() {
   // não invertida (inverter cobriria a cena inteira de tinta).
   float thick = vnoise(vUv * 9.0 + uSeed + uTime * 0.5);
   float lo = mix(0.16, 0.06, uIntensity) * (0.8 + 0.4 * thick);
+  lo *= 1.0 - audioThickness; // onset/baixo reduz limiar = traço mais grosso
   float line = smoothstep(lo, lo + 0.10, mag);
   line *= uIntensity;
   outColor = vec4(vec3(line), 1.0);
