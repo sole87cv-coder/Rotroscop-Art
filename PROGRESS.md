@@ -4,17 +4,18 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-> **Versão entregue em 2026-11-30; S8 🟡 aberto por novo pedido.** As seções
-> históricas abaixo registram o que estava "pendente" naquele dia. Onde elas
-> dizem "falta aceite" ou "tag não criada", o desfecho final está sempre neste
-> topo — não reescrevi o histórico.
+> **Versão entregue em 2026-11-30; S9 🟡 em discussão.** As seções históricas
+> abaixo registram o que estava "pendente" naquele dia. Onde elas dizem "falta
+> aceite" ou "tag não criada", o desfecho final está sempre neste topo — não
+> reescrevi o histórico.
 
-- **Fase:** S0–S7 ✅ (tags `s0`…`s7`); **cor/pingos reativos ✅** (acréscimo ao
+- **Fase:** S0–S8 ✅ (tags `s0`…`s8`); **cor/pingos reativos ✅** (acréscimo ao
   S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) ✅**
-  fechado com tag `s7`: auditoria de vazamento corrigida, interface refinada e
-  aceite no aparelho. **S8 (Enquadramento) 🟡** em andamento — vídeo importado
-  cabe inteiro na tela; falta aceite no celular. 118/118 testes verdes.
-- **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`), S6 (tag `s6`), S7 (tag `s7`)
+  fechado com tag `s7` e **S8 (Enquadramento) ✅** fechado com tag `s8` — o
+  V1su4rt aprovou no aparelho o vídeo importado cabendo inteiro na tela.
+  **S9 (Aquarela) 🟡** está só em propostas: nenhum código foi tocado.
+  118/118 testes verdes.
+- **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`), S6 (tag `s6`), S7 (tag `s7`), S8 (tag `s8`)
 - **Aceite humano no aparelho (V1su4rt, 2026-11-30):** todos os testes feitos
   fisicamente até o S7 foram aprovados por ele no **Realme C67**, incluindo
   o reforço de áudio, os pingos de aquarela, o som do vídeo importado e a
@@ -496,8 +497,9 @@ em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
   `contain`; ao tocar em sair voltou a `cover`. 0 erros de console e 0
   requisições falhas. Nenhum número foi medido no celular — o Realme C67
   ainda não foi testado nesta mudança.
-- **Aceite:** 🟡 pendente no Realme C67. A tag `s8` só é criada depois do
-  "tudo certo" dele — nunca antes.
+- **Aceite (V1su4rt, Realme C67, 2026-11-30):** ✅ "Perfeito, tudo certo com a
+  adaptação do vídeo importado". Tag `s8` criada e publicada neste aceite.
+  Nenhum número do aparelho foi informado ou inventado.
 
 ## Decisões registradas nesta sessão
 

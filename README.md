@@ -4,11 +4,11 @@ App web mobile que transforma, ao vivo, o que a câmera do celular vê em
 animação com aparência de rotoscopia artesanal onírica: linhas que respiram,
 aquarela viva e imagem que escuta o som.
 
-> **Versão entregue (2026-11-30):** S0–S7 ✅ aprovados pelo V1su4rt no Realme
-> C67, tag `s7` e acabamentos no `main`. Por pedido dele, o **S8 🟡** está
-> aberto só para o vídeo importado caber inteiro na tela (vertical ou
-> horizontal). Tag `s8` sai somente após o aceite no aparelho. Ver
-> [§9](#9-roteiro-fixo-sprints-e-método) e `PROGRESS.md`.
+> **Versão entregue (2026-11-30):** S0–S8 ✅ aprovados pelo V1su4rt no Realme
+> C67, com tags `s0`…`s8`. O S8 ajustou o vídeo importado para caber inteiro
+> na tela (vertical ou horizontal). **S9 🟡** está em discussão: propostas
+> para tornar a mancha de aquarela mais orgânica e reativa — nada foi aplicado
+> ainda. Ver [§9](#9-roteiro-fixo-sprints-e-método) e `PROGRESS.md`.
 
 Índice:
 [1. Propósito](#1-propósito) ·
@@ -45,9 +45,11 @@ vídeo não leva marca (é o canvas cru do efeito).
 > teste de 10 min com gravação + áudio e os 10 ciclos de câmera+microfone,
 > sem vazamento. Corrigidos os vazamentos de tracks e refinada a interface
 > (tela cheia, saída visível, menu sutil, Abrir Lienzo, assinatura).
-> **S8 — Enquadramento 🟡 (sprint atual):** vídeo importado cabe inteiro na
-> tela, com barras pretas quando a proporção do arquivo não bate com o
-> aparelho; câmera e demo continuam preenchendo como antes.
+> **S8 — Enquadramento ✅ (tag `s8`):** vídeo importado cabe inteiro na tela,
+> com barras pretas quando a proporção do arquivo não bate com o aparelho;
+> câmera e demo continuam preenchendo como antes.
+> **S9 — Aquarela 🟡 (propostas, sem código):** deixar a gota mais orgânica e
+> reativa à forma, sem trocar o visual aprovado.
 > Legenda e ritual em [§9](#9-roteiro-fixo-sprints-e-método).
 > **Visual aprovado (2026-11-29):** o V1su4rt confirmou que o efeito de
 > rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,
@@ -404,7 +406,7 @@ tag quando o responsável confirmar no aparelho.
        "Lienzo é uma tela já desenhada: o efeito roda sem câmera nem microfone."
        O código da fonte sintética, os controles, o efeito e o fluxo aprovado
        seguem idênticos — só texto. A tag `s7` não foi reescrita.
- - [ ] 🟡 **S8 — Enquadramento do vídeo importado (sprint atual)** · pedido do
+ - [x] ✅ **S8 — Enquadramento do vídeo importado (tag `s8`)** · pedido do
        V1su4rt em 2026-11-30: "o vídeo se adapte à tela vertical ou horizontal
        para o tamanho de cada aparelho, para não vazar a imagem".
        O canvas do vídeo importado usa `object-fit: contain`: o quadro inteiro
@@ -418,8 +420,8 @@ tag quando o responsável confirmar no aparelho.
        lint ✅, **118/118 testes**, build ✅; com um clipe horizontal real
        (910×512) a 390×844 o canvas calculou `object-fit: contain`, continuou
        `contain` depois de virar para 844×390 e voltou a `cover` ao sair —
-       0 erros de console e 0 requisições falhas. **Aceite no Realme C67
-       pendente**; a tag `s8` só entra depois.
+       0 erros de console e 0 requisições falhas.
+       _Aceite (V1su4rt, Realme C67, 2026-11-30):_ **✅ aprovado** — "Perfeito, tudo certo com a adaptação do vídeo importado". Nenhum número do aparelho foi informado ou inventado. Tag `s8` criada neste aceite.
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 
