@@ -36,9 +36,10 @@ vídeo não leva marca (é o canvas cru do efeito).
 
 > **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ · S4 ✅ · S5 ✅ (tags `s0`…`s5`) ·
 > **S6 — Importação** 🟡: o V1su4rt aprovou a importação no Realme C67, mas
-> avisou que o vídeo não tocava som. Corrigido: o som do próprio arquivo agora
-> toca e alimenta o efeito; falta o re-teste no aparelho para virar ✅ e
-> receber a tag `s6`. Legenda e ritual em [§9](#9-roteiro-fixo-sprints-e-método).
+> avisou que o vídeo não tocava som e que a imagem não reagia. Corrigido: o som
+> do próprio arquivo toca, alimenta o efeito e a reação visual liga sozinha só
+> no vídeo importado. Falta o re-teste no aparelho para virar ✅ e receber a tag
+> `s6`. Legenda e ritual em [§9](#9-roteiro-fixo-sprints-e-método).
 > **Visual aprovado (2026-11-29):** o V1su4rt confirmou que o efeito de
 > rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,
 > mas a lógica visual que ele gostou fica preservada — ver regra 10 em [§9](#9-roteiro-fixo-sprints-e-método).
@@ -114,8 +115,10 @@ vídeo não leva marca (é o canvas cru do efeito).
 - **Importar um vídeo (S6):** na tela inicial, toque em **Importar vídeo** e
   escolha um `.mp4`/`.webm`/`.mov` do aparelho. Ele entra no mesmo efeito da
   câmera, toca em loop e sai com o **X** no topo. **O som do arquivo toca e
-  também faz a imagem reagir** — não é preciso microfone para isso; suba
-  **Escuta** como de costume. O arquivo escolhido **não é modificado nem
+  também faz a imagem reagir** — não é preciso microfone. Ao importar, **Escuta
+  sobe para 100 automaticamente** (com 0 a imagem ficaria parada); ao sair com
+  **X**, volta ao valor que você tinha antes. Você pode baixar ou subir Escuta
+  nos Controles como de costume. O arquivo escolhido **não é modificado nem
   enviado**: o app só aponta para ele por uma URL temporária, liberada ao sair.
   Se o vídeo não abrir, aparece uma mensagem curta e a tela inicial continua
   disponível.
@@ -336,16 +339,23 @@ tag quando o responsável confirmar no aparelho.
       vai para as caixas e para o clipe gravado; o painel `?diag=1` mostra
       `fonte=video`. Sem vídeo importado, continua `fonte=mic`. A imagem
       aprovada e a regra **Escuta 0** não mudaram.
+      _Reação visual (correção de 2026-11-30):_ o V1su4rt relatou que, com som
+      já funcionando, a imagem continuava parada. Causa: **Escuta nasce em 0**
+      e, por contrato, 0 congela o visual — o som entrava, mas nada chegava aos
+      pingos. Por decisão dele, **só no vídeo importado** Escuta sobe para 100
+      ao abrir o arquivo e volta ao valor anterior ao sair com **X**. Câmera,
+      demo e o visual aprovado seguem com o padrão 0. Sem áudio no arquivo,
+      `rms=0` e a imagem fica igual à aprovada.
       _Aceite automatizado:_ `tests/import.test.ts` (8 testes),
       `tests/importUi.test.tsx`, `tests/audio.test.ts` e `tests/loopAudio.test.ts`
       verificam que `arrayBuffer`/`stream`/`slice` nunca são chamados, que a
       URL é liberada, que o som do vídeo vai à saída e ao gravador, que
       `createMediaElementSource` não é chamado duas vezes e que a troca
-      vídeo→mic solta o nó antigo.
-      _Status:_ **🟡 importação aprovada no aparelho; correção do som aguardando
+      vídeo→mic solta o nó antigo, que Escuta sobe no vídeo e volta ao sair.
+      _Status:_ **🟡 importação aprovada no aparelho; som e reação aguardando
       re-teste.** O V1su4rt confirmou no Realme C67 que a importação funcionava,
-      mas relatou áudio ausente. Mascar ✅ e criar a tag `s6` só depois de ele
-      conferir o som no celular.
+      mas relatou áudio ausente; depois confirmou o som, mas não a reação.
+      Marcar ✅ e criar a tag `s6` só depois de ele conferir os dois no celular.
 - [ ] **S7 — Estabilização** · ajuste fino de aparência e desempenho,
       medições sustentadas, README final.
       _Aceite:_ 10 min contínuos com gravação + áudio; 10 ciclos de

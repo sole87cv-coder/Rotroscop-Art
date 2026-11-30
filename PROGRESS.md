@@ -6,9 +6,11 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 - **Fase:** S0–S5 ✅ (tag `s5`); **cor/pingos reativos ✅** (acréscimo ao
   S5, aprovados no celular Realme C67 em 2026-11-30); **S6 (Importação) 🟡**:
-  importação aprovada no aparelho pelo V1su4rt, mas ele avisou que o vídeo
-  não tocava som. Corrigido e publicado; 110/110 testes verdes. Falta o
-  re-teste do som no celular para marcar ✅ e criar a tag `s6`.
+  importação aprovada no aparelho pelo V1su4rt. Ele avisou que o vídeo não
+  tocava som; corrigido e ele confirmou o som, mas avisou que a imagem não
+  reagia. Corrigido de novo (Escuta sobe só no vídeo importado). 111/111
+  testes verdes. Falta o re-teste da reação no celular para marcar ✅ e criar
+  a tag `s6`.
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`)
 - **Aceite humano no aparelho (V1su4rt, 2026-11-30):** todos os testes feitos
   fisicamente até o S5 foram aprovados por ele no **Realme C67**, incluindo
@@ -274,6 +276,28 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   A aparência e o som no **Realme C67** seguem pendentes do re-teste do
   V1su4rt. Por isso a tag `s6` **não** foi criada.
 
+**Reação visual do vídeo importado — segundo relato e correção em 2026-11-30:**
+- Relato do V1su4rt depois do re-teste: "sim agora tem som mas não reagem as
+  visuais. eu quero que seja reativo tambem a o som, vc consegue?"
+- Causa, em linguagem simples: o som já entrava no efeito, mas **Escuta nasce
+  em 0** — e 0 é a tranca que congela a imagem para preservar o visual
+  aprovado. Era como abrir a torneira com o registro fechado: a água chegava
+  até o registro, mas não passava.
+- Decisão dele (pergunta feita antes de mexer): **só no vídeo importado**.
+  `CameraStage` guarda o Escuta anterior, sobe para 100 ao importar e devolve
+  o valor ao sair com **X**. Câmera, demo e o padrão 0 continuam intactos.
+  Se o arquivo não tiver áudio, `rms=0` e a imagem segue igual à aprovada.
+- Cadeia confirmada sem mudança: `getAudioFrame()` → `applyModulation()` →
+  `getColorReaction()` → `renderFrame(..., colorMix)` → `uPaletteMix` nos
+  passes úmido e de acabamento. Nenhum uniform, passe, traço, água, grão,
+  paleta, controle ou Palco foi alterado.
+- Verificado no laptop (não no aparelho): 111/111 testes, typecheck ✅, lint 0
+  avisos, build ✅; navegador com clipe de imagem+som importado: ao abrir,
+  **`escuta=100 ctx=running fonte=video rms=0,352`**; ao sair com **X**,
+  **`escuta=0 ctx=— fonte=— rms=0,000`**. Nenhum número foi medido no celular.
+  A reação no **Realme C67** segue pendente do olhar do V1su4rt; a tag `s6`
+  **não** foi criada.
+
 **Teste no celular — S5 ✅ e pingos ✅ aprovados pelo V1su4rt no Realme C67
 em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
 
@@ -292,12 +316,13 @@ em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
 5. **S6 — parte já aprovada:** o V1su4rt tocou **Importar vídeo**, escolheu um
    vídeo e confirmou o efeito no clipe e o **X** para sair; arquivo original
    intacto. O que faltou foi o som (item 6).
-6. **S6 — re-teste do som (novo):** escolher um vídeo **com áudio**, subir
-   **Escuta** e conferir que o som toca e a imagem reage. No painel `?diag=1`
-   deve aparecer `fonte=video` e `rms` acima de zero. Gravar um clipe curto e
-   ouvir o som dele. Voltar **Escuta** a 0: a imagem deve voltar ao visual
-   aprovado (o som continua tocando). Sair com **X**: o app volta ao estado
-   anterior.
+6. **S6 — re-teste do som e da reação:** escolher um vídeo **com áudio**.
+   **Escuta já sobe para 100 sozinha** — conferir que o som toca e que os
+   pingos de cor aparecem/respiram com o som. No painel `?diag=1` deve aparecer
+   `escuta=100`, `fonte=video` e `rms` acima de zero. Gravar um clipe curto e
+   ouvir o som dele. Baixar **Escuta** a 0: a imagem deve voltar ao visual
+   aprovado (o som continua tocando). Sair com **X**: Escuta volta ao valor
+   anterior e o app volta ao estado anterior.
 7. Com os itens 5 e 6 confirmados: marcar ✅ no README §9 e criar a tag `s6`.
 
 **Bug relatado no celular e corrigido nesta rodada (S5):**

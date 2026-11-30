@@ -100,6 +100,11 @@ export default function CameraStage() {
   // app tenta de novo no próximo toque/registro, sem sumir com o controle.
   const [micDenied, setMicDenied] = useState(false)
   const [listen, setListen] = useState(0)
+  // S6: vídeo importado entra reativo (Escuta 0 congela o visual por contrato).
+  // Guardamos o valor do usuário e devolvemos ao sair com X — câmera/demo e o
+  // visual aprovado continuam com o padrão 0.
+  const listenBeforeImportRef = useRef<number | null>(null)
+  const IMPORT_LISTEN = 100
   const [audioSceneId, setAudioSceneId] = useState(DEFAULT_SCENES[0]!.id)
   const audioScene = DEFAULT_SCENES.find((s) => s.id === audioSceneId) ?? DEFAULT_SCENES[0]!
   // O loop é criado UMA vez. Se ele guardasse `listen`/`audioScene` do render
@@ -317,6 +322,13 @@ export default function CameraStage() {
         const meta = await loader.load(file)
         // S6: não pedimos mic na importação — quem alimenta o efeito e o
         // clipe é o som do próprio vídeo. A importação não mexe no arquivo.
+        // Escuta 0 deixaria o vídeo com a imagem parada; aqui ela sobe só
+        // enquanto o vídeo estiver na tela (decisão do V1su4rt em 2026-11-30).
+        if (listenBeforeImportRef.current === null) {
+          listenBeforeImportRef.current = listenRef.current
+          listenRef.current = IMPORT_LISTEN
+          setListen(IMPORT_LISTEN)
+        }
         setImportState({ status: 'pronto', meta })
         // Trocar de arquivo dentro do modo import não pode apagar a origem.
         if (modeRef.current !== 'import') previousModeRef.current = modeRef.current
@@ -325,6 +337,12 @@ export default function CameraStage() {
         setRunning(true)
         await loader.play()
       } catch (err) {
+        // Importação falhou: devolve o Escuta que o usuário tinha antes.
+        if (listenBeforeImportRef.current !== null) {
+          listenRef.current = listenBeforeImportRef.current
+          setListen(listenBeforeImportRef.current)
+          listenBeforeImportRef.current = null
+        }
         setImportState({
           status: 'erro',
           message: err instanceof Error ? err.message : 'Falha ao abrir o vídeo',
@@ -338,6 +356,12 @@ export default function CameraStage() {
     importedRef.current?.dispose()
     importedRef.current = null
     setImportState({ status: 'vazio' })
+    // Devolve o Escuta anterior: o vídeo sai, a imagem volta ao visual aprovado.
+    if (listenBeforeImportRef.current !== null) {
+      listenRef.current = listenBeforeImportRef.current
+      setListen(listenBeforeImportRef.current)
+      listenBeforeImportRef.current = null
+    }
     // Volta exatamente para onde estava: demo, câmera ou tela inicial.
     modeRef.current = previousModeRef.current
     previousModeRef.current = null

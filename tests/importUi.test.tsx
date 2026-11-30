@@ -126,6 +126,8 @@ describe('S6 na interface', () => {
     // A importação não pede mic: quem alimenta o efeito é o som do vídeo.
     expect(getUserMedia).not.toHaveBeenCalled()
     expect(mockLoopOptions?.getAudioVideo?.()).toBe(sources[0]!.element)
+    // Escuta sobe no vídeo importado: com 0 a imagem ficaria parada.
+    expect(mockLoopOptions?.getListenLevel?.()).toBe(100)
     expect(stopLoop).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair do vídeo importado' }))
@@ -134,6 +136,27 @@ describe('S6 na interface', () => {
     })
     expect(sources[0]!.dispose).toHaveBeenCalledTimes(1)
     expect(mockLoopOptions?.getAudioVideo?.()).toBeNull()
+    // Saiu do vídeo: Escuta volta ao que o usuário tinha (0) — visual aprovado.
+    expect(mockLoopOptions?.getListenLevel?.()).toBe(0)
     expect(stopLoop).toHaveBeenCalledTimes(1)
+  })
+
+  it('devolve o Escuta que o usuário tinha antes de importar', async () => {
+    render(<CameraStage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Rodar demo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Controles' }))
+    const slider = screen.getByRole('slider', { name: 'Escuta' })
+    // ParamSlider reage a setas do teclado (não é input type=range).
+    fireEvent.keyDown(slider, { key: 'ArrowRight' })
+    expect(mockLoopOptions?.getListenLevel?.()).toBe(1)
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, {
+      target: { files: [new File(['x'], 'clipe.mp4', { type: 'video/mp4' })] },
+    })
+    await waitFor(() => expect(mockLoopOptions?.getListenLevel?.()).toBe(100))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sair do vídeo importado' }))
+    await waitFor(() => expect(mockLoopOptions?.getListenLevel?.()).toBe(1))
   })
 })
