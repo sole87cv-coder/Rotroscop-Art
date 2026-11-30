@@ -74,8 +74,9 @@ vídeo não leva marca (é o canvas cru do efeito).
   HTTPS nativo, a câmera funciona sem túnel nem certificado. Toque em
   **Iniciar câmera** e permita o acesso; o botão quadrado no topo-direito
   alterna **dianteira/traseira**. Com `?demo=1` na URL aparecem dois
-  botões: _Rodar demo_ (padrão sintético, dispensa câmera) e _Iniciar
-  câmera_ (ao vivo).
+  botões: _Pintar Lienzo_ (padrão sintético, dispensa câmera) e _Iniciar
+  câmera_ (ao vivo). Durante o efeito, o topo-direito tem **tela cheia** e
+  **sair**; o selo antigo _demo_ virou a assinatura _Por V1su4rt Rotroscopic_.
 - **No celular pela rede local (desenvolvimento antes do push):** a câmera
   só funciona em contexto seguro. Método funcional sem instalar nada no projeto:
   1. `npm run dev -- --host` (anote o endereço da rede).
@@ -368,8 +369,18 @@ tag quando o responsável confirmar no aparelho.
       formato e `dispose()`; a câmera para a stream nova quando o `play()`
       falha e devolve o visor para a câmera que funcionava. Traço, água, grão,
       paletas, controles, Palco e Escuta 0 intactos.
+      _Interface (pedido do V1su4rt em 2026-11-30):_ botão de **tela cheia**
+      no topo-direito (aparece só onde o navegador oferece a API; **Esc**
+      também sai), botão **sair** visível para voltar à tela inicial liberando
+      câmera, mic e gravador, menu de controles em vidro fosco sutil, botão
+      _Rodar demo_ renomeado para **Pintar Lienzo** e selo _demo_ substituído
+      por **Por V1su4rt Rotroscopic** no canto superior esquerdo. A tela
+      inicial agora some ao entrar no efeito (antes ficava por cima do demo)
+      e volta ao tocar em sair. Conferido no navegador a 390×844: assinatura,
+      foto, clipe, tela cheia e sair na mesma linha, sem sobreposição;
+      `?demo=1` sem erros de console.
       _Verificado no laptop (não no celular):_ typecheck ✅, lint 0 avisos,
-      **117/117 testes** (6 novos cobrindo os vazamentos), build ✅.
+      **118/118 testes** (6 de vazamento + 1 de interface), build ✅.
       _Aceite:_ 10 min contínuos com gravação + áudio; 10 ciclos de
       câmera+microfone sem vazamento. Por ser teste de aparelho, só o V1su4rt
       pode dar o ✅; valores medidos no laptop não valem como aceite. A tag

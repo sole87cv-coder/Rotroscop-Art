@@ -9,8 +9,13 @@
   right: 0;
   bottom: 0;
   z-index: 4;
-  background: var(--grafite-fundo);
-  border-top: 1px solid var(--borda);
+  /* S7: o menu deixa de ser bloco sólido — vidro fosco discreto sobre o
+     quadro, mantendo a mesma alça, título e posição (padrão travado). */
+  background: color-mix(in oklab, var(--grafite-fundo) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid color-mix(in oklab, var(--borda) 72%, transparent);
+  box-shadow: 0 -10px 32px color-mix(in oklab, var(--preto-palco) 45%, transparent);
   border-radius: var(--raio-xl) var(--raio-xl) 0 0;
   padding: 0 var(--espaco-md) calc(var(--safe-bottom) + var(--espaco-xs));
   box-sizing: border-box;

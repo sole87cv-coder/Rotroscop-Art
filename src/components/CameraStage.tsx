@@ -25,7 +25,7 @@ import { LocalVideoSource } from '../import/localVideo'
 import { useStageGestures } from '../hooks/useStageGestures'
 import ControlsSheet from './ControlsSheet'
 import CaptureBar from './CaptureBar'
-import { IconClose, IconSwitchCamera } from './icons'
+import { IconClose, IconExpand, IconMinimize, IconSwitchCamera } from './icons'
 import styles from './CameraStage.module.css'
 
 type UiState =
@@ -65,6 +65,9 @@ export default function CameraStage() {
   const [running, setRunning] = useState(false)
   // S4: modo Palco (visor | palco)
   const [stageMode, setStageMode] = useState<StageMode>('visor')
+  // S4: sheet aberto desliga os gestos de Palco; declarado aqui para o
+  // botão Sair também poder fechar o sheet ao voltar à tela inicial.
+  const [sheetOpen, setSheetOpen] = useState(false)
   // S2: espelho React dos parâmetros; escreve no objeto do loop em tempo real.
   const controls = useEffectControls(paramsRef)
   // S3: captura
@@ -133,6 +136,30 @@ export default function CameraStage() {
     const id = window.setInterval(() => setAudioDiag(getAudioDiagnostic()), 500)
     return () => window.clearInterval(id)
   }, [diag])
+
+  // Tela cheia: o estado espelha o navegador (Esc também sai). O botão só
+  // aparece onde a API existe — no iPhone ela não funciona e não é oferecida.
+  const [fullscreen, setFullscreen] = useState(false)
+  const fullscreenSupported =
+    typeof document.documentElement.requestFullscreen === 'function'
+  useEffect(() => {
+    const sync = () => setFullscreen(document.fullscreenElement !== null)
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+  const toggleFullscreen = useCallback(() => {
+    try {
+      if (document.fullscreenElement) {
+        const exit = document.exitFullscreen?.()
+        if (exit) void exit.catch(() => {})
+      } else {
+        const request = document.documentElement.requestFullscreen?.()
+        if (request) void request.catch(() => {})
+      }
+    } catch {
+      // navegador negou (gesto fora de âncora de usuário): sem estrago
+    }
+  }, [])
 
   // Pedir o mic sempre dentro de um gesto do usuário. Nunca desliga o slider
   // por permissão negada — o Chrome do Android guarda a decisão por site e
@@ -374,6 +401,36 @@ export default function CameraStage() {
     }
   }, [])
 
+  // Saída visível: um toque volta à tela inicial e libera câmera, mic e
+  // gravador. No vídeo importado o X continua devolvendo à tela anterior.
+  const handleExit = useCallback(() => {
+    if (importState.status === 'pronto') {
+      handleExitImport()
+      return
+    }
+    if (document.fullscreenElement) toggleFullscreen()
+    loopRef.current?.stop()
+    loopRef.current = null
+    controllerRef.current?.stop()
+    for (const track of audioStreamRef.current?.getTracks() ?? []) track.stop()
+    audioStreamRef.current = null
+    recorderRef.current?.dispose()
+    recorderRef.current = null
+    importedRef.current?.dispose()
+    importedRef.current = null
+    if (listenBeforeImportRef.current !== null) {
+      listenRef.current = listenBeforeImportRef.current
+      setListen(listenBeforeImportRef.current)
+      listenBeforeImportRef.current = null
+    }
+    modeRef.current = null
+    previousModeRef.current = null
+    setCapture({ status: 'ociosa' })
+    setSheetOpen(false)
+    setStageMode('visor')
+    setRunning(false)
+  }, [importState.status, handleExitImport, toggleFullscreen])
+
   const handleSwitch = useCallback(async () => {
     const video = videoRef.current
     if (video) await controllerRef.current?.switchCamera(video)
@@ -461,9 +518,6 @@ export default function CameraStage() {
   const recording =
     capture.status === 'gravando' || capture.status === 'finalizando'
 
-  // S4: rastrear se o sheet está aberto para desabilitar gestos de Palco
-  const [sheetOpen, setSheetOpen] = useState(false)
-
   // S4: hook de gestos para entrar/sair do Modo Palco
   const { handlers: stageGestureHandlers } = useStageGestures({
     onEnterPalco: () => setStageMode('palco'),
@@ -525,12 +579,12 @@ return (
         />
       )}
 
-      {camera.status === 'desligada' && importState.status !== 'pronto' && (
+      {!running && camera.status === 'desligada' && importState.status !== 'pronto' && (
         <div className={styles.overlay}>
           {demo ? (
             <>
               <button type="button" className={styles.primary} onClick={() => handleStart('demo')}>
-                Rodar demo
+                Pintar Lienzo
               </button>
               <button type="button" className={styles.secondary} onClick={() => handleStart('camera')}>
                 Iniciar câmera
@@ -566,7 +620,7 @@ return (
             <p className={styles.message} role="alert">{importState.message}</p>
           )}
           <p className={styles.hint}>O processamento acontece no aparelho.</p>
-          <p className={styles.credit}>@V1suart</p>
+          <p className={styles.credit}>@V1su4rt</p>
         </div>
       )}
 
@@ -594,22 +648,9 @@ return (
         </div>
       )}
 
-      {(camera.status === 'ativa' || demo || importState.status === 'pronto') && stageMode === 'visor' && (
+      {running && stageMode === 'visor' && (
         <div className={styles.topBar}>
-          {demo && camera.status !== 'ativa' && importState.status !== 'pronto' && (
-            <span className={styles.badge}>demo</span>
-          )}
-          {importState.status === 'pronto' && (
-            <button
-              type="button"
-              className={styles.btnSquare}
-              onClick={handleExitImport}
-              aria-label="Sair do vídeo importado"
-              title="Sair do vídeo importado"
-            >
-              <IconClose size={20} />
-            </button>
-          )}
+          <span className={styles.signature}>Por V1su4rt Rotroscopic</span>
           {running && ui?.kind !== 'camera2d-fallback' && (
             <CaptureBar
               state={capture}
@@ -619,18 +660,40 @@ return (
               onSaveLast={handleSaveLast}
             />
           )}
-          {camera.status === 'ativa' && (
+          <div className={styles.topActions}>
+            {fullscreenSupported && (
+              <button
+                type="button"
+                className={styles.btnSquare}
+                onClick={toggleFullscreen}
+                aria-label={fullscreen ? 'Sair da tela cheia' : 'Entrar em tela cheia'}
+                title={fullscreen ? 'Sair da tela cheia' : 'Entrar em tela cheia'}
+              >
+                {fullscreen ? <IconMinimize size={20} /> : <IconExpand size={20} />}
+              </button>
+            )}
+            {camera.status === 'ativa' && (
+              <button
+                type="button"
+                className={styles.btnSquare}
+                onClick={handleSwitch}
+                aria-label="Trocar câmera"
+                disabled={recording}
+                title={recording ? 'Indisponível durante a gravação' : 'Trocar câmera'}
+              >
+                <IconSwitchCamera size={20} />
+              </button>
+            )}
             <button
               type="button"
               className={styles.btnSquare}
-              onClick={handleSwitch}
-              aria-label="Trocar câmera"
-              disabled={recording}
-              title={recording ? 'Indisponível durante a gravação' : 'Trocar câmera'}
+              onClick={handleExit}
+              aria-label={importState.status === 'pronto' ? 'Sair do vídeo importado' : 'Sair do efeito'}
+              title={importState.status === 'pronto' ? 'Sair do vídeo importado' : 'Sair do efeito'}
             >
-              <IconSwitchCamera size={20} />
+              <IconClose size={20} />
             </button>
-          )}
+          </div>
         </div>
       )}
 
@@ -661,7 +724,7 @@ return (
 
       {running && stageMode === 'visor' && (
         <span className={styles.creditLive} aria-hidden="true">
-          @V1suart
+          @V1su4rt
         </span>
       )}
 

@@ -127,15 +127,47 @@
   pointer-events: auto;
 }
 
-.badge {
-  padding: var(--espaco-xs) var(--espaco-md);
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+/* Assinatura no canto superior esquerdo — substitui o selo "demo".
+   Discreta, sem caixa alta: é identidade, não estado do app. */
+.signature {
+  max-width: 44vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px var(--espaco-md);
+  font-size: 11px;
+  letter-spacing: 0.04em;
   color: var(--cinza);
-  background: color-mix(in oklab, var(--grafite-fundo) 80%, transparent);
-  border: 1px solid var(--borda);
+  background: color-mix(in oklab, var(--preto-palco) 62%, transparent);
+  border: 1px solid color-mix(in oklab, var(--borda) 70%, transparent);
   border-radius: var(--raio-pilula);
+}
+
+/* Botões do canto superior direito agrupados para não disputar espaço com
+   a barra de captura em telas estreitas. */
+.topActions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espaco-xs);
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+@media (max-width: 430px) {
+  /* 390 px: assinatura + captura + tela cheia + sair cabem na mesma linha. */
+  .topBar {
+    padding: 0 var(--espaco-sm);
+  }
+
+  .topActions {
+    gap: 4px;
+  }
+
+  .signature {
+    padding: 5px var(--espaco-sm);
+    font-size: 10px;
+  }
 }
 
 .hint {

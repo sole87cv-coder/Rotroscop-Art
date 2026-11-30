@@ -7,7 +7,7 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 - **Fase:** S0–S6 ✅ (tags `s0`…`s6`); **cor/pingos reativos ✅** (acréscimo ao
   S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) 🟡**
   é o sprint atual: auditoria de vazamento em ciclos de câmera+mic+gravação
-  concluída e corrigida; falta o aceite no aparelho. 117/117 testes verdes.
+  concluída e corrigida; falta o aceite no aparelho. 118/118 testes verdes.
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`), S6 (tag `s6`)
 - **Aceite humano no aparelho (V1su4rt, 2026-11-30):** todos os testes feitos
   fisicamente até o S6 foram aprovados por ele no **Realme C67**, incluindo
@@ -433,7 +433,20 @@ em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
   formato recusado, desmontagem no meio da gravação e áudio emprestado não
   parado; `tests/camera.test.ts` cobre `play()` bloqueado no `start` e na troca.
 - **Verificado no laptop (não no aparelho):** typecheck ✅, lint 0 avisos,
-  117/117 testes, build ✅. Nenhum número de celular foi medido ou inventado.
+  118/118 testes, build ✅. Nenhum número de celular foi medido ou inventado.
+- **Interface (pedido do V1su4rt em 2026-11-30):** tela cheia com botão no
+  topo-direito (só onde a API existe; Esc também sai); saída visível em um
+  toque, liberando câmera, mic e gravador; bottom sheet em vidro fosco
+  (`color-mix` + `backdrop-filter`) com a mesma alça, título e posição;
+  _Rodar demo_ → **Pintar Lienzo**; selo `demo` → **Por V1su4rt Rotroscopic**
+  no canto superior esquerdo. Créditos `@V1suart` corrigidos para `@V1su4rt`.
+  A tela inicial passou a desaparecer quando o efeito começa (antes ficava
+  sobreposta no demo). Teste novo em `tests/audioUi.test.tsx` cobre
+  entrar/sair da tela cheia e o botão de sair. Conferido no navegador Chrome
+  headless a 390×844: botões do topo na mesma linha, sheet com
+  `background ... / 0.86` + `blur(16px)`, fullscreen dentro/fora confirmado,
+  0 erros de console e 0 requisições falhas. **Não foi medido no celular.**
+  Nenhuma paleta, traço, água, grão ou Escuta 0 foi alterado.
 - **Visual:** nenhuma mudança em traço/água/grão, paletas, controles, Palco ou
   Escuta 0. O efeito aprovado em 2026-11-29 permanece a referência.
 - **Aceite pendente:** V1su4rt no Realme C67 — 10 min contínuos com gravação +

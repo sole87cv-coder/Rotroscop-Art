@@ -109,7 +109,7 @@ afterEach(() => {
 describe('S6 na interface', () => {
   it('importa, esconde a tela inicial e sai voltando ao estado anterior', async () => {
     render(<CameraStage />)
-    expect(screen.getByRole('button', { name: 'Rodar demo' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Pintar Lienzo' })).toBeTruthy()
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement
     expect(input.getAttribute('accept')).toBe('video/*')
@@ -118,7 +118,7 @@ describe('S6 na interface', () => {
     })
 
     await waitFor(() => {
-      expect(screen.queryByRole('button', { name: 'Rodar demo' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Pintar Lienzo' })).toBeNull()
     })
     expect(screen.queryByText('demo')).toBeNull()
     expect(sources).toHaveLength(1)
@@ -132,7 +132,7 @@ describe('S6 na interface', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair do vídeo importado' }))
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Rodar demo' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Pintar Lienzo' })).toBeTruthy()
     })
     expect(sources[0]!.dispose).toHaveBeenCalledTimes(1)
     expect(mockLoopOptions?.getAudioVideo?.()).toBeNull()
@@ -143,13 +143,15 @@ describe('S6 na interface', () => {
 
   it('devolve o Escuta que o usuário tinha antes de importar', async () => {
     render(<CameraStage />)
-    fireEvent.click(screen.getByRole('button', { name: 'Rodar demo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pintar Lienzo' }))
     fireEvent.click(screen.getByRole('button', { name: 'Controles' }))
     const slider = screen.getByRole('slider', { name: 'Escuta' })
     // ParamSlider reage a setas do teclado (não é input type=range).
     fireEvent.keyDown(slider, { key: 'ArrowRight' })
     expect(mockLoopOptions?.getListenLevel?.()).toBe(1)
 
+    // A tela inicial agora some quando o efeito roda: sair primeiro.
+    fireEvent.click(screen.getByRole('button', { name: 'Sair do efeito' }))
     const input = document.querySelector('input[type="file"]') as HTMLInputElement
     fireEvent.change(input, {
       target: { files: [new File(['x'], 'clipe.mp4', { type: 'video/mp4' })] },
