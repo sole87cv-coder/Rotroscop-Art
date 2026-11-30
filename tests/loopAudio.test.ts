@@ -4,11 +4,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getAudioFrame, getIdleAudioFrame, initAudioAnalyzer } from '../src/audio/analyzer'
+import { getAudioFrame, getIdleAudioFrame, initAudioAnalyzer, stopAudioAnalyzer } from '../src/audio/analyzer'
 import type { AudioFrame, AudioScene, EffectParams } from '../src/contracts'
 import { DEFAULT_EFFECT_PARAMS } from '../src/contracts'
 import type { EffectPipeline } from '../src/effect/pipeline'
 import { startRenderLoop, type LoopHandle } from '../src/effect/loop'
+
+const initResults: boolean[] = []
 
 vi.mock('../src/audio/analyzer', () => {
   const idle: AudioFrame = {
@@ -29,8 +31,9 @@ vi.mock('../src/audio/analyzer', () => {
     phase: 'climax',
   }
   return {
-    initAudioAnalyzer: vi.fn(async () => true),
+    initAudioAnalyzer: vi.fn(async () => initResults.shift() ?? true),
     stopAudioAnalyzer: vi.fn(),
+    getAudioDiagnostic: vi.fn(() => ({})),
     isAudioActive: vi.fn(() => true),
     getAudioFrame: vi.fn(() => loud),
     getIdleAudioFrame: vi.fn(() => idle),
@@ -60,7 +63,9 @@ let loop: LoopHandle | null = null
 
 beforeEach(() => {
   frameCb = null
+  initResults.length = 0
   vi.mocked(initAudioAnalyzer).mockClear()
+  vi.mocked(stopAudioAnalyzer).mockClear()
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
     frameCb = cb
     return 1
@@ -180,5 +185,56 @@ describe('loop × áudio', () => {
 
     expect(initAudioAnalyzer).toHaveBeenCalledTimes(1)
     expect((renderFrame.mock.calls[1]![4] as AudioFrame).rms).toBe(1)
+  })
+
+  it('mic encerrado libera o analisador e tenta de novo depois', async () => {
+    const { pipeline } = makePipeline()
+    let trackState: MediaStreamTrackState = 'live'
+    const track = { get readyState() { return trackState } } as MediaStreamTrack
+    const stream = { getAudioTracks: () => [track] } as unknown as MediaStream
+    loop = startRenderLoop({
+      pipeline,
+      getSource: () => document.createElement('video'),
+      getParams: () => ({ ...DEFAULT_EFFECT_PARAMS }),
+      getLevelChoice: () => 'leve',
+      getListenLevel: () => 100,
+      getAudioScene: () => scene,
+      getAudioStream: () => stream,
+    })
+    if (!frameCb) throw new Error('loop não agendou quadro')
+    await frameCb(performance.now() + 16)
+    expect(initAudioAnalyzer).toHaveBeenCalledTimes(1)
+
+    // Usuário revogou a permissão / mic desconectado.
+    trackState = 'ended'
+    initResults.push(false) // reinicialização na faixa de retry falha
+    let next = frameCb
+    if (!next) throw new Error('loop não reagendou quadro')
+    await next(performance.now() + 32)
+    expect(stopAudioAnalyzer).toHaveBeenCalledTimes(1)
+    // Mic ainda encerrado neste quadro: solta o contexto, agenda retry e
+    // NÃO reinicializa na mesma passagem.
+    expect(initAudioAnalyzer).toHaveBeenCalledTimes(1)
+
+    // Sem mic não insiste (evita flood de console no aparelho).
+    next = frameCb
+    if (!next) throw new Error('loop não reagendou quadro')
+    await next(performance.now() + 500)
+    expect(initAudioAnalyzer).toHaveBeenCalledTimes(1)
+
+    // Mic volta: nova tentativa depois da janela de 1 s — e falha uma vez.
+    trackState = 'live'
+    initResults.push(false)
+    next = frameCb
+    if (!next) throw new Error('loop não reagendou quadro')
+    await next(performance.now() + 1100)
+    expect(initAudioAnalyzer).toHaveBeenCalledTimes(2)
+
+    // Depois de mais 1 s, tenta de novo e agora dá certo.
+    initResults.push(true)
+    next = frameCb
+    if (!next) throw new Error('loop não reagendou quadro')
+    await next(performance.now() + 2200)
+    expect(initAudioAnalyzer).toHaveBeenCalledTimes(3)
   })
 })

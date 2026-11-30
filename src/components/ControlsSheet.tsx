@@ -20,6 +20,9 @@ export interface ControlsSheetProps {
   audioScene?: AudioScene
   onAudioSceneChange?: (id: string) => void
   audioSupported?: boolean
+  /** S5: mic negado — mostra dica discreta e botão de nova tentativa. */
+  micDenied?: boolean
+  onRetryMic?: () => void
 }
 
 type SheetView = 'controls' | 'palettes' | 'scenes'
@@ -68,6 +71,8 @@ export default function ControlsSheet({
   audioScene,
   onAudioSceneChange,
   audioSupported = false,
+  micDenied = false,
+  onRetryMic,
 }: ControlsSheetProps) {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<SheetView>('controls')
@@ -148,6 +153,14 @@ export default function ControlsSheet({
                 onChange={onListenChange}
                 onActiveChange={setActiveListen}
               />
+            )}
+            {micDenied && audioSupported && onRetryMic && (
+              <div className={styles.micHint} role="status">
+                <span>Mic negado. Toque para tentar de novo.</span>
+                <button type="button" className={styles.micRetry} onClick={onRetryMic}>
+                  Tentar mic
+                </button>
+              </div>
             )}
           </div>
 

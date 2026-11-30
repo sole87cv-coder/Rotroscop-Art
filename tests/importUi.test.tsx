@@ -6,6 +6,15 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const stopLoop = vi.fn()
+const getUserMedia = vi.fn(async (constraints: MediaStreamConstraints) => {
+  if (constraints.audio) {
+    return {
+      getAudioTracks: () => [{ readyState: 'live' }],
+      getTracks: () => [],
+    } as unknown as MediaStream
+  }
+  return { getTracks: () => [] } as unknown as MediaStream
+})
 const sources: Array<{ dispose: ReturnType<typeof vi.fn>; play: ReturnType<typeof vi.fn> }> = []
 
 vi.mock('../src/camera/cameraController', () => ({
@@ -70,13 +79,12 @@ import CameraStage from '../src/components/CameraStage'
 beforeEach(() => {
   sources.length = 0
   stopLoop.mockClear()
+  getUserMedia.mockClear()
   window.history.replaceState({}, '', '/?demo=1')
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,
     value: {
-      getUserMedia: vi.fn(async () => ({
-        getTracks: () => [],
-      }) as unknown as MediaStream),
+      getUserMedia,
       enumerateDevices: vi.fn(async () => []),
     },
   })
@@ -104,6 +112,7 @@ describe('S6 na interface', () => {
     expect(screen.queryByText('demo')).toBeNull()
     expect(sources).toHaveLength(1)
     expect(sources[0]!.play).toHaveBeenCalledTimes(1)
+    expect(getUserMedia).toHaveBeenCalledWith({ audio: true })
     expect(stopLoop).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair do vídeo importado' }))

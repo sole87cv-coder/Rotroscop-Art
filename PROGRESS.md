@@ -5,13 +5,13 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 ## Estado atual
 
 - **Fase:** S0–S5 ✅ (tag `s5`); **S6 (Importação) 🟡**: código completo,
-  publicado e com 97/97 testes verdes — falta o aceite no celular e a tag `s6`.
+  publicado e com 102/102 testes verdes — falta o aceite no celular e a tag `s6`.
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`)
 - **S5 marcado concluído por decisão do V1su4rt em 2026-11-29:** aceite
   declarado após a aprovação do efeito reativo no celular. Não foram medidos
   nesta sessão o som do clipe nem a comparação Escuta 0 — cobertos por testes
   automatizados, sem número inventado de aparelho.
-- **Data da última atualização:** 2026-11-29
+- **Data da última atualização:** 2026-11-30
 - **Ritual de conclusão (regra nova no README §9, item 5):** verificar local →
   publicar → atualizar README §9 + PROGRESS com ✅/🟡/⬜ e pedir teste no
   aparelho → só após o aceite marcar `[x]` e criar a tag → relatório curto →
@@ -181,14 +181,14 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 
 **Verificado em build/teste automatizado:**
 
-- typecheck, oxlint (0 warnings), **97/97 testes** (S2: 13 em
+- typecheck, oxlint (0 warnings), **102/102 testes** (S2: 13 em
   `tests/components.test.tsx` + 3 da barra de captura; S3/bugfix: 14 em
   `tests/capture.test.ts`; S4: 3 em `tests/contracts.test.ts` + 5 em
   `tests/stageGestures.test.tsx`; câmera do laptop: 5 em `tests/camera.test.ts`;
-  S5: 7 em `tests/audio.test.ts` + 4 em `tests/loopAudio.test.ts`
+  S5: 10 em `tests/audio.test.ts` + 5 em `tests/loopAudio.test.ts`
   + 2 em `tests/audioUi.test.tsx`;
-  permissões: 3 em `tests/permissions.test.tsx`; S6: 6 em `tests/import.test.ts`
-  + 1 em `tests/importUi.test.tsx`), build ok (sem warnings)
+  permissões: 4 em `tests/permissions.test.tsx`; S6: 6 em `tests/import.test.ts`
+  + 2 em `tests/importUi.test.tsx`), build ok (sem warnings)
 - Deploy Pages validado ao vivo: workflows `Rotroscopia_Art` #1–#6 verdes
   (#6 = fix do chip de salvamento, 33 s);
   fontes `Syne-var.ttf`/`Inter-var.ttf` respondem **200** em
@@ -239,19 +239,23 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   revogando a URL. Corrigido no mesmo movimento: overlay e selo "demo" não
   ficam por cima do vídeo; ícone de saída é um **X**, não o de trocar câmera.
 
-**Pedido ao V1su4rt — teste no celular (S5 aceito; S6 pendente; nada medido
-por esta sessão):**
+**Pedido ao V1su4rt — teste no celular (S5 ✅ aceito; reforço de 2026-11-30
+em avaliação; S6 pendente; nada medido por esta sessão):**
 
-1. Abrir https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1 e tocar
+1. Abrir https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1&diag=1 e tocar
    **Iniciar câmera** (se aparecer aviso de permissão, fechar bolhas/overlays
    e permitir câmera + mic em Chrome ▸ Configurações do site para o domínio).
-2. **S5 ✅:** efeito reativo aprovado no celular e marcado concluído por
-   decisão do V1su4rt (tag `s5`). Se quiser aprofundar depois: ouvir o som no
-   clipe e comparar Escuta 0 com mic ligado/tampado.
-3. **S6:** tocar **Importar vídeo**, escolher um `.mp4`/`.webm`/`.mov`, conferir
+2. **S5:** subir **Escuta** para 60–80 e falar. No painel do canto superior,
+   conferir: `ctx=running`, `mic=sim`, `rms` subindo acima de 0.000 quando
+   fala, `hz` preenchido e `quadro` aumentando. Voltar Escuta a 0: imagem
+   idêntica e `rms=0.000` no painel (contrato, não defeito). Se mic negado,
+   o slider continua visível e aparece **Tentar mic**.
+3. **S5 opcional:** gravar falando e ouvir o som no clipe; trocar de cena e
+   conferir que o parâmetro não dá salto.
+4. **S6:** tocar **Importar vídeo**, escolher um `.mp4`/`.webm`/`.mov`, conferir
    o efeito no clipe e o **X** para sair; confirmar que o arquivo original
-   continua intacto.
-4. Com o S6 confirmado: marcar ✅ no README §9 e criar a tag `s6`.
+   continua intacto e que `mic=sim` no painel após a importação.
+5. Com o S6 confirmado: marcar ✅ no README §9 e criar a tag `s6`.
 
 **Bug relatado no celular e corrigido nesta rodada (S5):**
 - Sintoma do V1su4rt: câmera frontal/traseira OK, mas "a imagem não reage ao
@@ -266,6 +270,28 @@ por esta sessão):**
 - Prova: `tests/audioUi.test.tsx` move o slider **com o app já rodando** e
   confere o nível lido pelo loop; `tests/loopAudio.test.ts` cobre Escuta
   mudando e stream chegando depois. 97/97 verdes, lint sem warnings.
+
+**Diagnóstico completo de S5 em 2026-11-30 (sem mudar o visual aprovado):**
+- Possíveis erros no aparelho identificados por auditoria, não medidos aqui:
+  (1) `new AudioContext({ sampleRate: 48000 })` pode ser recusado em Android;
+  (2) contexto pode nascer `suspended` e devolver silêncio para sempre;
+  (3) negar mic escondia o slider de Escuta para sempre; (4) falha de init
+  deixava estado morto e podia repetir aviso a cada quadro; (5) track de mic
+  encerrada/revogada mantinha analisador preso; (6) importar vídeo não pedia
+  mic; (7) ao voltar Escuta a 0, attack/release das rotas não era limpo;
+  (8) não havia leitura do estado do áudio no aparelho.
+- Correções: `src/audio/analyzer.ts` remove taxa fixa, chama `stopAudioAnalyzer`
+  no início/falha, retoma contexto suspenso, guarda último quadro e expõe
+  `getAudioDiagnostic()`; `src/effect/loop.ts` detecta tracks encerradas e
+  limita retry para 1 s; `CameraStage` tem `ensureMic()` com nova tentativa,
+  pede mic na importação, limpa modulação ao zerar Escuta e mostra painel só
+  em `?diag=1`; `ControlsSheet` mostra dica de mic negado com **Tentar mic**.
+- Reforço das provas: contexto suspenso, falha de init, diagnóstico, mic
+  encerrado + retry espaçado, nova tentativa após negação, mic na importação.
+  **102/102 testes**, typecheck ✅, lint 0 warnings, build ✅; navegador local
+  `?demo=1` e `?demo=1&diag=1` com 0 erros de console e 0 requisições falhas.
+- **Medido no aparelho:** nada nesta sessão. **Validação final pendente:**
+  itens 2–4 do checklist acima no celular do V1su4rt.
 
 **Não feito (próximos sprints):** estabilização S7.
 
@@ -282,6 +308,8 @@ por esta sessão):**
   §9 e regra no `AGENTS.md`: pode aprimorar, mas preservar a mesma lógica
   visual (traço/água/grão, paletas, padrões, Palco, Escuta 0 intacta).
   Referência congelada: build `index-DgCSKQ_1.js` / commit `7281855`.
+  O reforço de 2026-11-30 muda só robustez de áudio e um painel opcional;
+  o visual normal permanece o mesmo da referência.
 - Workflow duplicado `deploy.yml` removido: usava Node 20, incompatível com
   Vitest 5 (`undici` quebra ao iniciar os workers) — falhava no step Test a
   cada push e competia com `pages.yml` pelo mesmo `concurrency.group: pages`.
@@ -318,7 +346,8 @@ por esta sessão):**
 
 - Sessão fechada por pedido do V1su4rt. Efeito visual aprovado e registrado no
   README §9 (regra 10), no `AGENTS.md` e acima.
-- **S5 ✅ com tag `s5`** marcado por decisão do V1su4rt nesta rodada.
+- **S5 ✅ com tag `s5`** marcado por decisão do V1su4rt na rodada anterior;
+  reforço de robustez publicado em 2026-11-30 sem reabrir o aceite.
 - S6 🟡: código pronto e publicado, sem aceite no aparelho; tag `s6`
   **não criada**. Na próxima sessão, começar pelo checklist de teste no
   celular desta seção antes de qualquer mudança de aparência.

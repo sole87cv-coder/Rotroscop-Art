@@ -76,6 +76,7 @@ describe('Escuta ao vivo no app', () => {
     expect(mockLoopOptions?.getListenLevel()).toBe(0)
 
     fireEvent.click(screen.getByRole('button', { name: 'Controles' }))
+    expect(screen.getByRole('slider', { name: 'Escuta' })).toBeTruthy()
     const slider = screen.getByRole('slider', { name: 'Escuta' })
     fireEvent.keyDown(slider, { key: 'ArrowRight' })
 

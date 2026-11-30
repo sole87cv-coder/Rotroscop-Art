@@ -254,3 +254,31 @@
   border-color: var(--laranja-tinta);
   color: var(--laranja-tinta);
 }
+
+/* S5: dica discreta quando o usuário negou o mic. Não muda o visual normal. */
+.micHint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-sm);
+  font-size: 12px;
+  color: var(--cinza);
+}
+
+.micRetry {
+  flex: none;
+  min-height: 40px;
+  padding: 0 var(--espaco-md);
+  background: var(--preto-palco);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-md);
+  color: var(--branco-giz);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.micRetry:active {
+  border-color: var(--laranja-tinta);
+  color: var(--laranja-tinta);
+}

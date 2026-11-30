@@ -63,6 +63,8 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
   let copyCanvas: HTMLCanvasElement | null = null
   let audioInitialized = false
   let audioInitializing = false
+  // Tentativas falhas não podem virar um loop de console.warn por quadro.
+  let audioRetryAt = 0
 
   // Snapshot no MESMO task do renderFrame: com preserveDrawingBuffer=false
   // o buffer só é limpo na composição — drawImage aqui é seguro e barato.
@@ -126,11 +128,26 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
           // Inicializa o AnalyserNode apenas quando há Escuta ativa. A stream
           // é lida no getter: o mic pode ser concedido depois do loop começar.
           const stream = getAudioStream?.() ?? audioStream
-          if (stream && !audioInitialized && !audioInitializing) {
+          const tracks = stream?.getAudioTracks?.() ?? []
+          const micEnded = tracks.length > 0 && tracks.every((t) => t.readyState === 'ended')
+          if (micEnded && audioInitialized) {
+            // Permissão revogada ou mic desconectado: solta o contexto e
+            // tenta de novo depois, sem deixar o efeito preso em som velho.
+            stopAudioAnalyzer()
+            audioInitialized = false
+            audioRetryAt = now + 1000
+          }
+          if (stream && !micEnded && !audioInitialized &&
+              !audioInitializing && now >= audioRetryAt) {
             audioInitializing = true
             try {
               const ok = await initAudioAnalyzer(stream)
-              if (ok) audioInitialized = true
+              if (ok) {
+                audioInitialized = true
+                audioRetryAt = 0
+              } else {
+                audioRetryAt = now + 1000
+              }
             } finally {
               audioInitializing = false
             }

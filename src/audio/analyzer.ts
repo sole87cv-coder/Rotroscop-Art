@@ -43,6 +43,8 @@ interface AudioAnalyzerState {
   // Phase detection
   prevRms: number
   rmsHistory: number[]
+  // Último quadro calculado — usado só pelo painel de diagnóstico (?diag=1).
+  lastFrame: AudioFrame | null
 }
 
 let state: AudioAnalyzerState = {
@@ -57,6 +59,7 @@ let state: AudioAnalyzerState = {
   lastPeakTime: 0,
   prevRms: 0,
   rmsHistory: [],
+  lastFrame: null,
 }
 
 /**
@@ -64,16 +67,12 @@ let state: AudioAnalyzerState = {
  * Retorna true se suportado e iniciado.
  */
 export async function initAudioAnalyzer(stream: MediaStream): Promise<boolean> {
+  // Começa do zero: desconecta o source antigo e fecha o contexto anterior.
+  stopAudioAnalyzer()
   try {
-    // Fecha contexto anterior se houver
-    if (state.audioContext) {
-      await state.audioContext.close()
-    }
-
-    const audioContext = new AudioContext({
-      latencyHint: 'interactive',
-      sampleRate: 48000,
-    })
+    // Sem `sampleRate` fixo: alguns aparelhos Android recusam 48 kHz e
+    // jogam a exceção aqui — o efeito ficava mudo sem aviso.
+    const audioContext = new AudioContext({ latencyHint: 'interactive' })
     state.audioContext = audioContext
 
     const analyser = audioContext.createAnalyser()
@@ -94,10 +93,18 @@ export async function initAudioAnalyzer(stream: MediaStream): Promise<boolean> {
     state.lastPeakTime = 0
     state.prevRms = 0
     state.rmsHistory = []
+    state.lastFrame = null
+
+    // No Chrome do celular o contexto pode nascer "suspenso" mesmo depois do
+    // gesto do usuário. Sem isto o AnalyserNode devolve zero para sempre.
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume()
+    }
 
     return true
   } catch (err) {
     console.warn('[Audio] Falha ao inicializar:', err)
+    stopAudioAnalyzer()
     return false
   }
 }
@@ -115,6 +122,10 @@ export function stopAudioAnalyzer(): void {
     state.audioContext = null
   }
   state.analyser = null
+  state.lastFrame = null
+  state.onsetHistory = []
+  state.peakTimestamps = []
+  state.rmsHistory = []
 }
 
 /**
@@ -338,7 +349,7 @@ export function getAudioFrame(): AudioFrame {
   state.prevRms = rms
   state.lastPeakTime = bpm.value && bpm.locked ? timestampMs : state.lastPeakTime
 
-  return {
+  const frame: AudioFrame = {
     rms,
     peak,
     bands,
@@ -347,6 +358,30 @@ export function getAudioFrame(): AudioFrame {
     phase,
     bpm,
     timestampMs,
+  }
+  state.lastFrame = frame
+  return frame
+}
+
+/**
+ * Leitura indicativa para o painel de diagnóstico no celular (?diag=1).
+ * Não consome o FFT de novo — só devolve o último quadro já calculado.
+ */
+export interface AudioDiagnostic {
+  contextState: string | null
+  active: boolean
+  sampleRate: number | null
+  lastRms: number
+  lastFrameMs: number
+}
+
+export function getAudioDiagnostic(): AudioDiagnostic {
+  return {
+    contextState: state.audioContext?.state ?? null,
+    active: isAudioActive(),
+    sampleRate: state.audioContext?.sampleRate ?? null,
+    lastRms: state.lastFrame?.rms ?? 0,
+    lastFrameMs: state.lastFrame?.timestampMs ?? 0,
   }
 }
 

@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  getAudioDiagnostic,
   getAudioFrame,
   getIdleAudioFrame,
   initAudioAnalyzer,
@@ -51,6 +52,15 @@ class FakeAnalyser {
 
 class FakeAudioContext {
   sampleRate = 48000
+  state: AudioContextState = 'running'
+  resume = vi.fn(async () => {
+    this.state = 'running'
+  })
+
+  constructor(_options?: AudioContextOptions) {
+    // No Android o contexto pode nascer suspenso; o analyser deve retomar.
+    if (constructorOptionsSuspended) this.state = 'suspended'
+  }
 
   createAnalyser(): AnalyserNode {
     return analyser as unknown as AnalyserNode
@@ -66,8 +76,10 @@ class FakeAudioContext {
 }
 
 let analyser: FakeAnalyser
+let constructorOptionsSuspended = false
 
 afterEach(() => {
+  constructorOptionsSuspended = false
   stopAudioAnalyzer()
   clearModulationState()
   vi.unstubAllGlobals()
@@ -140,6 +152,45 @@ describe('AnalyserNode', () => {
 
     expect(attack).toBeGreaterThan(0)
     expect(repeat).toBe(0)
+  })
+
+  it('contexto suspenso no Android é retomado antes de analisar', async () => {
+    analyser = new FakeAnalyser()
+    constructorOptionsSuspended = true
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+
+    expect(await initAudioAnalyzer({} as MediaStream)).toBe(true)
+    expect(isAudioActive()).toBe(true)
+    expect(getAudioDiagnostic().contextState).toBe('running')
+  })
+
+  it('falha ao abrir contexto limpa o estado e não deixa análisis morto', async () => {
+    constructorOptionsSuspended = false
+    vi.stubGlobal('AudioContext', class {
+      constructor() {
+        throw new Error('sampleRate recusado')
+      }
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    expect(await initAudioAnalyzer({} as MediaStream)).toBe(false)
+    expect(isAudioActive()).toBe(false)
+    expect(getAudioDiagnostic().active).toBe(false)
+    warn.mockRestore()
+  })
+
+  it('diagnóstico mostra o último RMS calculado', async () => {
+    analyser = new FakeAnalyser()
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+    analyser.setFrame(new Uint8Array(512), new Uint8Array(1024).fill(160))
+    await initAudioAnalyzer({} as MediaStream)
+    getAudioFrame()
+
+    const diag = getAudioDiagnostic()
+    expect(diag.active).toBe(true)
+    expect(diag.sampleRate).toBe(48000)
+    expect(diag.lastRms).toBeCloseTo(0.25, 2)
+    expect(diag.lastFrameMs).toBeGreaterThan(0)
   })
 
   it('sem microfone devolve frame ocioso', () => {

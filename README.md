@@ -271,7 +271,16 @@ tag quando o responsável confirmar no aparelho.
       de aprovado o efeito reativo no celular. Nesta sessão não foram medidos
       o som do clipe nem a comparação Escuta 0 — esses pontos são cobertos
       pelos testes automatizados e ficam registrados em `PROGRESS.md`.
-      _Status:_ **✅ concluído, com tag `s5`.**
+      _Diagnóstico reforçado em 2026-11-30:_ contexto de áudio sem taxa fixa
+      (evita recusa em Android), retomada automática se nascer suspenso,
+      limpeza total em falha, mic encerrado/revogado detectado com nova
+      tentativa espaçada, permissão negada **não esconde mais o slider de
+      Escuta** (agora há dica e botão “Tentar mic”), importação também pede o
+      mic no gesto do toque e Escuta 0 limpa o attack/release da modulação.
+      Painel opcional `?diag=1` mostra `ctx`, `mic`, `rms`, `hz` e `quadro`
+      sem alterar o visual normal. Nada disso troca a lógica aprovada (regra 10).
+      _Status:_ **✅ concluído, com tag `s5`**; reforço publicado sem reabrir
+      o aceite — eventuais números de aparelho continuam pendentes.
 - [ ] 🟡 **S6 — Importação** · vídeo local processado no mesmo pipeline do
       efeito.
       _Implementado:_ botão **Importar vídeo** na tela inicial; o arquivo é

@@ -19,6 +19,7 @@ import { useEffectControls } from '../hooks/useEffectControls'
 import { ClipRecorder, recorderSupported } from '../capture/recorder'
 import { buildCaptureFilename } from '../capture/filenames'
 import { clearModulationState } from '../audio/modulation'
+import { getAudioDiagnostic } from '../audio/analyzer'
 import { saveCapture } from '../capture/saveFile'
 import { LocalVideoSource } from '../import/localVideo'
 import { useStageGestures } from '../hooks/useStageGestures'
@@ -82,15 +83,22 @@ export default function CameraStage() {
   const previousModeRef = useRef<'demo' | 'camera' | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [importState, setImportState] = useState<ImportState>({ status: 'vazio' })
+  // ?diag=1 mostra um painel discreto com o estado real do áudio no aparelho.
+  // Fora dessa URL nada muda no visual aprovado.
+  const [audioDiag, setAudioDiag] = useState(() => getAudioDiagnostic())
+  const diag = new URLSearchParams(window.location.search).get('diag') === '1'
 
   // S5: áudio — stream fica só no ref: ela é lida pelo loop e pelo clipe,
   // sem precisar re-renderizar (e sem pedir permissão na montagem).
   const audioStreamRef = useRef<MediaStream | null>(null)
   // Capacidade (não permissão!) calculada na inicialização — sem pedir
   // getUserMedia fora do toque, sem setState dentro de effect.
-  const [audioSupported, setAudioSupported] = useState(
+  const [audioSupported] = useState(
     () => !!navigator.mediaDevices?.getUserMedia && typeof AudioContext !== 'undefined',
   )
+  // Permissão negada NÃO é falta de suporte: o slider continua visível e o
+  // app tenta de novo no próximo toque/registro, sem sumir com o controle.
+  const [micDenied, setMicDenied] = useState(false)
   const [listen, setListen] = useState(0)
   const [audioSceneId, setAudioSceneId] = useState(DEFAULT_SCENES[0]!.id)
   const audioScene = DEFAULT_SCENES.find((s) => s.id === audioSceneId) ?? DEFAULT_SCENES[0]!
@@ -105,6 +113,44 @@ export default function CameraStage() {
   useEffect(() => {
     audioSceneRef.current = audioScene
   }, [audioScene])
+
+  // Escuta 0 precisa devolver o visual exatamente ao estado original. Além
+  // do frame ocioso por quadro, limpa o attack/release das rotas na volta a 0.
+  const prevListenRef = useRef(listen)
+  useEffect(() => {
+    if (prevListenRef.current > 0 && listen === 0) clearModulationState()
+    prevListenRef.current = listen
+  }, [listen])
+
+  // Painel escondido: atualiza 2x por segundo só quando ?diag=1 está ativo.
+  useEffect(() => {
+    if (!diag) return
+    const id = window.setInterval(() => setAudioDiag(getAudioDiagnostic()), 500)
+    return () => window.clearInterval(id)
+  }, [diag])
+
+  // Pedir o mic sempre dentro de um gesto do usuário. Nunca desliga o slider
+  // por permissão negada — o Chrome do Android guarda a decisão por site e
+  // uma nova tentativa depende de novo toque (ou ajuste nas permissões).
+  const ensureMic = useCallback(async (): Promise<boolean> => {
+    if (!audioSupported) return false
+    if (audioStreamRef.current) {
+      const tracks = audioStreamRef.current.getAudioTracks()
+      if (tracks.some((t) => t.readyState === 'live')) {
+        setMicDenied(false)
+        return true
+      }
+      audioStreamRef.current = null
+    }
+    try {
+      audioStreamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true })
+      setMicDenied(false)
+      return true
+    } catch {
+      setMicDenied(true)
+      return false
+    }
+  }, [audioSupported])
 
   const handleAudioSceneChange = (id: string) => {
     // Rotas da cena anterior não podem vazar attack/release para a nova.
@@ -242,21 +288,15 @@ export default function CameraStage() {
     // teste visual — a ordem real do app é a do aparelho.
     await controllerRef.current?.start('user', video)
 
-    // MIC DEPOIS, ainda no mesmo gesto. Negado = app segue sem áudio.
-    if (audioSupported && !audioStreamRef.current) {
-      try {
-        audioStreamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true })
-      } catch {
-        // sem microfone: continua sem áudio
-        setAudioSupported(false)
-      }
-    }
+    // MIC DEPOIS, ainda no mesmo gesto. Negado = app segue em visor sem
+    // áudio, mas o controle permanece visível para nova tentativa.
+    await ensureMic()
 
     startLoop()
     setRunning(true)
     // laptop com ?cam=: troca para a webcam nomeada assim que houver labels
     await reconcileCamera(video)
-  }, [startLoop, reconcileCamera, audioSupported])
+  }, [startLoop, reconcileCamera, ensureMic])
 
   // S6: importar vídeo local. O arquivo original é só apontado por uma URL
   // de blob — nada é reencodeado nem sobrescrito.
@@ -268,6 +308,9 @@ export default function CameraStage() {
       setImportState({ status: 'carregando', name: file.name })
       try {
         const meta = await loader.load(file)
+        // O pedido de mic acontece ainda dentro do gesto de escolher o
+        // arquivo. A importação não mexe no arquivo original.
+        await ensureMic()
         setImportState({ status: 'pronto', meta })
         // Trocar de arquivo dentro do modo import não pode apagar a origem.
         if (modeRef.current !== 'import') previousModeRef.current = modeRef.current
@@ -282,7 +325,7 @@ export default function CameraStage() {
         })
       }
     },
-    [startLoop],
+    [startLoop, ensureMic],
   )
 
   const handleExitImport = useCallback(() => {
@@ -310,9 +353,10 @@ export default function CameraStage() {
     modeRef.current = 'camera'
     const video = videoRef.current
     if (video) await controllerRef.current?.retry(video)
+    await ensureMic()
     startLoop()
     setRunning(true)
-  }, [startLoop])
+  }, [startLoop, ensureMic])
 
   // S3: foto — lê o próximo quadro do loop e guarda o PNG para o chip
   const handlePhoto = useCallback(async () => {
@@ -571,6 +615,8 @@ return (
           audioScene={audioScene}
           onAudioSceneChange={handleAudioSceneChange}
           audioSupported={audioSupported}
+          micDenied={micDenied}
+          onRetryMic={() => { void ensureMic() }}
         />
       )}
 
@@ -585,6 +631,12 @@ return (
         <span className={styles.creditLive} aria-hidden="true">
           @V1suart
         </span>
+      )}
+
+      {diag && (
+        <pre className={styles.audioDiag} aria-label="Diagnóstico de áudio">
+          {`áudio escuta=${listen} ctx=${audioDiag.contextState ?? '—'} mic=${audioDiag.active ? 'sim' : 'não'} rms=${audioDiag.lastRms.toFixed(3)} hz=${audioDiag.sampleRate ?? '—'} quadro=${Math.round(audioDiag.lastFrameMs)}ms`}
+        </pre>
       )}
     </div>
   )

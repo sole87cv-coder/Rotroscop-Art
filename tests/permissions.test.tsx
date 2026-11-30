@@ -92,6 +92,31 @@ describe('permissão de câmera no celular', () => {
     expect(events).toEqual(['camera', 'mic'])
   })
 
+  it('mic negado mantém o controle de Escuta visível e tenta de novo', async () => {
+    getUserMedia.mockImplementationOnce(async () => {
+      events.push('mic-negado')
+      throw new DOMException('negado', 'NotAllowedError')
+    })
+
+    render(<CameraStage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar câmera' }))
+    await waitFor(() => expect(events).toContain('mic-negado'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Controles' }))
+    expect(screen.getByRole('slider', { name: 'Escuta' })).toBeTruthy()
+    expect(screen.getByText(/Mic negado/)).toBeTruthy()
+
+    getUserMedia.mockImplementationOnce(async (constraints: MediaStreamConstraints) => {
+      if (constraints.audio) events.push('mic-retry')
+      return {
+        getAudioTracks: () => [{ readyState: 'live' }],
+        getTracks: () => [],
+      } as unknown as MediaStream
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar mic' }))
+    await waitFor(() => expect(events).toContain('mic-retry'))
+  })
+
   it('mic negado não derruba a câmera', async () => {
     // A câmera vem do controller (mock), então a 1ª chamada de getUserMedia
     // já é a do microfone. Negar o mic não pode impedir o início do visor.

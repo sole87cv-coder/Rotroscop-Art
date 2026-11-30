@@ -151,6 +151,27 @@
   color: var(--branco-giz);
 }
 
+/* Painel SOMENTE com ?diag=1 — não faz parte do visual aprovado. */
+.audioDiag {
+  position: absolute;
+  left: var(--espaco-md);
+  top: calc(var(--safe-top) + 44px);
+  margin: 0;
+  padding: 4px 8px;
+  max-width: calc(100% - 2 * var(--espaco-md));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  color: var(--branco-giz);
+  background: color-mix(in oklab, var(--preto-palco) 78%, transparent);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-sm);
+  z-index: 5;
+  pointer-events: none;
+}
+
 .metrics {
   position: absolute;
   left: var(--espaco-md);
