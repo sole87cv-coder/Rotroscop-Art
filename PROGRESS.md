@@ -4,7 +4,10 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-- **Fase:** S0–S4 prontos (tag `s4`); **S5 (Áudio reativo) implementado, aguardando validação no aparelho e tag `s5`**
+- **Fase:** S0–S4 prontos (tag `s4`); **S5 (Áudio reativo) e S6 (Importação)
+  implementados e cobertos por testes, aguardando validação no aparelho e as
+  tags `s5`/`s6`.** Por decisão do V1su4rt, o S6 começou sem o aceite físico
+  do S5 estar fechado — nenhuma tag nova foi criada.
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`)
 - **Data da última atualização:** 2026-11-29
 - **Roteiro oficial:** README.md §9 (checklist de sprints + regras de método)
@@ -172,12 +175,13 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 
 **Verificado em build/teste automatizado:**
 
-- typecheck, oxlint (0 warnings), **86/86 testes** (S2: 13 em
+- typecheck, oxlint (0 warnings), **93/93 testes** (S2: 13 em
   `tests/components.test.tsx` + 3 da barra de captura; S3/bugfix: 14 em
   `tests/capture.test.ts`; S4: 3 em `tests/contracts.test.ts` + 5 em
   `tests/stageGestures.test.tsx`; câmera do laptop: 5 em `tests/camera.test.ts`;
   S5: 7 em `tests/audio.test.ts` + 2 em `tests/loopAudio.test.ts`;
-  permissões: 3 em `tests/permissions.test.tsx`), build ok
+  permissões: 3 em `tests/permissions.test.tsx`; S6: 6 em `tests/import.test.ts`
+  + 1 em `tests/importUi.test.tsx`), build ok
 - Deploy Pages validado ao vivo: workflows `Rotroscopia_Art` #1–#6 verdes
   (#6 = fix do chip de salvamento, 33 s);
   fontes `Syne-var.ttf`/`Inter-var.ttf` respondem **200** em
@@ -213,7 +217,22 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   depois, ambos dentro do toque. Loop e clipe leem `audioStreamRef.current`
   (sem closure velha). Ordem do pedido invertida: câmera → mic → loop.
 
-**Não feito (próximos sprints):** importação S6, estabilização S7.
+**Implementado nesta sessão (S6, sem tag ainda):**
+- `src/contracts/import.ts` + `src/import/localVideo.ts`: o arquivo escolhido
+  é só apontado por `URL.createObjectURL`; `File` nunca é lido/copiado/
+  reencodeado/escrito. Metadados (duração, largura, altura) vêm do `<video>`.
+- `CameraStage`: botão **Importar vídeo** na tela inicial (mesmo estilo dos
+  botões já travados), vídeo em loop na mesma fonte do pipeline, botão para
+  sair, mensagem curta em caso de falha, URL revogada no cleanup.
+- `tests/import.test.ts` (6): tipos/extensões, metadados, nenhuma leitura do
+  arquivo (`arrayBuffer`/`stream`/`slice` nunca chamados), falha libera URL e
+  `dispose` pausa/solta/revoga.
+- `tests/importUi.test.tsx` (1): o vídeo importado esconde os botões da tela
+  inicial e o botão **Sair** devolve ao modo anterior, parando o loop e
+  revogando a URL. Corrigido no mesmo movimento: overlay e selo "demo" não
+  ficam por cima do vídeo; ícone de saída é um **X**, não o de trocar câmera.
+
+**Não feito (próximos sprints):** estabilização S7.
 
 ## Decisões registradas nesta sessão
 

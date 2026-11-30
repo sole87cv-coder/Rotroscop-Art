@@ -4,11 +4,12 @@ import type {
   CameraState,
   CaptureState,
   EffectParams,
+  ImportState,
   PerfLevelId,
   PerfSample,
   StageMode,
 } from '../contracts'
-import { DEFAULT_SCENES } from '../contracts'
+import { DEFAULT_SCENES, VIDEO_ACCEPT } from '../contracts'
 import { CameraController } from '../camera/cameraController'
 import { EffectPipeline, WebGLNotSupportedError } from '../effect/pipeline'
 import { startRenderLoop, type LoopHandle } from '../effect/loop'
@@ -19,10 +20,11 @@ import { ClipRecorder, recorderSupported } from '../capture/recorder'
 import { buildCaptureFilename } from '../capture/filenames'
 import { clearModulationState } from '../audio/modulation'
 import { saveCapture } from '../capture/saveFile'
+import { LocalVideoSource } from '../import/localVideo'
 import { useStageGestures } from '../hooks/useStageGestures'
 import ControlsSheet from './ControlsSheet'
 import CaptureBar from './CaptureBar'
-import { IconSwitchCamera } from './icons'
+import { IconClose, IconSwitchCamera } from './icons'
 import styles from './CameraStage.module.css'
 
 type UiState =
@@ -73,6 +75,14 @@ export default function CameraStage() {
   // celular bloqueia silenciosamente o salvamento automático pós-gravação).
   const lastFileRef = useRef<{ blob: Blob; filename: string; mime: string } | null>(null)
 
+  // S6: vídeo local — o arquivo original nunca é tocado; só a URL de blob
+  // temporária é usada como fonte do mesmo pipeline do efeito.
+  const importedRef = useRef<LocalVideoSource | null>(null)
+  // de onde viemos antes do vídeo: demo, câmera ou tela inicial.
+  const previousModeRef = useRef<'demo' | 'camera' | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [importState, setImportState] = useState<ImportState>({ status: 'vazio' })
+
   // S5: áudio — stream fica só no ref: ela é lida pelo loop e pelo clipe,
   // sem precisar re-renderizar (e sem pedir permissão na montagem).
   const audioStreamRef = useRef<MediaStream | null>(null)
@@ -120,11 +130,15 @@ export default function CameraStage() {
 
   // A fonte do loop segue a ESCOLHA DO USUÁRIO, não a URL: com ?demo=1 é
   // possível iniciar a câmera real; a partir daí o visor (e a gravação)
-  // mostram a câmera, não o padrão sintético.
-  const modeRef = useRef<'demo' | 'camera' | null>(null)
+  // mostram a câmera, não o padrão sintético. S6 acrescenta o vídeo local.
+  const modeRef = useRef<'demo' | 'camera' | 'import' | null>(null)
   const getSource = useCallback((): TexImageSource | null => {
     if (modeRef.current === 'camera') {
       const v = videoRef.current
+      return v && v.readyState >= 2 ? v : null
+    }
+    if (modeRef.current === 'import') {
+      const v = importedRef.current?.element
       return v && v.readyState >= 2 ? v : null
     }
     if (modeRef.current === 'demo') {
@@ -160,6 +174,9 @@ export default function CameraStage() {
       // S5: a stream do microfone também é resource nosso — liberar na saída.
       audioStreamRef.current?.getTracks().forEach((track) => track.stop())
       audioStreamRef.current = null
+      // S6: revoga só a URL temporária; o arquivo escolhido fica intacto.
+      importedRef.current?.dispose()
+      importedRef.current = null
       pipelineRef.current?.dispose()
       pipelineRef.current = null
       controllerRef.current = null
@@ -227,6 +244,49 @@ export default function CameraStage() {
     // laptop com ?cam=: troca para a webcam nomeada assim que houver labels
     await reconcileCamera(video)
   }, [startLoop, reconcileCamera, audioSupported])
+
+  // S6: importar vídeo local. O arquivo original é só apontado por uma URL
+  // de blob — nada é reencodeado nem sobrescrito.
+  const handleImportFile = useCallback(
+    async (file: File | undefined) => {
+      if (!file) return
+      const loader = importedRef.current ?? new LocalVideoSource()
+      importedRef.current = loader
+      setImportState({ status: 'carregando', name: file.name })
+      try {
+        const meta = await loader.load(file)
+        setImportState({ status: 'pronto', meta })
+        // Trocar de arquivo dentro do modo import não pode apagar a origem.
+        if (modeRef.current !== 'import') previousModeRef.current = modeRef.current
+        modeRef.current = 'import'
+        startLoop()
+        setRunning(true)
+        await loader.play()
+      } catch (err) {
+        setImportState({
+          status: 'erro',
+          message: err instanceof Error ? err.message : 'Falha ao abrir o vídeo',
+        })
+      }
+    },
+    [startLoop],
+  )
+
+  const handleExitImport = useCallback(() => {
+    importedRef.current?.dispose()
+    importedRef.current = null
+    setImportState({ status: 'vazio' })
+    // Volta exatamente para onde estava: demo, câmera ou tela inicial.
+    modeRef.current = previousModeRef.current
+    previousModeRef.current = null
+    if (modeRef.current === null) {
+      loopRef.current?.stop()
+      loopRef.current = null
+      setRunning(false)
+    } else {
+      setRunning(true)
+    }
+  }, [])
 
   const handleSwitch = useCallback(async () => {
     const video = videoRef.current
@@ -376,7 +436,7 @@ return (
         />
       )}
 
-      {camera.status === 'desligada' && (
+      {camera.status === 'desligada' && importState.status !== 'pronto' && (
         <div className={styles.overlay}>
           {demo ? (
             <>
@@ -391,6 +451,30 @@ return (
             <button type="button" className={styles.primary} onClick={() => handleStart('camera')}>
               Iniciar câmera
             </button>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={VIDEO_ACCEPT}
+            hidden
+            aria-label="Escolher vídeo do aparelho"
+            onChange={(e) => {
+              void handleImportFile(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Importar vídeo
+          </button>
+          {importState.status === 'carregando' && (
+            <p className={styles.hint} role="status">Abrindo {importState.name}…</p>
+          )}
+          {importState.status === 'erro' && (
+            <p className={styles.message} role="alert">{importState.message}</p>
           )}
           <p className={styles.hint}>O processamento acontece no aparelho.</p>
           <p className={styles.credit}>@V1suart</p>
@@ -421,10 +505,21 @@ return (
         </div>
       )}
 
-      {(camera.status === 'ativa' || demo) && stageMode === 'visor' && (
+      {(camera.status === 'ativa' || demo || importState.status === 'pronto') && stageMode === 'visor' && (
         <div className={styles.topBar}>
-          {demo && camera.status !== 'ativa' && (
+          {demo && camera.status !== 'ativa' && importState.status !== 'pronto' && (
             <span className={styles.badge}>demo</span>
+          )}
+          {importState.status === 'pronto' && (
+            <button
+              type="button"
+              className={styles.btnSquare}
+              onClick={handleExitImport}
+              aria-label="Sair do vídeo importado"
+              title="Sair do vídeo importado"
+            >
+              <IconClose size={20} />
+            </button>
           )}
           {running && ui?.kind !== 'camera2d-fallback' && (
             <CaptureBar

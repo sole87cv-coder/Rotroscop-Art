@@ -78,6 +78,15 @@ export function IconCheck(props: IconProps) {
   )
 }
 
+export function IconClose(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </Svg>
+  )
+}
+
 export function IconCamera(props: IconProps) {
   return (
     <Svg {...props}>

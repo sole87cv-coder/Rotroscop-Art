@@ -1,0 +1,116 @@
+/**
+ * S6 na tela: o vídeo importado ocupa o palco (sem botões da tela inicial
+ * por cima) e o botão de sair devolve o app ao estado anterior.
+ */
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const stopLoop = vi.fn()
+const sources: Array<{ dispose: ReturnType<typeof vi.fn>; play: ReturnType<typeof vi.fn> }> = []
+
+vi.mock('../src/camera/cameraController', () => ({
+  CameraController: class {
+    current = { status: 'desligada' }
+    subscribe = vi.fn((cb: (s: unknown) => void) => {
+      cb(this.current)
+      return () => {}
+    })
+    start = vi.fn(async () => {})
+    stop = vi.fn()
+    switchCamera = vi.fn(async () => {})
+    retry = vi.fn(async () => {})
+    currentDeviceId = vi.fn(() => null)
+    setPreference = vi.fn()
+  },
+}))
+
+vi.mock('../src/effect/pipeline', () => ({
+  EffectPipeline: class {
+    dispose(): void {}
+  },
+  WebGLNotSupportedError: class extends Error {},
+}))
+
+vi.mock('../src/effect/loop', () => ({
+  startRenderLoop: vi.fn(() => ({
+    stop: stopLoop,
+    setRecordingLock: vi.fn(),
+    requestPhoto: vi.fn(async () => null),
+  })),
+}))
+
+vi.mock('../src/capture/recorder', () => ({
+  recorderSupported: () => false,
+  ClipRecorder: class {},
+}))
+
+vi.mock('../src/import/localVideo', () => ({
+  LocalVideoSource: class {
+    element = { readyState: 4 } as unknown as HTMLVideoElement
+    dispose = vi.fn()
+    play = vi.fn(async () => {})
+    pause = vi.fn()
+    load = vi.fn(async (file: File) => ({
+      file,
+      url: 'blob:teste',
+      name: file.name,
+      durationSec: 3,
+      width: 640,
+      height: 480,
+    }))
+
+    constructor() {
+      sources.push(this)
+    }
+  },
+}))
+
+import CameraStage from '../src/components/CameraStage'
+
+beforeEach(() => {
+  sources.length = 0
+  stopLoop.mockClear()
+  window.history.replaceState({}, '', '/?demo=1')
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true,
+    value: {
+      getUserMedia: vi.fn(async () => ({
+        getTracks: () => [],
+      }) as unknown as MediaStream),
+      enumerateDevices: vi.fn(async () => []),
+    },
+  })
+  vi.stubGlobal('AudioContext', class {})
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('S6 na interface', () => {
+  it('importa, esconde a tela inicial e sai voltando ao estado anterior', async () => {
+    render(<CameraStage />)
+    expect(screen.getByRole('button', { name: 'Rodar demo' })).toBeTruthy()
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    expect(input.getAttribute('accept')).toBe('video/*')
+    fireEvent.change(input, {
+      target: { files: [new File(['x'], 'clipe.mp4', { type: 'video/mp4' })] },
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Rodar demo' })).toBeNull()
+    })
+    expect(screen.queryByText('demo')).toBeNull()
+    expect(sources).toHaveLength(1)
+    expect(sources[0]!.play).toHaveBeenCalledTimes(1)
+    expect(stopLoop).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sair do vídeo importado' }))
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Rodar demo' })).toBeTruthy()
+    })
+    expect(sources[0]!.dispose).toHaveBeenCalledTimes(1)
+    expect(stopLoop).toHaveBeenCalledTimes(1)
+  })
+})

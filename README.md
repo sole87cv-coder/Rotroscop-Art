@@ -37,7 +37,8 @@ vídeo não leva marca (é o canvas cru do efeito).
 > **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ · S4 ✅ (tags `s0`…`s4`) ·
 > **S5 — Áudio reativo** implementado e verificado por testes automatizados;
 > falta validar no aparelho e criar a tag `s5` (a checklist abaixo só marca ✅
-> depois disso).
+> depois disso). **S6 — Importação** iniciado: vídeo local no mesmo pipeline,
+> original intacto; também aguardando validação no aparelho e tag `s6`.
 > Roteiro fixo e método obrigatório: [seção 9](#9-roteiro-fixo-sprints-e-método).
 > Se você é outra pessoa ou outra IA: leia a seção 9 **antes** de tocar em
 > qualquer arquivo. Não invente passos.
@@ -100,6 +101,12 @@ vídeo não leva marca (é o canvas cru do efeito).
   exatos dos rótulos — não por `facingMode`, que no desktop pode escolher a
   câmera errada. Para forçar uma pelo nome, use `?cam=HD%20User%20Facing` ou
   `?cam=EOS%20Webcam%20Utility` na URL. Esse ramo nunca roda no celular.
+- **Importar um vídeo (S6):** na tela inicial, toque em **Importar vídeo** e
+  escolha um `.mp4`/`.webm`/`.mov` do aparelho. Ele entra no mesmo efeito da
+  câmera, toca em loop e sai com o botão de troca no topo. O arquivo escolhido
+  **não é modificado nem enviado**: o app só aponta para ele por uma URL
+  temporária, liberada ao sair. Se o vídeo não abrir, aparece uma mensagem
+  curta e a tela inicial continua disponível.
 - **Publicar:** `dist/` é 100% estático. Qualquer hospedagem serve
   (GitHub Pages, Netlify, Vercel). HTTPS é obrigatório para a câmera.
 - **Site de testes e diagnósticos (GitHub Pages):**
@@ -248,7 +255,16 @@ responsável aprovar o próximo.
       idêntica) e marcar a tag `s5`.
 - [ ] **S6 — Importação** · vídeo local processado no mesmo pipeline do
       efeito.
-      _Aceite:_ arquivo original intacto.
+      _Implementado:_ botão **Importar vídeo** na tela inicial; o arquivo é
+      só apontado por uma URL de blob (sem leitura, cópia ou reencodeamento),
+      toca em loop e pode ser trocado pelo botão de sair. A URL temporária é
+      revogada ao sair; o arquivo permanece intacto. Ao sair, o app volta
+      exatamente para a tela anterior (demo, câmera ou início).
+      _Aceite automatizado:_ `tests/import.test.ts` (6 testes) e
+      `tests/importUi.test.tsx` (1 teste de tela) verificam que
+      `arrayBuffer`/`stream`/`slice` nunca são chamados, que tipos/extensões
+      de vídeo são aceitos e que a URL é liberada.
+      _Falta:_ conferir no aparelho com um vídeo real e criar a tag `s6`.
 - [ ] **S7 — Estabilização** · ajuste fino de aparência e desempenho,
       medições sustentadas, README final.
       _Aceite:_ 10 min contínuos com gravação + áudio; 10 ciclos de
