@@ -31,6 +31,10 @@ uniform vec3 uPalette[16];   // as mesmas cores da paleta escolhida
 uniform float uPaletteMix;   // 0..1 (força da mancha de cor)
 // S9 — x = idade (s), y = x da queda, z = altura do pouso, w = energia
 uniform vec4 uDrop;
+// S9.1-1: 0 = gota grande e calma (cai devagar, espalha largo, maré forte);
+//          1 = pequena e nervosa (cai rápido, dedos finos, seca quase com a
+//          maré).
+uniform float uDropT;
 
 float hash(vec2 p) {
   p = fract(p * vec2(233.34, 851.73) + uSeed);
@@ -175,42 +179,60 @@ void main() {
 
     // B — a gota cai do topo, bate no papel, abre dedos capilares e seca
     // deixando a linha de maré. uDrop vem do relógio real do pipeline.
+    // S9.1-1: o temperamento (uDropT) variia tamanho, queda e vida — grave
+    // forte gera a gota grande; agudo, a pequena. A sombra usa o MESMO
+    // ciclo com energia menor: o papel lembra a chuva anterior.
     if (uDrop.w > 0.01 && uDrop.x < 4.2) {
-      float fallT = clamp(uDrop.x / 0.36, 0.0, 1.0);
+      float calma = 1.0 - uDropT;
+      float fallDur = mix(0.36, 0.22, uDropT);          // nervosa cai rápido
+      float fallT = clamp(uDrop.x / fallDur, 0.0, 1.0);
       vec2 pouso = vec2(uDrop.y, uDrop.z);
       vec2 queda = vec2(uDrop.y + 0.010 * sin(uDrop.y * 23.0),
                         mix(1.08, pouso.y, fallT * fallT));
       vec2 dr = (vUv - queda) * aspect;
-      float r0 = 0.012 + 0.014 * uDrop.w;
+      float r0 = (0.012 + 0.014 * uDrop.w) * mix(1.15, 0.72, uDropT);
       float tear = length(dr * vec2(1.0, 0.70 - 0.12 * fallT)) / r0;
-      float caindo = 1.0 - step(0.36, uDrop.x);
+      float caindo = 1.0 - step(fallDur, uDrop.x);
       float gota = (1.0 - smoothstep(0.65, 1.0, tear)) * caindo;
 
-      float spreadT = clamp((uDrop.x - 0.36) / 1.25, 0.0, 1.0);
-      float pousou = step(0.36, uDrop.x);
+      float spreadT = clamp((uDrop.x - fallDur) / mix(1.25, 0.85, uDropT), 0.0, 1.0);
+      float pousou = step(fallDur, uDrop.x);
       vec2 sr = (vUv - pouso) * aspect;
       float sang = atan(sr.y, sr.x + 0.00001);
-      float dedos = vnoise(vec2(cos(sang), sin(sang)) * 7.0 + vec2(uDrop.y * 13.0, uTime * 0.02));
+      float dedos = vnoise(vec2(cos(sang), sin(sang)) * mix(7.0, 11.0, uDropT) + vec2(uDrop.y * 13.0, uTime * 0.02));
       float alvo = dot(normalize(sr + vec2(0.0001)), shapeDir);
-      float srad = r0 * (0.8 + 3.8 * spreadT)
-                 * (0.82 + 0.42 * dedos + shape * 0.18 * alvo);
+      float srad = r0 * mix(0.8 + 3.8 * spreadT, 0.7 + 2.6 * spreadT, uDropT)
+                 * (0.82 + mix(0.42, 0.28, uDropT) * dedos + shape * 0.18 * alvo);
       float sd = length(sr) / max(srad, 0.001);
       float mancha = (1.0 - smoothstep(0.42, 1.0, sd)) * pousou;
       float mare = smoothstep(0.80, 0.97, sd)
-                 * (1.0 - smoothstep(1.02, 1.18, sd)) * pousou;
-      float seca = smoothstep(1.35, 3.6, uDrop.x);
-      mancha *= 1.0 - 0.86 * seca;
-      float gotaLocal = clamp(gota * 1.25 + mancha * (1.0 - 0.45 * seca)
-                        + mare * (0.40 + 0.70 * seca), 0.0, 1.4) * uDrop.w;
+                 * (1.0 - smoothstep(1.02, mix(1.18, 1.06, uDropT), sd)) * pousou;
+      // S9.1-2: a secagem é do CENTRO para fora — a poça se desfaz onde a
+      // água era mais funda primeiro e deixa um anel fantasma por ~2 s:
+      // a memória de onde a água esteve (ma, o intervalo do sumi-e).
+      float tSeca = smoothstep(mix(1.35, 1.05, uDropT), mix(3.6, 2.6, uDropT), uDrop.x);
+      float centro = clamp(1.0 - sd, 0.0, 1.0);
+      float fantasma = smoothstep(tSeca * 0.55, tSeca, uDrop.x / mix(3.6, 2.6, uDropT) * 0.5);
+      mancha *= 1.0 - tSeca * (0.55 + 0.45 * centro);
+      fantasma *= (1.0 - tSeca) * step(0.5, tSeca) * 0.55 * (1.0 - uDropT * 0.5);
+      float gotaLocal = clamp(gota * 1.25 + mancha * (1.0 - 0.45 * tSeca)
+                        + mare * (0.40 + 0.70 * tSeca) + fantasma * mare
+                        * (1.0 - smoothstep(0.5, 1.0, tSeca)), 0.0, 1.4) * uDrop.w;
       tintedSum += tinta * gotaLocal;
       total += gotaLocal;
       mask = max(mask, clamp(gotaLocal, 0.0, 1.0));
-      haloSum += (1.0 - smoothstep(1.02, 1.12, sd)) * 0.08 * pousou * uDrop.w;
+      haloSum += (1.0 - smoothstep(1.02, mix(1.12, 1.06, uDropT), sd)) * 0.08 * pousou * uDrop.w;
     }
 
     vec3 tintaFinal = total > 0.001 ? tintedSum / total : baseTinta;
-    // A — o halo é tinta limpa: devolve a cor do papel ao redor da poça.
-    tintaFinal = mix(tintaFinal, wet.rgb, clamp(haloSum * 0.35, 0.0, 0.35));
+    // A + S9.1-3 — o halo é tinta limpa com gradação sumi: em vez de voltar
+    // de uma vez ao papel, passa por dois passos (papel → meio-tom → papel),
+    // criando a "borda de respiração" que separa a mancha do papel. O
+    // meio-tom é a própria tinta clareada — sem cor inventada.
+    float haloForca = clamp(haloSum * 0.35, 0.0, 0.35);
+    vec3 meioTom = mix(wet.rgb, tintaFinal, 0.45);
+    tintaFinal = mix(tintaFinal, meioTom, haloForca * 0.6);
+    tintaFinal = mix(tintaFinal, wet.rgb, haloForca * 0.4);
     wet.rgb = mix(wet.rgb, tintaFinal, clamp(mask * 1.15, 0.0, 0.86));
 
     // D — o papel japonês seca desigual: a fibra bebeágua em ritmos diferentes.

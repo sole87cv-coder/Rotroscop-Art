@@ -9,6 +9,11 @@ aquarela viva e imagem que escuta o som.
 > na tela (vertical ou horizontal). **S9 🟡 está implementado** (A+B+C+D) e
 > espera seu aceite no celular; a tag `s9` só sai depois dele. Ver
 > [§9](#9-roteiro-fixo-sprints-e-método) e `PROGRESS.md`.
+> **S9.1 (poética da gota japonesa) já no código:** temperamento da gota
+> (grave = grande e calma, agudo = pequena e nervosa), sombra que recai
+> 2,1 s depois com 30% da energia, secagem do centro para fora com anel
+> fantasma e halo em dois tons (contraste sumi). **Teste no celular:**
+> https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1&diag=1
 
 Índice:
 [1. Propósito](#1-propósito) ·
@@ -50,7 +55,11 @@ vídeo não leva marca (é o canvas cru do efeito).
 > câmera e demo continuam preenchendo como antes.
 > **S9 — Aquarela 🟡 (código pronto, aceite pendente):** borda fibrosa com
 > halo de água limpa, gota que cai e seca, mancha que segue o contorno e papel
-> japonês. Escuta 0 continua exatamente como antes.
+> japonês. **S9.1 (poética da gota japonesa) implementado junto:** gota com
+> temperamento (grave = grande e calma, agudo = pequena e nervosa), sombra
+> que recai 2,1 s depois com 30% da energia, secagem do centro para fora com
+> anel fantasma e halo em dois tons (contraste sumi). Escuta 0 continua
+> exatamente como antes.
 > Legenda e ritual em [§9](#9-roteiro-fixo-sprints-e-método).
 > **Visual aprovado (2026-11-29):** o V1su4rt confirmou que o efeito de
 > rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,
@@ -426,7 +435,25 @@ tag quando o responsável confirmar no aparelho.
  - [ ] 🟡 **S9 — Aquarela japonesa (código pronto, aceite pendente)** · refina a
        mancha de aquarela já aprovada dentro do S5, sem trocar a lógica visual
        (regra 10). Quatro aprimoramentos, TODOS ativados só com cor reativa
-       (Escuta 0 não muda nada da imagem aprovada):
+       (Escuta 0 não muda nada da imagem aprovada) — mais o pacote S9.1
+       (poética da gota japonesa) já implementado:
+       _S9.1-1) gota com temperamento_ — a batida forte escolhe: grave forte
+       (banda low > 0,5) gera a gota GRANDE e calma (cai devagar, espalha
+       largo, maré visível); agudo, a PEQUENA e nervosa (cai rápido, dedos
+       capilares finos). Além disso, 2,1 s depois da gota principal nasce a
+       SOMBRA: a mesma gota reencenada com ~30% da energia e pouso deslocado
+       perto do original — o papel lembra a chuva. Uma sombra por ciclo.
+       _S9.1-2) dissolução com anel fantasma_ — a poça seca do centro para
+       fora (onde a água era mais funda desaparece primeiro) e deixa por
+       ~2 s um anel fraco: a memória de onde a água esteve (o ma, o
+       intervalo do sumi-e).
+       _S9.1-3) contraste sumi no halo_ — o halo de água limpa não salta do
+       tom de uma vez: passa por dois passos (papel → meio-tom → papel),
+       criando a borda de respiração que separa a mancha do papel.
+       Referências profissionais: Curtis et al. 1997 (edge darkening,
+       backruns, granulação — https://grail.cs.washington.edu/projects/
+       watercolor/paper_small.pdf); Moxi/HKUST (tinta em papel absorvente);
+       Georgia Tech SIGGRAPH Asia 2024 (difusão de tinta em gota).
        _A) borda fibrosa_ — o contorno da poça ganha macro (contorno lento),
        micro (dente do papel) e fibra longa; após a borda, um halo de água
        limpa (backrun) devolve a cor do papel.
@@ -503,6 +530,46 @@ tag quando o responsável confirmar no aparelho.
   dado corrompido ou antigo volta seguro aos padrões.
 
 ## 11. Manutenções manuais práticas
+
+### 11.1 Como testar no celular HOJE (guia rápido)
+
+**URL de teste:** https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1&diag=1
+
+- Abra essa URL no Chrome do celular. O `?demo=1` abre o Lienzo (efeito sem
+  câmera) e o `&diag=1` mostra uma linha discreta com o estado real do áudio
+  (escuta, contexto, fonte, RMS, Hz, tempo por quadro).
+- **O que observar no S9/S9.1:** ligue o som (música com grave) e suba Escuta
+  para 60–80 na alça Controles. A cada batida forte: uma gota de tinta cai,
+  bate no papel e espalha; 2,1 s depois, uma sombra menor recai perto. Grave
+  = gota grande e calma; agudo = pequena e nervosa. A poça seca do centro
+  para fora e deixa um anel fraco por ~2 s antes de sumir. O halo ao redor
+  da poça passa por dois tons antes de voltar ao papel.
+- **Contrato Escuta 0:** com Escuta em 0, a imagem deve ficar EXATAMENTE
+  igual à aprovada — sem gota, sem sombra, sem halo. Se mudar, é bug.
+- Aceite: diga "aprovado" (ou o problema) aqui no chat. Com aceite, a tag
+  `s9` é criada e o sprint fecha.
+
+### 11.2 Publicar no Pages (passo a passo)
+
+1. Rode a verificação local completa: `npm run typecheck && npm run lint &&
+   npm test && npm run build` — tudo tem de passar.
+2. `git add -A && git commit -m "..."` e `git push`.
+3. O workflow `.github/workflows/pages.yml` publica `dist/` sozinho; aguarde
+   ~1 min e confira a URL acima (recarregue forçado para limpar cache).
+
+### 11.3 Manutenção didática (linguagem comum)
+
+- **`src/contracts/`** — as regras do app em TypeScript. É lei: mexer aqui
+  exige testes verdes.
+- **`src/effect/shaders/`** — a aquarela em si. `wet.frag.glsl` é a camada
+  úmida (poças, gota, halo, secagem); `finish.frag.glsl` é o acabamento
+  (papel, grão, fibra). Mudança aqui muda o visual aprovado — só com aceite.
+- **`src/effect/pipeline.ts`** — a orquestração dos 8 passes + o estado da
+  gota (quando nasce, onde cai, qual temperamento).
+- **`tests/`** — cada comportamento visível tem um teste. Rodar `npm test`
+  antes de qualquer commit.
+- Regra de ouro: nada por empurrão; um sprint por vez; visual aprovado é
+  linha de base.
 
 **Mudar uma cor:** edite `src/styles/tokens.css` (ex.: `--laranja-tinta`).
 Teste: `npm run dev`. Desfazer: `git checkout src/styles/tokens.css`.

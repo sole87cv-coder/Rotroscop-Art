@@ -16,7 +16,12 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   **S9 (Aquarela) 🟡 está implementado** (A+B+C+D — borda fibrosa com halo de
   água, gota que cai e seca, mancha que segue o contorno, papel japonês;
   `pipeline.ts` + `wet.frag.glsl` + `finish.frag.glsl` + `tests/dropS9.test.ts`),
-  esperando aceite no celular antes da tag `s9`. 122/122 testes verdes.
+  esperando aceite no celular antes da tag `s9`. **S9.1 (poética da gota
+  japonesa) também implementado** — temperamento da gota (grave = grande e
+  calma, agudo = pequena e nervosa), sombra que recai 2,1 s depois com ~30%
+  da energia, secagem do centro para fora com anel fantasma, halo em dois
+  tons. 127/127 testes verdes (8 no dropS9). **URL de teste:**
+  https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1&diag=1
 
 ## Feito no S9 (código, sem aceite ainda)
 
@@ -32,6 +37,16 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   `uPaletteMix` — Escuta 0 volta a deixar o passe EXATAMENTE como antes, e o
   áudio do passe úmido só age quando a mancha de cor está ligada. Os passes
   trace/finish (S5 puro) ficam intocados.
+- **S9.1 (implementado em 2026-11-30, aceite junto com o S9):**
+  1. Gota com temperamento — `DropState.temperamento` (0 = grande e calma,
+     1 = pequena e nervosa) escolhido pela banda low; uniforme `uDropT` no
+     wet variia queda, espalhamento, dedos e maré.
+  2. Sombra — 2,1 s após o nascimento, a mesma gota reencena com ~30% da
+     energia e pouso deslocado perto do original (`sombraFeita` garante
+     UMA por ciclo).
+  3. Anel fantasma — a secagem passa a ser do centro para fora, deixando
+     um anel fraco por ~2 s.
+  4. Contraste sumi — o halo passa por dois tons (meio-tom antes do papel).
 - Pendências do ritual: publicar no Pages → teste no aparelho (V1su4rt) →
   aceite → tag `s9`. Propostas de aprimoramento (só depois do aceite):
   (1) granulação da mancha proporcional ao sub-bass; (2) segunda gota em

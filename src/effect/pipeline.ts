@@ -47,7 +47,7 @@ interface ProgramUniforms {
   quantize: { uSrc: Loc; uLevels: Loc; uSeed: Loc; uRes: Loc; uPaletteCount: Loc; uPalette: Loc }
   trace: { uSrc: Loc; uTexel: Loc; uIntensity: Loc; uMotion: Loc; uTime: Loc; uSeed: Loc; uAudioOnset: Loc; uAudioBands: Loc }
   temporal: { uNew: Loc; uMem: Loc; uDt: Loc; uTau: Loc; uSeed: Loc }
-  wet: { uWetPrev: Loc; uColor: Loc; uTexel: Loc; uDt: Loc; uTime: Loc; uWater: Loc; uSeed: Loc; uAudioRms: Loc; uAudioOnset: Loc; uAudioBands: Loc; uAudioCentroid: Loc; uPaletteCount: Loc; uPalette: Loc; uPaletteMix: Loc; uDrop: Loc }
+  wet: { uWetPrev: Loc; uColor: Loc; uTexel: Loc; uDt: Loc; uTime: Loc; uWater: Loc; uSeed: Loc; uAudioRms: Loc; uAudioOnset: Loc; uAudioBands: Loc; uAudioCentroid: Loc; uPaletteCount: Loc; uPalette: Loc; uPaletteMix: Loc; uDrop: Loc; uDropT: Loc }
   finish: { uColor: Loc; uTrace: Loc; uWet: Loc; uWater: Loc; uPaperTint: Loc; uSeed: Loc; uRes: Loc; uAudioRms: Loc; uAudioBands: Loc; uAudioOnset: Loc; uAudioCentroid: Loc; uPaletteMix: Loc }
   copy: { uSrc: Loc }
 }
@@ -65,10 +65,14 @@ export interface DropState {
   energy: number
   /** Próximo instante permitido para nascer outra gota (s). */
   nextAt: number
+  /** S9.1-1: 0 = gota grande e calma, 1 = pequena e nervosa. */
+  temperamento: 0 | 1
+  /** S9.1-1: a sombra (reecoeco com 30% de energia) já nasceu neste ciclo. */
+  sombraFeita: boolean
 }
 
 export function createDropState(): DropState {
-  return { age: 99, x: 0.5, landY: 0.45, energy: 0, nextAt: 0 }
+  return { age: 99, x: 0.5, landY: 0.45, energy: 0, nextAt: 0, temperamento: 0, sombraFeita: false }
 }
 
 function dropHash(v: number): number {
@@ -79,6 +83,12 @@ function dropHash(v: number): number {
 /**
  * Uma batida forte faz nascer uma gota; entre batidas ela envelhece e seca.
  * Escuta 0 (mix 0) nunca cria gota — o visual aprovado fica intacto.
+ * S9.1-1: a batida escolhe o temperamento — grave forte (low > 0.5) gera a
+ * gota grande e calma; agudo, a pequena e nervosa (o shader lê uDrop.y alto
+ * baixo para variar queda, espalhamento e maré). Depois da gota principal,
+ * uma SOMBRA de ~30% da energia nasce logo em seguida, sem som próprio:
+ * memória da chuva no papel. A sombra é a MESMA gota reencenada com menos
+ * energia: o shader não precisa de um segundo uniforme.
  */
 export function advanceDropState(
   state: DropState,
@@ -90,12 +100,26 @@ export function advanceDropState(
   bands: AudioBands,
 ): void {
   const mix = Math.max(0, Math.min(1, colorMix))
-  if (mix > 0 && onset > 0.26 && clockSec >= state.nextAt) {
+  const bateu = mix > 0 && onset > 0.26 && clockSec >= state.nextAt
+  // S9.1-1: a sombra nasce UMA vez, 2.1 s depois do nascimento da gota
+  // principal, sem precisar de som novo — o papel lembra a chuva anterior.
+  const nascimento = state.nextAt - 1.4
+  const horaDaSombra = !state.sombraFeita && state.energy > 0 && clockSec - nascimento >= 2.1
+  if (bateu) {
     state.age = 0
     state.x = 0.12 + 0.76 * dropHash(clockSec * 3.7 + onset * 11.0)
     state.landY = 0.20 + 0.58 * dropHash(clockSec * 7.3 + bands.low * 5.0)
     state.energy = Math.min(1, mix * 0.8 + rms * 0.35 + onset * 0.25)
+    // S9.1-1: grave → grande e calma (0); agudo → pequena e nervosa (1).
+    state.temperamento = bands.low > 0.5 ? 0 : 1
     state.nextAt = clockSec + 1.4
+    state.sombraFeita = false
+  } else if (horaDaSombra) {
+    state.age = 0
+    state.energy = Math.min(state.energy * 0.3, 0.4)
+    state.x = Math.max(0.06, Math.min(0.94, state.x + (dropHash(clockSec * 5.1) - 0.5) * 0.18))
+    state.landY = Math.max(0.12, Math.min(0.88, state.landY + (dropHash(clockSec * 9.7) - 0.5) * 0.14))
+    state.sombraFeita = true
   } else {
     state.age += dtSec
   }
@@ -183,7 +207,7 @@ export class EffectPipeline {
       quantize: { uSrc: qu('uSrc'), uLevels: qu('uLevels'), uSeed: qu('uSeed'), uRes: qu('uRes'), uPaletteCount: qu('uPaletteCount'), uPalette: qu('uPalette') },
       trace: { uSrc: tu('uSrc'), uTexel: tu('uTexel'), uIntensity: tu('uIntensity'), uMotion: tu('uMotion'), uTime: tu('uTime'), uSeed: tu('uSeed'), uAudioOnset: tu('uAudioOnset'), uAudioBands: tu('uAudioBands') },
       temporal: { uNew: pu('uNew'), uMem: pu('uMem'), uDt: pu('uDt'), uTau: pu('uTau'), uSeed: pu('uSeed') },
-      wet: { uWetPrev: wu('uWetPrev'), uColor: wu('uColor'), uTexel: wu('uTexel'), uDt: wu('uDt'), uTime: wu('uTime'), uWater: wu('uWater'), uSeed: wu('uSeed'), uAudioRms: wu('uAudioRms'), uAudioOnset: wu('uAudioOnset'), uAudioBands: wu('uAudioBands'), uAudioCentroid: wu('uAudioCentroid'), uPaletteCount: wu('uPaletteCount'), uPalette: wu('uPalette'), uPaletteMix: wu('uPaletteMix'), uDrop: wu('uDrop') },
+      wet: { uWetPrev: wu('uWetPrev'), uColor: wu('uColor'), uTexel: wu('uTexel'), uDt: wu('uDt'), uTime: wu('uTime'), uWater: wu('uWater'), uSeed: wu('uSeed'), uAudioRms: wu('uAudioRms'), uAudioOnset: wu('uAudioOnset'), uAudioBands: wu('uAudioBands'), uAudioCentroid: wu('uAudioCentroid'), uPaletteCount: wu('uPaletteCount'), uPalette: wu('uPalette'), uPaletteMix: wu('uPaletteMix'), uDrop: wu('uDrop'), uDropT: wu('uDropT') },
       finish: { uColor: fu('uColor'), uTrace: fu('uTrace'), uWet: fu('uWet'), uWater: fu('uWater'), uPaperTint: fu('uPaperTint'), uSeed: fu('uSeed'), uRes: fu('uRes'), uAudioRms: fu('uAudioRms'), uAudioBands: fu('uAudioBands'), uAudioOnset: fu('uAudioOnset'), uAudioCentroid: fu('uAudioCentroid'), uPaletteMix: fu('uPaletteMix') },
       copy: { uSrc: cu('uSrc') },
     }
@@ -401,6 +425,8 @@ export class EffectPipeline {
       if (pal.hex.length > 0) gl.uniform3fv(this.u.wet.uPalette, this.paletteBuf)
       gl.uniform1f(this.u.wet.uPaletteMix, mixLevel)
       gl.uniform4f(this.u.wet.uDrop, this.dropState.age, this.dropState.x, this.dropState.landY, this.dropState.energy)
+      // S9.1-1: temperamento da gota (0 = grande e calma, 1 = pequena e nervosa).
+      gl.uniform1f(this.u.wet.uDropT, this.dropState.temperamento)
       drawTo(gl, this.vao, wetWrite)
       this.wetIndex = 1 - this.wetIndex
       wetTex = wetWrite.texture
