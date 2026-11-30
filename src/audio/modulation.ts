@@ -212,6 +212,21 @@ export function applyModulation(
 }
 
 /**
+ * S5: quanto de cor reativa mandar para a camada de aquarela (0..1).
+ * Vale para QUALQUER cena: a voz move a cor mesmo na cena padrão. A rota
+ * `paletteMix` das cenas (ex.: Voz) soma por cima, sem criar nova cor.
+ * Escuta 0 devolve 0 — é o contrato do visual aprovado.
+ */
+export function getColorReaction(frame: AudioFrame, listenLevel: number): number {
+  if (listenLevel <= 0) return 0
+  const listenNorm = listenLevel / 100
+  const centroidNorm = Math.min(1, frame.centroidHz / 20000)
+  const generic = frame.rms * 0.45 + frame.onsetFlow * 0.35 + centroidNorm * 0.2
+  const routed = getModulationValue('paletteMix')
+  return Math.max(0, Math.min(1, generic * listenNorm + routed))
+}
+
+/**
  * Limpa estados de rotas antigas (chamar ao trocar cena).
  */
 export function clearModulationState(): void {

@@ -53,9 +53,12 @@ export function hexToRgb(hex: string): [number, number, number] {
   return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]
 }
 
-/** Achata as cores da paleta para o uniform vec3 uPalette[16]. */
-export function paletteUniform(def: PaletteDef): Float32Array<ArrayBuffer> {
-  const out = new Float32Array(48)
+/**
+ * Achata as cores da paleta para o uniform vec3 uPalette[16].
+ * `out` opcional evita alocar 48 floats a cada quadro no pipeline.
+ */
+export function paletteUniform(def: PaletteDef, out = new Float32Array(48)): Float32Array<ArrayBuffer> {
+  out.fill(0)
   let i = 0
   for (const hex of def.hex) {
     if (i >= 16) break

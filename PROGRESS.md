@@ -4,8 +4,9 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-- **Fase:** S0–S5 ✅ (tag `s5`); **S6 (Importação) 🟡**: código completo,
-  publicado e com 102/102 testes verdes — falta o aceite no celular e a tag `s6`.
+- **Fase:** S0–S5 ✅ (tag `s5`); **cor reativa na aquarela 🟡** (acréscimo ao
+  S5, 2026-11-30); **S6 (Importação) 🟡**: código completo, publicado e com
+  104/104 testes verdes — falta o aceite no celular e a tag `s6`.
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`)
 - **S5 marcado concluído por decisão do V1su4rt em 2026-11-29:** aceite
   declarado após a aprovação do efeito reativo no celular. Não foram medidos
@@ -181,14 +182,15 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 
 **Verificado em build/teste automatizado:**
 
-- typecheck, oxlint (0 warnings), **102/102 testes** (S2: 13 em
+- typecheck, oxlint (0 warnings), **104/104 testes** (S2: 13 em
   `tests/components.test.tsx` + 3 da barra de captura; S3/bugfix: 14 em
   `tests/capture.test.ts`; S4: 3 em `tests/contracts.test.ts` + 5 em
   `tests/stageGestures.test.tsx`; câmera do laptop: 5 em `tests/camera.test.ts`;
   S5: 10 em `tests/audio.test.ts` + 5 em `tests/loopAudio.test.ts`
   + 2 em `tests/audioUi.test.tsx`;
   permissões: 4 em `tests/permissions.test.tsx`; S6: 6 em `tests/import.test.ts`
-  + 2 em `tests/importUi.test.tsx`), build ok (sem warnings)
+  + 2 em `tests/importUi.test.tsx`), build ok (sem warnings; cor reativa:
+  2 testes novos + 2 asserções, build `assets/index-CikKAUPn.js`)
 - Deploy Pages validado ao vivo: workflows `Rotroscopia_Art` #1–#6 verdes
   (#6 = fix do chip de salvamento, 33 s);
   fontes `Syne-var.ttf`/`Inter-var.ttf` respondem **200** em
@@ -249,12 +251,16 @@ confirmado por relato no aparelho; S6 pendente; nada medido por esta sessão):**
    reativo funcionou (sem números informados). Ainda não relatado: valores
    exatos do painel (`ctx`, `mic`, `rms`, `hz`, `quadro`), comparação com
    Escuta 0 e comportamento com mic negado.
-3. **S5 opcional:** gravar falando e ouvir o som no clipe; trocar de cena e
+3. **Cor reativa (novo, 🟡):** manter **Água > 0** (padrão 35), subir **Escuta**
+   para 60–80 e falar perto do mic. As manchas de cor devem aparecer/seguir a
+   voz. Voltar Escuta a 0: a imagem deve tornar-se a de sempre (sem mancha).
+   Se não aparecerem, informar a paleta usada e os valores exatos do painel.
+4. **S5 opcional:** gravar falando e ouvir o som no clipe; trocar de cena e
    conferir que o parâmetro não dá salto.
-4. **S6:** tocar **Importar vídeo**, escolher um `.mp4`/`.webm`/`.mov`, conferir
+5. **S6:** tocar **Importar vídeo**, escolher um `.mp4`/`.webm`/`.mov`, conferir
    o efeito no clipe e o **X** para sair; confirmar que o arquivo original
    continua intacto e que `mic=sim` no painel após a importação.
-5. Com o S6 confirmado: marcar ✅ no README §9 e criar a tag `s6`.
+6. Com o S6 confirmado: marcar ✅ no README §9 e criar a tag `s6`.
 
 **Bug relatado no celular e corrigido nesta rodada (S5):**
 - Sintoma do V1su4rt: câmera frontal/traseira OK, mas "a imagem não reage ao
@@ -295,9 +301,32 @@ confirmado por relato no aparelho; S6 pendente; nada medido por esta sessão):**
   não é falha (o analisador só liga com Escuta > 0 e um quadro processado).
 - **Confirmado no aparelho pelo V1su4rt em 2026-11-30:** ao subir **Escuta**,
   o efeito reativo funcionou. Nenhum valor numérico do painel foi informado.
+
+**Cor reativa nas manchas de aquarela (2026-11-30, acréscimo ao S5):**
+
+- A ideia, em linguagem simples: o som pinga tinta na **mesma folha úmida**
+  que o efeito já usa. Não é uma camada nova — a mancha nasce dentro do passe
+  de água e difunde com ele. O matiz vem da paleta escolhida; na **Vigília**
+  (padrão, sem hex fixo), da própria tinta deslocada pelas bandas de som.
+- O que **muda**: com Água > 0 e Escuta > 0, manchas de pigmento aparecem e
+  acompanham o som (centroide/onset mais a rota `paletteMix` da cena Voz).
+- O que **continua igual**: traço, água, grão, paletas, controles, Palco,
+  painel `?diag=1` e — principalmente — **Escuta 0 manda `uPaletteMix=0`** e
+  mantém o visual aprovado em 2026-11-29 (regra 10). Nenhum hex foi trocado.
+- Código: `getColorReaction()` em `src/audio/modulation.ts`, 6º argumento em
+  `renderFrame()` (`src/effect/loop.ts` → `src/effect/pipeline.ts`), uniforms
+  no passe wet em `wet.frag.glsl` e reuso do buffer da paleta em `palettes.ts`.
+- **Verificado no laptop (não no celular):** 104/104 testes, typecheck ✅,
+  lint 0 avisos, build ✅ (`assets/index-CikKAUPn.js`). No navegador com mic
+  simulado: com Escuta 0, `uPaletteMix` ficou em **0 em todos os quadros**;
+  com Escuta 80, o painel mostrou `ctx=running`, `mic=sim`, `rms=0.356` e o
+  uniform variou até **0,41** (`rms≈0,355`). 0 erros de console. Não foi
+  possível ler a imagem capturada nesta sessão — a aparência da mancha segue
+  pendente de olhar humano no aparelho.
 - **Validação final pendente:** parte restante do item 2 do checklist acima
-  (valores do painel, Escuta 0, mic negado), item 3 (som no clipe/troca de
-  cena) e item 4 (S6 — importação) no celular do V1su4rt.
+  (valores do painel, Escuta 0, mic negado), o item 2a (manchas de cor),
+  item 3 (som no clipe/troca de cena) e item 4 (S6 — importação) no celular
+  do V1su4rt.
 
 **Não feito (próximos sprints):** estabilização S7.
 

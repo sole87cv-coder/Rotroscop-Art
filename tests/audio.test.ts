@@ -16,6 +16,7 @@ import {
 import {
   applyModulation,
   clearModulationState,
+  getColorReaction,
   getModulationValue,
 } from '../src/audio/modulation'
 import {
@@ -298,6 +299,24 @@ describe('matriz fonte → destino (S5)', () => {
     expect(out.water).toBeGreaterThan(90)
     expect(out.water).toBeLessThanOrEqual(95)
     expect(out.water).toBeLessThanOrEqual(100)
+  })
+
+  it('cor reativa: Escuta 0 zera; voz move a cor em qualquer cena', () => {
+    const frame: AudioFrame = {
+      ...strongFrame(),
+      centroidHz: 12000,
+      onsetFlow: 0.5,
+    }
+    expect(getColorReaction(frame, 0)).toBe(0)
+
+    const semRota = getColorReaction(frame, 100)
+    expect(semRota).toBeGreaterThan(0)
+    expect(semRota).toBeLessThanOrEqual(1)
+
+    // A cena Voz já tem a rota centroid → paletteMix: soma por cima.
+    const voz = DEFAULT_SCENES.find((s) => s.id === 'voz')!
+    applyModulation(DEFAULT_EFFECT_PARAMS, frame, voz, 100, 16)
+    expect(getColorReaction(frame, 100)).toBeGreaterThan(semRota)
   })
 
   it('trocar cena limpa o attack/release das rotas', () => {

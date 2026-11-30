@@ -47,7 +47,7 @@ interface ProgramUniforms {
   quantize: { uSrc: Loc; uLevels: Loc; uSeed: Loc; uRes: Loc; uPaletteCount: Loc; uPalette: Loc }
   trace: { uSrc: Loc; uTexel: Loc; uIntensity: Loc; uMotion: Loc; uTime: Loc; uSeed: Loc; uAudioOnset: Loc; uAudioBands: Loc }
   temporal: { uNew: Loc; uMem: Loc; uDt: Loc; uTau: Loc; uSeed: Loc }
-  wet: { uWetPrev: Loc; uColor: Loc; uTexel: Loc; uDt: Loc; uTime: Loc; uWater: Loc; uSeed: Loc; uAudioRms: Loc; uAudioOnset: Loc; uAudioBands: Loc }
+  wet: { uWetPrev: Loc; uColor: Loc; uTexel: Loc; uDt: Loc; uTime: Loc; uWater: Loc; uSeed: Loc; uAudioRms: Loc; uAudioOnset: Loc; uAudioBands: Loc; uAudioCentroid: Loc; uPaletteCount: Loc; uPalette: Loc; uPaletteMix: Loc }
   finish: { uColor: Loc; uTrace: Loc; uWet: Loc; uWater: Loc; uPaperTint: Loc; uSeed: Loc; uRes: Loc; uAudioRms: Loc; uAudioBands: Loc; uAudioOnset: Loc; uAudioCentroid: Loc }
   copy: { uSrc: Loc }
 }
@@ -132,7 +132,7 @@ export class EffectPipeline {
       quantize: { uSrc: qu('uSrc'), uLevels: qu('uLevels'), uSeed: qu('uSeed'), uRes: qu('uRes'), uPaletteCount: qu('uPaletteCount'), uPalette: qu('uPalette') },
       trace: { uSrc: tu('uSrc'), uTexel: tu('uTexel'), uIntensity: tu('uIntensity'), uMotion: tu('uMotion'), uTime: tu('uTime'), uSeed: tu('uSeed'), uAudioOnset: tu('uAudioOnset'), uAudioBands: tu('uAudioBands') },
       temporal: { uNew: pu('uNew'), uMem: pu('uMem'), uDt: pu('uDt'), uTau: pu('uTau'), uSeed: pu('uSeed') },
-      wet: { uWetPrev: wu('uWetPrev'), uColor: wu('uColor'), uTexel: wu('uTexel'), uDt: wu('uDt'), uTime: wu('uTime'), uWater: wu('uWater'), uSeed: wu('uSeed'), uAudioRms: wu('uAudioRms'), uAudioOnset: wu('uAudioOnset'), uAudioBands: wu('uAudioBands') },
+      wet: { uWetPrev: wu('uWetPrev'), uColor: wu('uColor'), uTexel: wu('uTexel'), uDt: wu('uDt'), uTime: wu('uTime'), uWater: wu('uWater'), uSeed: wu('uSeed'), uAudioRms: wu('uAudioRms'), uAudioOnset: wu('uAudioOnset'), uAudioBands: wu('uAudioBands'), uAudioCentroid: wu('uAudioCentroid'), uPaletteCount: wu('uPaletteCount'), uPalette: wu('uPalette'), uPaletteMix: wu('uPaletteMix') },
       finish: { uColor: fu('uColor'), uTrace: fu('uTrace'), uWet: fu('uWet'), uWater: fu('uWater'), uPaperTint: fu('uPaperTint'), uSeed: fu('uSeed'), uRes: fu('uRes'), uAudioRms: fu('uAudioRms'), uAudioBands: fu('uAudioBands'), uAudioOnset: fu('uAudioOnset'), uAudioCentroid: fu('uAudioCentroid') },
       copy: { uSrc: cu('uSrc') },
     }
@@ -241,8 +241,9 @@ export class EffectPipeline {
    * movimento=0 e água=0 (determinismo). `dtSec` vem do tempo decorrido real
    * (nunca de contagem de quadros).
    * `audioFrame` — frame de áudio (S5); se não suportado/ouvindo=0, passa IDLE.
+   * `colorMix` — intensidade da mancha de cor reativa (0..1; 0 = visual original).
    */
-  renderFrame(source: TexImageSource, params: EffectParams, dtSec: number, timeSec: number, audioFrame?: AudioFrame): void {
+  renderFrame(source: TexImageSource, params: EffectParams, dtSec: number, timeSec: number, audioFrame?: AudioFrame, colorMix = 0): void {
     if (this.disposed || this.contextLost || !this.memFbo || !this.wetFbo) return
     const gl = this.gl
     const seedNorm = (params.seed % 1000) / 1000 + 0.137
@@ -279,7 +280,8 @@ export class EffectPipeline {
     gl.uniform2f(this.u.quantize.uRes, w, h)
     gl.uniform1i(this.u.quantize.uPaletteCount, pal.hex.length)
     if (pal.hex.length > 0) {
-      this.paletteBuf = paletteUniform(pal)
+      // Preenche o buffer já alocado: nada é criado por quadro.
+      paletteUniform(pal, this.paletteBuf)
       gl.uniform3fv(this.u.quantize.uPalette, this.paletteBuf)
     }
     drawTo(gl, this.vao, this.quantFbo)
@@ -329,10 +331,15 @@ export class EffectPipeline {
       gl.uniform1f(this.u.wet.uTime, timeSec)
       gl.uniform1f(this.u.wet.uWater, water)
       gl.uniform1f(this.u.wet.uSeed, seedNorm)
-      // Áudio (S5)
+      // Áudio (S5): manchas de cor na própria aquarela, com as cores da
+      // paleta escolhida (ou o matiz da tinta na Vigília).
       gl.uniform1f(this.u.wet.uAudioRms, aRms)
       gl.uniform1f(this.u.wet.uAudioOnset, aOnset)
       gl.uniform4f(this.u.wet.uAudioBands, aBands.sub, aBands.low, aBands.mid, aBands.high)
+      gl.uniform1f(this.u.wet.uAudioCentroid, Math.min(1, aCentroid / 20000))
+      gl.uniform1i(this.u.wet.uPaletteCount, pal.hex.length)
+      if (pal.hex.length > 0) gl.uniform3fv(this.u.wet.uPalette, this.paletteBuf)
+      gl.uniform1f(this.u.wet.uPaletteMix, Math.max(0, Math.min(1, colorMix)))
       drawTo(gl, this.vao, wetWrite)
       this.wetIndex = 1 - this.wetIndex
       wetTex = wetWrite.texture

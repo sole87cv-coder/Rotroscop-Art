@@ -78,6 +78,12 @@ describe('paletas', () => {
     expect(paletteUniform(paletteById('tinta-e-giz')).length).toBe(48)
   })
 
+  it('paletteUniform reaproveita o buffer (nada é alocado por quadro)', () => {
+    const buf = new Float32Array(48)
+    expect(paletteUniform(paletteById('tinta-e-giz'), buf)).toBe(buf)
+    expect(buf[0]).toBeCloseTo(0.075, 2) // #13 → 19/255
+  })
+
   it('id desconhecido cai na Vigília (retorno seguro)', () => {
     // @ts-expect-error teste de robustez em dado externo
     expect(paletteById('neon').id).toBe('vigilia')

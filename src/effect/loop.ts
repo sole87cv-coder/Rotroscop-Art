@@ -13,7 +13,7 @@ import { PERF_LEVELS, RGBA8_BYTES_PER_PIXEL, BUDGET_BUFFER_COUNT, bufferMemoryMb
 import { AdaptiveController, FpsMeter } from '../performance/fpsMeter'
 import type { EffectPipeline } from './pipeline'
 import { initAudioAnalyzer, stopAudioAnalyzer, isAudioActive, getAudioFrame, getIdleAudioFrame } from '../audio/analyzer'
-import { applyModulation, clearModulationState } from '../audio/modulation'
+import { applyModulation, clearModulationState, getColorReaction } from '../audio/modulation'
 
 export interface LoopHandle {
   stop(): void
@@ -164,7 +164,9 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
           )
         }
 
-        pipeline.renderFrame(source, modulatedParams, dtSec, effectTime, audioFrame)
+        // S5: cor reativa vai como valor extra; Escuta 0 manda 0 (imagem igual).
+        const colorMix = getColorReaction(audioFrame, listenLevel)
+        pipeline.renderFrame(source, modulatedParams, dtSec, effectTime, audioFrame, colorMix)
         if (photoCb) {
           const cb = photoCb
           photoCb = null

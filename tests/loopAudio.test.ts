@@ -112,6 +112,8 @@ describe('loop × áudio', () => {
     expect(params).toEqual(DEFAULT_EFFECT_PARAMS)
     expect(audio).toEqual(getIdleAudioFrame())
     expect(audio.rms).toBe(0)
+    // cor reativa desligada: o shader recebe 0 e mantém o visual aprovado
+    expect(renderFrame.mock.calls[0]![5]).toBe(0)
   })
 
   it('Escuta 100: aplica modulação e entrega o frame real aos shaders', async () => {
@@ -133,6 +135,8 @@ describe('loop × áudio', () => {
     expect(audio).toEqual(getAudioFrame())
     expect(audio.rms).toBe(1)
     expect(params.water).toBeGreaterThan(DEFAULT_EFFECT_PARAMS.water)
+    // voz alta também acende as manchas de cor na aquarela
+    expect(renderFrame.mock.calls[0]![5]).toBeGreaterThan(0)
   })
 
   it('Escuta ajustada DEPOIS do início chega ao loop sem recriá-lo', async () => {
