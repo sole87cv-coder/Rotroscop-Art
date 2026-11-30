@@ -584,7 +584,7 @@ return (
           {demo ? (
             <>
               <button type="button" className={styles.primary} onClick={() => handleStart('demo')}>
-                Pintar Lienzo
+                Abrir Lienzo
               </button>
               <button type="button" className={styles.secondary} onClick={() => handleStart('camera')}>
                 Iniciar câmera
@@ -618,6 +618,11 @@ return (
           )}
           {importState.status === 'erro' && (
             <p className={styles.message} role="alert">{importState.message}</p>
+          )}
+          {demo && (
+            <p className={styles.hint}>
+              Lienzo é uma tela já desenhada: o efeito roda sem câmera nem microfone.
+            </p>
           )}
           <p className={styles.hint}>O processamento acontece no aparelho.</p>
           <p className={styles.credit}>@V1su4rt</p>

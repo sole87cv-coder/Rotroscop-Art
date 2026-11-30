@@ -84,7 +84,7 @@ afterEach(() => {
 describe('Escuta ao vivo no app', () => {
   it('mover o slider depois de iniciar muda o nível lido pelo loop', async () => {
     render(<CameraStage />)
-    fireEvent.click(screen.getByRole('button', { name: 'Pintar Lienzo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Lienzo' }))
     expect(mockLoopOptions?.getListenLevel()).toBe(0)
 
     fireEvent.click(screen.getByRole('button', { name: 'Controles' }))
@@ -99,7 +99,7 @@ describe('Escuta ao vivo no app', () => {
 
   it('a stream do mic é lida ao vivo, não só no início', async () => {
     render(<CameraStage />)
-    fireEvent.click(screen.getByRole('button', { name: 'Pintar Lienzo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Lienzo' }))
     expect(mockLoopOptions?.getAudioStream?.()).toBeNull()
   })
 
@@ -125,7 +125,7 @@ describe('Escuta ao vivo no app', () => {
     })
 
     render(<CameraStage />)
-    fireEvent.click(screen.getByRole('button', { name: 'Pintar Lienzo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Lienzo' }))
     expect(screen.getByText('Por V1su4rt Rotroscopic')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Entrar em tela cheia' }))
@@ -140,7 +140,7 @@ describe('Escuta ao vivo no app', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair do efeito' }))
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Pintar Lienzo' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Abrir Lienzo' })).toBeTruthy()
     })
     expect(screen.queryByText('Por V1su4rt Rotroscopic')).toBeNull()
   })

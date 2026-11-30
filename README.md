@@ -38,7 +38,7 @@ vídeo não leva marca (é o canvas cru do efeito).
 > **S7 — Estabilização ✅ (tag `s7`):** o V1su4rt aprovou no Realme C67 o
 > teste de 10 min com gravação + áudio e os 10 ciclos de câmera+microfone,
 > sem vazamento. Corrigidos os vazamentos de tracks e refinada a interface
-> (tela cheia, saída visível, menu sutil, Pintar Lienzo, assinatura).
+> (tela cheia, saída visível, menu sutil, Abrir Lienzo, assinatura).
 > Legenda e ritual em [§9](#9-roteiro-fixo-sprints-e-método).
 > **Visual aprovado (2026-11-29):** o V1su4rt confirmou que o efeito de
 > rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,
@@ -74,8 +74,8 @@ vídeo não leva marca (é o canvas cru do efeito).
   HTTPS nativo, a câmera funciona sem túnel nem certificado. Toque em
   **Iniciar câmera** e permita o acesso; o botão quadrado no topo-direito
   alterna **dianteira/traseira**. Com `?demo=1` na URL aparecem dois
-  botões: _Pintar Lienzo_ (padrão sintético, dispensa câmera) e _Iniciar
-  câmera_ (ao vivo). Durante o efeito, o topo-direito tem **tela cheia** e
+  botões: _Abrir Lienzo_ (tela já desenhada, sem câmera nem microfone) e
+  _Iniciar câmera_ (ao vivo). Durante o efeito, o topo-direito tem **tela cheia** e
   **sair**; o selo antigo _demo_ virou a assinatura _Por V1su4rt Rotroscopic_.
 - **No celular pela rede local (desenvolvimento antes do push):** a câmera
   só funciona em contexto seguro. Método funcional sem instalar nada no projeto:
@@ -373,8 +373,9 @@ tag quando o responsável confirmar no aparelho.
       no topo-direito (aparece só onde o navegador oferece a API; **Esc**
       também sai), botão **sair** visível para voltar à tela inicial liberando
       câmera, mic e gravador, menu de controles em vidro fosco sutil, botão
-      _Rodar demo_ renomeado para **Pintar Lienzo** e selo _demo_ substituído
-      por **Por V1su4rt Rotroscopic** no canto superior esquerdo. A tela
+      _Rodar demo_ renomeado para **Pintar Lienzo** e, em ajuste pós-`s7`,
+      para **Abrir Lienzo**; selo _demo_ substituído por **Por V1su4rt
+      Rotroscopic** no canto superior esquerdo. A tela
       inicial agora some ao entrar no efeito (antes ficava por cima do demo)
       e volta ao tocar em sair. Conferido no navegador a 390×844: assinatura,
       foto, clipe, tela cheia e sair na mesma linha, sem sobreposição;
@@ -387,7 +388,13 @@ tag quando o responsável confirmar no aparelho.
       número de aparelho foi informado, portanto nenhum é inventado aqui.
       A pedido dele, a opacidade do menu subiu de 86% para **94%** mantendo o
       `blur(16px)`; conferido no navegador (`... / 0.94`). Tag `s7` criada
-      neste commit, depois da publicação e do Actions ✅.
+      no commit do aceite (`dcd1b09`), depois da publicação e do Actions ✅.
+ - [x] ✅ **Ajuste pós-`s7` (sem nova tag, sem mudança de comportamento)** ·
+       o V1su4rt achou que _Pintar Lienzo_ ainda cheirava a demo. O mesmo botão
+       passou a se chamar **Abrir Lienzo** e ganhou uma linha de ajuda:
+       "Lienzo é uma tela já desenhada: o efeito roda sem câmera nem microfone."
+       O código da fonte sintética, os controles, o efeito e o fluxo aprovado
+       seguem idênticos — só texto. A tag `s7` não foi reescrita.
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 

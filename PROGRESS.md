@@ -441,8 +441,9 @@ em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
   topo-direito (só onde a API existe; Esc também sai); saída visível em um
   toque, liberando câmera, mic e gravador; bottom sheet em vidro fosco
   (`color-mix` + `backdrop-filter`) com a mesma alça, título e posição;
-  _Rodar demo_ → **Pintar Lienzo**; selo `demo` → **Por V1su4rt Rotroscopic**
-  no canto superior esquerdo. Créditos `@V1suart` corrigidos para `@V1su4rt`.
+  _Rodar demo_ → **Pintar Lienzo** → **Abrir Lienzo** (ajuste pós-`s7`); selo
+  `demo` → **Por V1su4rt Rotroscopic** no canto superior esquerdo. Créditos
+  `@V1suart` corrigidos para `@V1su4rt`.
   A tela inicial passou a desaparecer quando o efeito começa (antes ficava
   sobreposta no demo). Teste novo em `tests/audioUi.test.tsx` cobre
   entrar/sair da tela cheia e o botão de sair. Conferido no navegador Chrome
@@ -457,7 +458,14 @@ em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
 - **Aceite (V1su4rt, Realme C67, 2026-11-30):** ✅ "fiz Test no meu Celular
   tudo certo" — 10 min contínuos com gravação + áudio e 10 ciclos de
   câmera+microfone sem vazamento observado. README §9 marcado ✅ e tag `s7`
-  criada no commit final, depois de publicar e confirmar o Actions.
+  criada no commit final (`dcd1b09`), depois de publicar e confirmar o Actions.
+- **Ajuste pós-`s7` (2026-11-30, sem nova tag):** o V1su4rt achou que
+  _Pintar Lienzo_ ainda parecia demo num app quase pronto. Escolheu a opção
+  leve: **só texto**. Botão → **Abrir Lienzo** e linha de ajuda condicional
+  ("Lienzo é uma tela já desenhada: o efeito roda sem câmera nem microfone.").
+  `createDemoPattern`, `handleStart('demo')`, efeito, controles e fluxo seguem
+  idênticos; a tag `s7` não foi reescrita (sem force push). Testes atualizados
+  para o rótulo novo.
 
 ## Decisões registradas nesta sessão
 
