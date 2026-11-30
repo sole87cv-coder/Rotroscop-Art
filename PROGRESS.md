@@ -240,16 +240,15 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   ficam por cima do vídeo; ícone de saída é um **X**, não o de trocar câmera.
 
 **Pedido ao V1su4rt — teste no celular (S5 ✅ aceito; reforço de 2026-11-30
-em avaliação; S6 pendente; nada medido por esta sessão):**
+confirmado por relato no aparelho; S6 pendente; nada medido por esta sessão):**
 
 1. Abrir https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1&diag=1 e tocar
    **Iniciar câmera** (se aparecer aviso de permissão, fechar bolhas/overlays
    e permitir câmera + mic em Chrome ▸ Configurações do site para o domínio).
-2. **S5:** subir **Escuta** para 60–80 e falar. No painel do canto superior,
-   conferir: `ctx=running`, `mic=sim`, `rms` subindo acima de 0.000 quando
-   fala, `hz` preenchido e `quadro` aumentando. Voltar Escuta a 0: imagem
-   idêntica e `rms=0.000` no painel (contrato, não defeito). Se mic negado,
-   o slider continua visível e aparece **Tentar mic**.
+2. **S5 ✅ no aparelho:** o V1su4rt subiu **Escuta** e confirmou que o efeito
+   reativo funcionou (sem números informados). Ainda não relatado: valores
+   exatos do painel (`ctx`, `mic`, `rms`, `hz`, `quadro`), comparação com
+   Escuta 0 e comportamento com mic negado.
 3. **S5 opcional:** gravar falando e ouvir o som no clipe; trocar de cena e
    conferir que o parâmetro não dá salto.
 4. **S6:** tocar **Importar vídeo**, escolher um `.mp4`/`.webm`/`.mov`, conferir
@@ -294,8 +293,11 @@ em avaliação; S6 pendente; nada medido por esta sessão):**
   `?diag=1`, antes de ligar a câmera e com Escuta em 0, o painel mostrou
   `ctx=-`, `mic=não`, `rms=0.000`, `hz=-`, `quadro=0ms` — estado esperado,
   não é falha (o analisador só liga com Escuta > 0 e um quadro processado).
-- **Validação final pendente:** itens 2–4 do checklist acima no celular do
-  V1su4rt (câmera ligada + Escuta 60–80 + fala; Escuta 0; importação).
+- **Confirmado no aparelho pelo V1su4rt em 2026-11-30:** ao subir **Escuta**,
+  o efeito reativo funcionou. Nenhum valor numérico do painel foi informado.
+- **Validação final pendente:** parte restante do item 2 do checklist acima
+  (valores do painel, Escuta 0, mic negado), item 3 (som no clipe/troca de
+  cena) e item 4 (S6 — importação) no celular do V1su4rt.
 
 **Não feito (próximos sprints):** estabilização S7.
 
