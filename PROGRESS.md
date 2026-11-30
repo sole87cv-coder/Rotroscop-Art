@@ -4,16 +4,19 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-- **Fase:** S0–S6 ✅ (tags `s0`…`s6`); **cor/pingos reativos ✅** (acréscimo ao
-  S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) 🟡**
-  é o sprint atual: auditoria de vazamento em ciclos de câmera+mic+gravação
-  concluída e corrigida; falta o aceite no aparelho. 118/118 testes verdes.
-- **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`), S6 (tag `s6`)
+- **Fase:** S0–S7 ✅ (tags `s0`…`s7`); **cor/pingos reativos ✅** (acréscimo ao
+  S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) ✅**
+  fechado com tag `s7`: auditoria de vazamento corrigida, interface refinada e
+  aceite no aparelho. 118/118 testes verdes.
+- **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`), S6 (tag `s6`), S7 (tag `s7`)
 - **Aceite humano no aparelho (V1su4rt, 2026-11-30):** todos os testes feitos
-  fisicamente até o S6 foram aprovados por ele no **Realme C67**, incluindo
+  fisicamente até o S7 foram aprovados por ele no **Realme C67**, incluindo
   o reforço de áudio, os pingos de aquarela, o som do vídeo importado e a
-  reação da imagem a esse som. Nenhum valor numérico do painel foi informado;
-  nenhum número de aparelho é inventado neste registro.
+  reação da imagem a esse som. No S7: 10 min contínuos com gravação + áudio e
+  10 ciclos de câmera+microfone sem vazamento observado — "tudo certo". Depois
+  do aceite ele pediu só mais opacidade no menu (86% → **94%**, `blur(16px)`
+  mantido). Nenhum valor numérico do painel foi informado; nenhum número de
+  aparelho é inventado neste registro.
 - **S5 marcado concluído por decisão do V1su4rt em 2026-11-29:** aceite
   declarado após a aprovação do efeito reativo no celular. Não foram medidos
   nesta sessão o som do clipe nem a comparação Escuta 0 — cobertos por testes
@@ -409,9 +412,9 @@ em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
   isolar as gotas — **nenhum número de formato foi inventado**.
 - **Aprovado no celular (V1su4rt, Realme C67, 2026-11-30):** os pingos foram
   aprovados a olho humano, sem valores numéricos informados. Status: **✅**.
-- **Validação final pendente:** S7 — 10 min contínuos com gravação + áudio e
-  10 ciclos de câmera+microfone sem vazamento, no Realme C67. Os itens 2–6
-  foram aprovados pelo V1su4rt em 2026-11-30 no aparelho.
+- **Validação final do S7:** aprovada pelo V1su4rt em 2026-11-30 no Realme C67
+  — 10 min contínuos com gravação + áudio e 10 ciclos de câmera+microfone sem
+  vazamento observado. Nenhum número de aparelho foi medido ou inventado.
 
 ## Feito no S7 (2026-11-30)
 
@@ -443,15 +446,18 @@ em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
   A tela inicial passou a desaparecer quando o efeito começa (antes ficava
   sobreposta no demo). Teste novo em `tests/audioUi.test.tsx` cobre
   entrar/sair da tela cheia e o botão de sair. Conferido no navegador Chrome
-  headless a 390×844: botões do topo na mesma linha, sheet com
-  `background ... / 0.86` + `blur(16px)`, fullscreen dentro/fora confirmado,
-  0 erros de console e 0 requisições falhas. **Não foi medido no celular.**
+  headless a 390×844: botões do topo na mesma linha, sheet com `blur(16px)`,
+  fullscreen dentro/fora confirmado, 0 erros de console e 0 requisições
+  falhas. Após o aceite no aparelho, a opacidade subiu para **94%**
+  (`background ... / 0.94`), conferida no navegador. **Nada disso foi medido
+  no celular; o aparelho só confirmou "tudo certo".**
   Nenhuma paleta, traço, água, grão ou Escuta 0 foi alterado.
 - **Visual:** nenhuma mudança em traço/água/grão, paletas, controles, Palco ou
   Escuta 0. O efeito aprovado em 2026-11-29 permanece a referência.
-- **Aceite pendente:** V1su4rt no Realme C67 — 10 min contínuos com gravação +
-  áudio e 10 ciclos de câmera+microfone sem vazamento. Só após o aceite: marcar
-  ✅ no README §9 e criar a tag `s7`.
+- **Aceite (V1su4rt, Realme C67, 2026-11-30):** ✅ "fiz Test no meu Celular
+  tudo certo" — 10 min contínuos com gravação + áudio e 10 ciclos de
+  câmera+microfone sem vazamento observado. README §9 marcado ✅ e tag `s7`
+  criada no commit final, depois de publicar e confirmar o Actions.
 
 ## Decisões registradas nesta sessão
 

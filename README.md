@@ -34,11 +34,11 @@ filtro de rede social.
 Crédito: marca **@V1suart** discreta no visor e queimada nas fotos PNG; o
 vídeo não leva marca (é o canvas cru do efeito).
 
-> **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ · S4 ✅ · S5 ✅ (tags `s0`…`s5`) ·
-> **S6 — Importação ✅ (tag `s6`):** o V1su4rt aprovou no Realme C67 a
-> importação, o som do arquivo e a reação visual da imagem ao som. Corrigido
-> ao longo do sprint: áudio audível, analisador alimentado e Escuta ligada
-> sozinha só no vídeo importado. **S7 — Estabilização 🟡** é o sprint atual.
+> **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ · S4 ✅ · S5 ✅ · S6 ✅ ·
+> **S7 — Estabilização ✅ (tag `s7`):** o V1su4rt aprovou no Realme C67 o
+> teste de 10 min com gravação + áudio e os 10 ciclos de câmera+microfone,
+> sem vazamento. Corrigidos os vazamentos de tracks e refinada a interface
+> (tela cheia, saída visível, menu sutil, Pintar Lienzo, assinatura).
 > Legenda e ritual em [§9](#9-roteiro-fixo-sprints-e-método).
 > **Visual aprovado (2026-11-29):** o V1su4rt confirmou que o efeito de
 > rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,
@@ -148,8 +148,8 @@ O loop de renderização vive fora do React. O React mostra controles e recebe
 métricas. Tudo é processado no aparelho, localmente.
 
 > Estado atual: câmera, efeito ao vivo, captura, Palco, áudio e importação
-> implementados; **S0–S6 aprovados no celular pelo V1su4rt (Realme C67,
-> 2026-11-30)**; S7 (estabilização) em andamento.
+> implementados; **S0–S7 aprovados no celular pelo V1su4rt (Realme C67,
+> 2026-11-30)**. Nenhum número de aparelho foi informado ou inventado.
 
 ## 5. Cada pasta
 
@@ -357,7 +357,7 @@ tag quando o responsável confirmar no aparelho.
       confirmou no aparelho a importação, o som do arquivo e a reação da imagem
       ao som. Nenhum valor numérico do painel foi informado — nenhum número de
       aparelho é inventado aqui. Tag `s6` criada no commit deste registro.
-- [ ] 🟡 **S7 — Estabilização (sprint atual)** · ajuste fino de aparência e
+- [x] ✅ **S7 — Estabilização (tag `s7`)** · ajuste fino de aparência e
       desempenho, medições sustentadas, README final.
       _Auditoria de 2026-11-30 (corrigida):_ dois vazamentos reais em ciclos.
       (1) Cada gravação criava `canvas.captureStream()` e nunca parava a track
@@ -381,10 +381,13 @@ tag quando o responsável confirmar no aparelho.
       `?demo=1` sem erros de console.
       _Verificado no laptop (não no celular):_ typecheck ✅, lint 0 avisos,
       **118/118 testes** (6 de vazamento + 1 de interface), build ✅.
-      _Aceite:_ 10 min contínuos com gravação + áudio; 10 ciclos de
-      câmera+microfone sem vazamento. Por ser teste de aparelho, só o V1su4rt
-      pode dar o ✅; valores medidos no laptop não valem como aceite. A tag
-      `s7` é criada somente depois desse aceite.
+      _Aceite (V1su4rt, Realme C67, 2026-11-30):_ **✅ aprovado** — "fiz Test
+      no meu Celular tudo certo"; 10 min contínuos com gravação + áudio e os
+      10 ciclos de câmera+microfone passaram sem vazamento observado. Nenhum
+      número de aparelho foi informado, portanto nenhum é inventado aqui.
+      A pedido dele, a opacidade do menu subiu de 86% para **94%** mantendo o
+      `blur(16px)`; conferido no navegador (`... / 0.94`). Tag `s7` criada
+      neste commit, depois da publicação e do Actions ✅.
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 
