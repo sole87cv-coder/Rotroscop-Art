@@ -4,12 +4,16 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-- **Fase:** S0–S4 prontos (tag `s4`); **S5 (Áudio reativo) e S6 (Importação)
-  implementados e cobertos por testes, aguardando validação no aparelho e as
-  tags `s5`/`s6`.** Por decisão do V1su4rt, o S6 começou sem o aceite físico
-  do S5 estar fechado — nenhuma tag nova foi criada.
+- **Fase:** S0–S4 ✅ (tag `s4`); **S5 (Áudio reativo) e S6 (Importação) 🟡:
+  código completo, publicado e com 93/93 testes verdes — prontos para o teste
+  no celular.** Aceite físico e tags `s5`/`s6` ainda pendentes. Por decisão do
+  V1su4rt, o S6 começou sem o aceite físico do S5 estar fechado.
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`)
 - **Data da última atualização:** 2026-11-29
+- **Ritual de conclusão (regra nova no README §9, item 5):** verificar local →
+  publicar → atualizar README §9 + PROGRESS com ✅/🟡/⬜ e pedir teste no
+  aparelho → só após o aceite marcar `[x]` e criar a tag → relatório curto →
+  **PARE**. README e PROGRESS são atualizados no mesmo dia, sempre.
 - **Roteiro oficial:** README.md §9 (checklist de sprints + regras de método)
 - **Ambiente principal de teste em celular:** https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1 (Pages, HTTPS pronto)
 - **Câmeras — duas realidades (não misturar):** celular = alvo real do app,
@@ -232,6 +236,20 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   revogando a URL. Corrigido no mesmo movimento: overlay e selo "demo" não
   ficam por cima do vídeo; ícone de saída é um **X**, não o de trocar câmera.
 
+**Pedido ao V1su4rt — teste no celular (nada disso foi medido no aparelho):**
+
+1. Abrir https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1 e tocar
+   **Iniciar câmera** (se aparecer aviso de permissão, fechar bolhas/overlays
+   e permitir câmera + mic em Chrome ▸ Configurações do site para o domínio).
+2. **S5:** gravar falando e ouvir o som no arquivo salvo; com **Escuta 0**
+   comparar o visor com o mic ligado e tampado (tem de ficar idêntico); trocar
+   de cena e conferir que o parâmetro não dá salto.
+3. **S6:** tocar **Importar vídeo**, escolher um `.mp4`/`.webm`/`.mov`, conferir
+   o efeito no clipe e o **X** para sair; confirmar que o arquivo original
+   continua intacto.
+4. Só com esses quatro pontos confirmados: marcar ✅ no README §9 e criar as
+   tags `s5`/`s6`.
+
 **Não feito (próximos sprints):** estabilização S7.
 
 ## Decisões registradas nesta sessão
@@ -239,6 +257,9 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 - Deploy GitHub Pages: **um único workflow**, `.github/workflows/pages.yml`
   (`Rotroscopia_Art`) + `base: '/Rotroscop-Art/'` no Vite; site = ambiente de
   **testes e diagnósticos** (README §3), não lançamento
+- Regra permanente acrescentada ao README §9 (item 9): README + PROGRESS
+  atualizados no mesmo dia; marcar a fase é o ritual de conclusão de cada
+  etapa, com os estados ✅ concluído / 🟡 pronto para aparelho / ⬜ não iniciado.
 - Workflow duplicado `deploy.yml` removido: usava Node 20, incompatível com
   Vitest 5 (`undici` quebra ao iniciar os workers) — falhava no step Test a
   cada push e competia com `pages.yml` pelo mesmo `concurrency.group: pages`.

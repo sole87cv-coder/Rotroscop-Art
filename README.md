@@ -35,10 +35,10 @@ Crédito: marca **@V1suart** discreta no visor e queimada nas fotos PNG; o
 vídeo não leva marca (é o canvas cru do efeito).
 
 > **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ · S4 ✅ (tags `s0`…`s4`) ·
-> **S5 — Áudio reativo** implementado e verificado por testes automatizados;
-> falta validar no aparelho e criar a tag `s5` (a checklist abaixo só marca ✅
-> depois disso). **S6 — Importação** iniciado: vídeo local no mesmo pipeline,
-> original intacto; também aguardando validação no aparelho e tag `s6`.
+> **S5 — Áudio reativo** 🟡 e **S6 — Importação** 🟡: código completo,
+> publicado e com testes verdes; **prontos para o teste no celular**. Só depois
+> do aceite no aparelho viram ✅ e recebem as tags `s5`/`s6`. Legenda e ritual
+> de conclusão em [§9](#9-roteiro-fixo-sprints-e-método).
 > Roteiro fixo e método obrigatório: [seção 9](#9-roteiro-fixo-sprints-e-método).
 > Se você é outra pessoa ou outra IA: leia a seção 9 **antes** de tocar em
 > qualquer arquivo. Não invente passos.
@@ -211,9 +211,18 @@ O projeto anda por **sprints numerados, na ordem, um por vez**. Esta lista é o
 roteiro oficial (mesma fonte de PLANO.md §9) e vale para humanos e IAs:
 **não invente passos, não pule sprint, não antecipe código de sprint futuro.**
 
-Como marcar: ao concluir e aprovar um sprint, troque `[ ]` por `[x]`, registre
-a tag `sN`, atualize PROGRESS.md, faça o relatório curto e **PARE** até o
-responsável aprovar o próximo.
+Como marcar — **ritual de conclusão de toda etapa** (não pule, não invente):
+
+- ✅ `[x]` = etapa **concluída**: código + testes verdes + aceite no aparelho +
+  tag `sN` registrada.
+- 🟡 `[ ]` com aviso de status = **pronta para teste no celular**: código
+  implementado, publicado, testes verdes; falta o olhar no aparelho. **Não é
+  "concluída"** e não ganha tag.
+- ⬜ `[ ]` sem aviso = não iniciada.
+
+Ao terminar cada etapa: rode a verificação local, atualize **esta seção e o
+PROGRESS.md**, peça o teste no celular e **PARE**. Só troque por `[x]` e crie a
+tag quando o responsável confirmar no aparelho.
 
 - [x] **S0 — Base** (tag `s0`) · estrutura de pastas, TypeScript estrito,
       contratos em `src/contracts/` com testes, fontes locais (Syne/Inter),
@@ -240,7 +249,7 @@ responsável aprovar o próximo.
       quadro); entrada/saída por gestos conforme PLANO.md §8 (risco 5): tempos
       300/500 ms, swipe ≥ 60 px, ignorando bordas do sistema.
       _Aceite:_ sem conflito com o bottom sheet, inclusive gravando.
-- [ ] **S5 — Áudio reativo** · AnalyserNode com 4 bandas + centroide + fluxo
+- [ ] 🟡 **S5 — Áudio reativo** · AnalyserNode com 4 bandas + centroide + fluxo
       espectral, matriz fonte→destino (água, sonho, movimento, espessura, grão),
       cenas; controle de Escuta (padrão 0) e botão invisível se não suportado.
       _Implementado:_ `src/audio/` + uniforms nos shaders de traço/água/grão;
@@ -251,9 +260,10 @@ responsável aprovar o próximo.
       _Aceite automatizado:_ 10 fontes e 9 alvos da matriz, bandas/centroide/fluxo,
       Escuta 0 e áudio no clipe verificados em `tests/audio.test.ts`,
       `tests/loopAudio.test.ts`, `tests/capture.test.ts`.
-      _Falta:_ confirmar no aparelho (som ouvido no clipe, Escuta 0 visualmente
-      idêntica) e marcar a tag `s5`.
-- [ ] **S6 — Importação** · vídeo local processado no mesmo pipeline do
+      _Status:_ **🟡 código completo e publicado; aceite no aparelho pendente.**
+      Falta confirmar no celular (som ouvido no clipe, Escuta 0 visualmente
+      idêntica) para marcar ✅ e criar a tag `s5`.
+- [ ] 🟡 **S6 — Importação** · vídeo local processado no mesmo pipeline do
       efeito.
       _Implementado:_ botão **Importar vídeo** na tela inicial; o arquivo é
       só apontado por uma URL de blob (sem leitura, cópia ou reencodeamento),
@@ -264,7 +274,9 @@ responsável aprovar o próximo.
       `tests/importUi.test.tsx` (1 teste de tela) verificam que
       `arrayBuffer`/`stream`/`slice` nunca são chamados, que tipos/extensões
       de vídeo são aceitos e que a URL é liberada.
-      _Falta:_ conferir no aparelho com um vídeo real e criar a tag `s6`.
+      _Status:_ **🟡 código completo e publicado; aceite no aparelho pendente.**
+      Falta conferir no celular com um vídeo real para marcar ✅ e criar a tag
+      `s6`.
 - [ ] **S7 — Estabilização** · ajuste fino de aparência e desempenho,
       medições sustentadas, README final.
       _Aceite:_ 10 min contínuos com gravação + áudio; 10 ciclos de
@@ -281,10 +293,12 @@ responsável aprovar o próximo.
    desenvolvimento; troca de tecnologia; corte ou alteração de requisito.
 4. **Contratos são lei:** mexer em `src/contracts/` exige `npm run test`
    verde. Quebrar contrato = quebrar sprint.
-5. **Fim de sprint, sempre nesta ordem:** `npm run typecheck && npm run test
-&& npm run build` verdes → evidência em dispositivo/simulador quando o
-   aceite pedir → commit → tag `sN` → marcar o checkbox acima + atualizar
-   `PROGRESS.md` → relatório curto → **PARE**.
+5. **Ritual de conclusão, toda etapa, sempre nesta ordem:** (1) `npm run
+   typecheck && npm run lint && npm test && npm run build` verdes; (2) publicar
+   e conferir a página no ar; (3) atualizar **README §9 e `PROGRESS.md`** com o
+   status real (✅/🟡/⬜) e **pedir o teste no celular**; (4) só depois do aceite
+   no aparelho: marcar `[x]`, criar a tag `sN`, anotar data/evidência; (5)
+   relatório curto → **PARE**. Nunca pule o passo 3 nem invente o passo 4.
 6. **Voltar atrás é barato:** `git log --oneline`, `git revert <commit>` ou
    checkout da tag do último sprint concluído (`s0`, `s1`, …). Nunca force
    reset nem reescreva histórico publicado.
@@ -294,6 +308,10 @@ responsável aprovar o próximo.
    (https://sole87cv-coder.github.io/Rotroscop-Art/ — workflow
    `.github/workflows/pages.yml`); mudanças em `vite.config.ts` (base) e no
    build exigem conferir essa página.
+9. **README sempre atualizado (regra do V1su4rt):** toda mudança de estado,
+   decisão, regra de método ou resultado de teste entra no README e no
+   `PROGRESS.md` **no mesmo dia**, antes de fechar a sessão. Marcar a fase no
+   §9 é o ritual de conclusão de cada etapa — nunca ficar para "depois".
 
 ## 10. Contratos em linguagem comum
 
