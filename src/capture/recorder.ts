@@ -61,6 +61,9 @@ export class ClipRecorder {
   private onState?: (state: CaptureState) => void
   private onSaved?: (blob: Blob, meta: SavedClip) => void
   private audioStream: MediaStream | null
+  // S7: a stream do canvas é resource NOSSO. Sem isto, cada clipe deixava uma
+  // track de vídeo viva (10 gravações = 10 tracks capturando o canvas).
+  private captureStream: MediaStream | null = null
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -78,6 +81,18 @@ export class ClipRecorder {
 
   get state(): CaptureState {
     return this._state
+  }
+
+  /**
+   * Para SÓ as tracks de vídeo que criamos. As de áudio são emprestadas do
+   * microfone (S5) ou do analisador do vídeo importado (S6) — pará-las aqui
+   * cortaria o som do app. Chamar mais de uma vez é inofensivo.
+   */
+  private releaseCaptureStream(): void {
+    const stream = this.captureStream
+    if (!stream) return
+    for (const track of stream.getVideoTracks()) track.stop()
+    this.captureStream = null
   }
 
   private set(state: CaptureState): void {
@@ -110,6 +125,7 @@ export class ClipRecorder {
     let stream: MediaStream
     try {
       stream = this.deps.createStream(this.canvas, FPS)
+      this.captureStream = stream
     } catch (err) {
       this.set({
         status: 'erro',
@@ -145,6 +161,7 @@ export class ClipRecorder {
       }
       rec.onerror = () => {
         this.set({ status: 'erro', message: 'Falha no gravador de vídeo' })
+        this.releaseCaptureStream()
       }
       rec.onstop = () => {
         const blob = new Blob(this.chunks, { type: this.mime })
@@ -152,6 +169,7 @@ export class ClipRecorder {
         const meta: SavedClip = { filename, mime: this.mime, bytes: blob.size }
         this.set({ status: 'salva', kind: 'video', ...meta })
         this.rec = null
+        this.releaseCaptureStream()
         // o blob fica guardado: o usuário toca no chip para compartilhar/salvar
         // (share e download exigem ativação de toque no Chrome do Android)
         this.onSaved?.(blob, meta)
@@ -185,6 +203,7 @@ export class ClipRecorder {
       return true
     }
 
+    this.releaseCaptureStream()
     this.set({
       status: 'erro',
       message:
@@ -205,7 +224,7 @@ export class ClipRecorder {
     })
   }
 
-  /** Libera timer/recorder se o componente desmontar no meio. */
+  /** Libera timer/recorder/tracks se o componente desmontar no meio. */
   dispose(): void {
     window.clearTimeout(this.timer)
     const rec = this.rec
@@ -217,5 +236,6 @@ export class ClipRecorder {
       }
     }
     this.rec = null
+    this.releaseCaptureStream()
   }
 }

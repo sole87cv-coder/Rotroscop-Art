@@ -256,7 +256,16 @@ export class CameraController {
     video.srcObject = stream
     video.muted = true
     video.playsInline = true
-    await video.play()
+    try {
+      await video.play()
+    } catch (err) {
+      // S7: neste ponto `this.stream` ainda aponta para a CÂMERA ANTIGA.
+      // Sem isto, cada troca que falha no play deixa a nova câmera ligada
+      // (10 ciclos = 10 câmeras abertas). Devolve o visor para a que funciona.
+      for (const track of stream.getTracks()) track.stop()
+      video.srcObject = this.stream
+      throw err
+    }
     this.stopTracks()
     this.stream = stream
     stream.getVideoTracks()[0]?.addEventListener('ended', () => {

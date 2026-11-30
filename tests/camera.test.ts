@@ -176,3 +176,53 @@ describe('câmeras do laptop', () => {
     expect(controller.current).toMatchObject({ facing: 'environment' })
   })
 })
+
+describe('S7 — estabilização: câmera não vaza em ciclos', () => {
+  it('start com play bloqueado para a track recém-aberta', async () => {
+    Object.defineProperty(HTMLMediaElement.prototype, 'play', {
+      configurable: true,
+      value: vi.fn(async () => {
+        throw new Error('play bloqueado')
+      }),
+    })
+    const controller = new CameraController()
+    const video = document.createElement('video')
+    const stream = fakeStream(HD)
+    const track = stream.getVideoTracks()[0]!
+    const stop = vi.spyOn(track, 'stop')
+    getUserMedia.mockImplementationOnce(async () => stream)
+
+    await controller.start('user', video)
+
+    expect(stop).toHaveBeenCalledTimes(1)
+    expect(controller.current.status).toBe('erro')
+  })
+
+  it('troca que falha no play mantém a câmera antiga e para a nova', async () => {
+    const controller = new CameraController()
+    const video = document.createElement('video')
+    await controller.start('user', video)
+
+    const oldStream = (await getUserMedia.mock.results[0]?.value) as MediaStream
+    const oldTrack = oldStream.getVideoTracks()[0]!
+    const stopOld = vi.spyOn(oldTrack, 'stop')
+    const nextStream = fakeStream(EOS)
+    const nextTrack = nextStream.getVideoTracks()[0]!
+    const stopNext = vi.spyOn(nextTrack, 'stop')
+    getUserMedia.mockImplementationOnce(async () => nextStream)
+    Object.defineProperty(HTMLMediaElement.prototype, 'play', {
+      configurable: true,
+      value: vi.fn(async () => {
+        throw new Error('play bloqueado')
+      }),
+    })
+
+    await controller.switchCamera(video)
+
+    expect(stopNext).toHaveBeenCalledTimes(1)
+    expect(stopOld).not.toHaveBeenCalled()
+    expect(controller.current.status).toBe('ativa')
+    expect(controller.currentDeviceId()).toBe('hd-id')
+    expect(video.srcObject).toBe(oldStream)
+  })
+})

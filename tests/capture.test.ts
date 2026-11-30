@@ -57,7 +57,10 @@ beforeEach(() => {
 
 function makeDeps(supportedMimes: readonly string[]): RecorderDeps {
   return {
-    createStream: () => ({ getTracks: () => [] }) as unknown as MediaStream,
+    createStream: () => ({
+      getTracks: () => [],
+      getVideoTracks: () => [],
+    }) as unknown as MediaStream,
     RecorderCtor: FakeRecorder as unknown as typeof MediaRecorder,
     isTypeSupported: (m) => supportedMimes.includes(m),
   }
@@ -211,6 +214,78 @@ describe('ClipRecorder (máquina de estados do contrato)', () => {
 
   it('recorderSupported é false onde MediaRecorder não existe (jsdom)', () => {
     expect(recorderSupported()).toBe(false)
+  })
+})
+
+describe('S7 — estabilização: tracks não vazam entre clipes', () => {
+  function makeCanvasStream() {
+    const videoTrack = { kind: 'video', stop: vi.fn() } as unknown as MediaStreamTrack
+    const audioTrack = { kind: 'audio', stop: vi.fn() } as unknown as MediaStreamTrack
+    const stream = {
+      getVideoTracks: () => [videoTrack],
+      getAudioTracks: () => [audioTrack],
+      addTrack: vi.fn(),
+    } as unknown as MediaStream
+    return { stream, videoTrack, audioTrack }
+  }
+
+  it('ao salvar, para a track do canvas mas NÃO a do microfone', async () => {
+    const { stream, videoTrack, audioTrack } = makeCanvasStream()
+    const deps: RecorderDeps = {
+      ...makeDeps(['video/webm']),
+      createStream: () => stream,
+    }
+    const mic = { getAudioTracks: () => [audioTrack] } as unknown as MediaStream
+    const rec = new ClipRecorder(document.createElement('canvas'), deps, undefined, undefined, mic)
+
+    rec.start()
+    await rec.stop()
+    expect(videoTrack.stop).toHaveBeenCalledTimes(1)
+    // A track do mic é emprestada: pará-la cortaria o som do app.
+    expect(audioTrack.stop).not.toHaveBeenCalled()
+  })
+
+  it('10 ciclos de gravação deixam 0 tracks vivas', async () => {
+    const tracks: MediaStreamTrack[] = []
+    const deps: RecorderDeps = {
+      ...makeDeps(['video/webm']),
+      createStream: () => {
+        const { stream, videoTrack } = makeCanvasStream()
+        tracks.push(videoTrack)
+        return stream
+      },
+    }
+    for (let i = 0; i < 10; i++) {
+      const rec = new ClipRecorder(document.createElement('canvas'), deps)
+      expect(rec.start()).toBe(true)
+      await rec.stop()
+    }
+    expect(tracks).toHaveLength(10)
+    expect(tracks.every((t) => (t.stop as ReturnType<typeof vi.fn>).mock.calls.length === 1)).toBe(true)
+  })
+
+  it('formato recusado também libera a track criada', () => {
+    FakeRecorder.throwOnCtor = () => true
+    const { stream, videoTrack } = makeCanvasStream()
+    const deps: RecorderDeps = {
+      ...makeDeps(['video/mp4']),
+      createStream: () => stream,
+    }
+    const rec = new ClipRecorder(document.createElement('canvas'), deps)
+    expect(rec.start()).toBe(false)
+    expect(videoTrack.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('desmontar no meio da gravação libera a track', () => {
+    const { stream, videoTrack } = makeCanvasStream()
+    const deps: RecorderDeps = {
+      ...makeDeps(['video/webm']),
+      createStream: () => stream,
+    }
+    const rec = new ClipRecorder(document.createElement('canvas'), deps)
+    rec.start()
+    rec.dispose()
+    expect(videoTrack.stop).toHaveBeenCalledTimes(1)
   })
 })
 

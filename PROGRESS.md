@@ -6,8 +6,8 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 - **Fase:** S0–S6 ✅ (tags `s0`…`s6`); **cor/pingos reativos ✅** (acréscimo ao
   S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) 🟡**
-  é o sprint atual: auditoria de vazamento em ciclos de câmera+mic+gravação e
-  ritual de aceite no aparelho.
+  é o sprint atual: auditoria de vazamento em ciclos de câmera+mic+gravação
+  concluída e corrigida; falta o aceite no aparelho. 117/117 testes verdes.
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`), S6 (tag `s6`)
 - **Aceite humano no aparelho (V1su4rt, 2026-11-30):** todos os testes feitos
   fisicamente até o S6 foram aprovados por ele no **Realme C67**, incluindo
@@ -409,10 +409,36 @@ em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
   isolar as gotas — **nenhum número de formato foi inventado**.
 - **Aprovado no celular (V1su4rt, Realme C67, 2026-11-30):** os pingos foram
   aprovados a olho humano, sem valores numéricos informados. Status: **✅**.
-- **Validação final pendente:** somente o item 5 (S6 — importação) no celular.
-  Os itens 2–4 foram aprovados pelo V1su4rt em 2026-11-30 no Realme C67.
+- **Validação final pendente:** S7 — 10 min contínuos com gravação + áudio e
+  10 ciclos de câmera+microfone sem vazamento, no Realme C67. Os itens 2–6
+  foram aprovados pelo V1su4rt em 2026-11-30 no aparelho.
 
-**Não feito (próximos sprints):** estabilização S7.
+## Feito no S7 (2026-11-30)
+
+- **Auditoria de vazamento em ciclos:** dois vazamentos reais encontrados e
+  corrigidos.
+  - `src/capture/recorder.ts`: `canvas.captureStream(30)` era criado a cada
+    clipe e a track de vídeo nunca era parada (10 gravações = 10 tracks vivas
+    capturando o canvas). Nova `releaseCaptureStream()` para **só** as tracks
+    de vídeo criadas pelo gravador, chamada em `onstop`, `onerror`, falha de
+    todos os formatos e `dispose()`. As tracks de áudio são emprestadas do mic
+    (S5) ou do analisador do vídeo importado (S6) — pará-las cortaria o som do
+    app, então seguem intactas.
+  - `src/camera/cameraController.ts`: em `attachStream()`, se `video.play()`
+    falhasse, a stream nova não era parada porque `this.stream` ainda apontava
+    para a anterior. Agora a falha para as tracks da stream nova, devolve
+    `video.srcObject` para a câmera que funcionava e propaga o erro (o `start`
+    cai em `erro`; a troca mantém a câmera original).
+- **Testes novos (6):** `tests/capture.test.ts` cobre 10 ciclos sem track viva,
+  formato recusado, desmontagem no meio da gravação e áudio emprestado não
+  parado; `tests/camera.test.ts` cobre `play()` bloqueado no `start` e na troca.
+- **Verificado no laptop (não no aparelho):** typecheck ✅, lint 0 avisos,
+  117/117 testes, build ✅. Nenhum número de celular foi medido ou inventado.
+- **Visual:** nenhuma mudança em traço/água/grão, paletas, controles, Palco ou
+  Escuta 0. O efeito aprovado em 2026-11-29 permanece a referência.
+- **Aceite pendente:** V1su4rt no Realme C67 — 10 min contínuos com gravação +
+  áudio e 10 ciclos de câmera+microfone sem vazamento. Só após o aceite: marcar
+  ✅ no README §9 e criar a tag `s7`.
 
 ## Decisões registradas nesta sessão
 

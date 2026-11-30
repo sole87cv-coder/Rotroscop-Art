@@ -358,9 +358,22 @@ tag quando o responsável confirmar no aparelho.
       aparelho é inventado aqui. Tag `s6` criada no commit deste registro.
 - [ ] 🟡 **S7 — Estabilização (sprint atual)** · ajuste fino de aparência e
       desempenho, medições sustentadas, README final.
+      _Auditoria de 2026-11-30 (corrigida):_ dois vazamentos reais em ciclos.
+      (1) Cada gravação criava `canvas.captureStream()` e nunca parava a track
+      de vídeo — 10 clipes deixavam 10 tracks capturando o canvas. (2) Se
+      `video.play()` falhasse ao ligar/trocar câmera, a stream nova ficava
+      ligada porque `this.stream` ainda apontava para a antiga. Agora o
+      gravador para **só as tracks de vídeo que criou** (áudio é emprestado do
+      mic/analisador e não pode ser cortado) em `onstop`, `onerror`, falha de
+      formato e `dispose()`; a câmera para a stream nova quando o `play()`
+      falha e devolve o visor para a câmera que funcionava. Traço, água, grão,
+      paletas, controles, Palco e Escuta 0 intactos.
+      _Verificado no laptop (não no celular):_ typecheck ✅, lint 0 avisos,
+      **117/117 testes** (6 novos cobrindo os vazamentos), build ✅.
       _Aceite:_ 10 min contínuos com gravação + áudio; 10 ciclos de
       câmera+microfone sem vazamento. Por ser teste de aparelho, só o V1su4rt
-      pode dar o ✅; valores medidos no laptop não valem como aceite.
+      pode dar o ✅; valores medidos no laptop não valem como aceite. A tag
+      `s7` é criada somente depois desse aceite.
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 
