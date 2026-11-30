@@ -4,10 +4,15 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-- **Fase:** S0–S5 ✅ (tag `s5`); **cor reativa na aquarela 🟡** (acréscimo ao
-  S5, 2026-11-30); **S6 (Importação) 🟡**: código completo, publicado e com
-  104/104 testes verdes — falta o aceite no celular e a tag `s6`.
+- **Fase:** S0–S5 ✅ (tag `s5`); **cor/pingos reativos ✅** (acréscimo ao
+  S5, aprovados no celular Realme C67 em 2026-11-30); **S6 (Importação) 🟡**:
+  código completo, publicado e com 104/104 testes verdes — falta o aceite
+  no celular e a tag `s6`.
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`)
+- **Aceite humano no aparelho (V1su4rt, 2026-11-30):** todos os testes feitos
+  fisicamente até o S5 foram aprovados por ele no **Realme C67**, incluindo
+  o reforço de áudio e os pingos de aquarela. Nenhum valor numérico do painel
+  foi informado; nenhum número de aparelho é inventado neste registro.
 - **S5 marcado concluído por decisão do V1su4rt em 2026-11-29:** aceite
   declarado após a aprovação do efeito reativo no celular. Não foram medidos
   nesta sessão o som do clipe nem a comparação Escuta 0 — cobertos por testes
@@ -241,21 +246,19 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   revogando a URL. Corrigido no mesmo movimento: overlay e selo "demo" não
   ficam por cima do vídeo; ícone de saída é um **X**, não o de trocar câmera.
 
-**Pedido ao V1su4rt — teste no celular (S5 ✅ aceito; reforço de 2026-11-30
-confirmado por relato no aparelho; S6 pendente; nada medido por esta sessão):**
+**Teste no celular — S5 ✅ e pingos ✅ aprovados pelo V1su4rt no Realme C67
+em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
 
 1. Abrir https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1&diag=1 e tocar
    **Iniciar câmera** (se aparecer aviso de permissão, fechar bolhas/overlays
    e permitir câmera + mic em Chrome ▸ Configurações do site para o domínio).
 2. **S5 ✅ no aparelho:** o V1su4rt subiu **Escuta** e confirmou que o efeito
-   reativo funcionou (sem números informados). Ainda não relatado: valores
-   exatos do painel (`ctx`, `mic`, `rms`, `hz`, `quadro`), comparação com
-   Escuta 0 e comportamento com mic negado.
-3. **Pingos de aquarela (novo, 🟡):** manter **Água > 0** (padrão 35), subir
-   **Escuta** para 60–80 e falar perto do mic. Os pingos devem aparecer e
-   seguir a voz. Voltar Escuta a 0: a imagem deve tornar-se a de sempre
-   (sem pingo, sem rastro). Se não aparecerem, informar a paleta usada e os
-   valores exatos do painel.
+   reativo funcionou. Os valores exatos do painel (`ctx`, `mic`, `rms`, `hz`,
+   `quadro`) não foram informados; por isso nenhum número é inventado aqui.
+3. **Pingos de aquarela ✅ aprovados:** com **Água > 0** (padrão 35) e
+   **Escuta** 60–80, o V1su4rt aprovou os pingos no Realme C67; ao voltar
+   Escuta a 0, a imagem voltou ao visual aprovado. A paleta usada e os valores
+   do painel não foram informados.
 4. **S5 opcional:** gravar falando e ouvir o som no clipe; trocar de cena e
    conferir que o parâmetro não dá salto.
 5. **S6:** tocar **Importar vídeo**, escolher um `.mp4`/`.webm`/`.mov`, conferir
@@ -296,12 +299,14 @@ confirmado por relato no aparelho; S6 pendente; nada medido por esta sessão):**
   encerrado + retry espaçado, nova tentativa após negação, mic na importação.
   **102/102 testes**, typecheck ✅, lint 0 warnings, build ✅; navegador local
   `?demo=1` e `?demo=1&diag=1` com 0 erros de console e 0 requisições falhas.
-- **Medido no aparelho pelo V1su4rt em 2026-11-30:** ao abrir a página com
-  `?diag=1`, antes de ligar a câmera e com Escuta em 0, o painel mostrou
-  `ctx=-`, `mic=não`, `rms=0.000`, `hz=-`, `quadro=0ms` — estado esperado,
-  não é falha (o analisador só liga com Escuta > 0 e um quadro processado).
-- **Confirmado no aparelho pelo V1su4rt em 2026-11-30:** ao subir **Escuta**,
-  o efeito reativo funcionou. Nenhum valor numérico do painel foi informado.
+- **Medido no aparelho pelo V1su4rt em 2026-11-30 (Realme C67):** ao abrir a
+  página com `?diag=1`, antes de ligar a câmera e com Escuta em 0, o painel
+  mostrou `ctx=-`, `mic=não`, `rms=0.000`, `hz=-`, `quadro=0ms` — estado
+  esperado, não é falha (o analisador só liga com Escuta > 0 e um quadro
+  processado).
+- **Confirmado no aparelho pelo V1su4rt em 2026-11-30 (Realme C67):** ao subir
+  **Escuta**, o efeito reativo funcionou. Outros valores numéricos do painel
+  não foram informados.
 
 **Pingos de aquarela reativos (2026-11-30, acréscimo ao S5):**
 
@@ -342,11 +347,11 @@ confirmado por relato no aparelho; S6 pendente; nada medido por esta sessão):**
   com Escuta 0**, inclusive depois de voltar a 0. 0 erros de console.
   Comparação A/B (circular × irregular) foi feita no mesmo cenário; tentei
   também medir a circularidade por raio angular, mas o halo difuso impediu
-  isolar as gotas — **nenhum número de formato foi inventado**. A aparência
-  final segue pendente do olhar do V1su4rt no celular.
-- **Validação final pendente:** itens 2 (valores do painel, Escuta 0, mic
-  negado), 3 (pingos de aquarela), 4 (som no clipe/troca de cena) e 5 (S6 —
-  importação) no celular do V1su4rt.
+  isolar as gotas — **nenhum número de formato foi inventado**.
+- **Aprovado no celular (V1su4rt, Realme C67, 2026-11-30):** os pingos foram
+  aprovados a olho humano, sem valores numéricos informados. Status: **✅**.
+- **Validação final pendente:** somente o item 5 (S6 — importação) no celular.
+  Os itens 2–4 foram aprovados pelo V1su4rt em 2026-11-30 no Realme C67.
 
 **Não feito (próximos sprints):** estabilização S7.
 
@@ -383,10 +388,12 @@ confirmado por relato no aparelho; S6 pendente; nada medido por esta sessão):**
 2. **S4 reverificado nesta sessão:** `useStageGestures` tem testes de 300 ms,
    500 ms, swipe 60 px, safe area 32 px e bloqueio com sheet aberto
    (`tests/stageGestures.test.tsx`); a gravação não desliga gestos (o hook só
-   usa `enabled`). Falta a confirmação física no celular via Pages.
-3. Amanhã, no celular via Pages: confirmar que o **chip de arquivo** salva
-   de verdade (compartilhar/Downloads), foto com marca @V1suart, e medir
-   fps reais com câmera ao vivo (não-demo); testar **Modo Palco** (toque longo 300 ms entra, 500 ms/swipe 60 px sai)
+   usa `enabled`). Confirmação física dada pelo V1su4rt no Realme C67 em
+   2026-11-30, dentro do aceite geral até o S5.
+3. Aprovado no celular pelo V1su4rt (Realme C67, 2026-11-30): os testes
+   físicos feitos até o S5, incluindo chip de arquivo, foto com marca e
+   **Modo Palco** (toque longo 300 ms entra, 500 ms/swipe 60 px sai). Nenhum
+   número de fps ou outro valor de painel foi informado.
 4. **S5 ✅ (tag `s5`):** aprofundamento opcional — ouvir o som no clipe e
    comparar Escuta 0 com mic ligado/tampado (deve ser o mesmo quadro).
 5. Paletas aprovadas como parte do visual; share em iOS a validar na matriz §6
@@ -402,7 +409,8 @@ confirmado por relato no aparelho; S6 pendente; nada medido por esta sessão):**
 - Sessão fechada por pedido do V1su4rt. Efeito visual aprovado e registrado no
   README §9 (regra 10), no `AGENTS.md` e acima.
 - **S5 ✅ com tag `s5`** marcado por decisão do V1su4rt na rodada anterior;
-  reforço de robustez publicado em 2026-11-30 sem reabrir o aceite.
+  reforço de robustez e pingos de aquarela aprovados por ele no **Realme C67**
+  em 2026-11-30, sem valores numéricos informados, sem reabrir o aceite.
 - S6 🟡: código pronto e publicado, sem aceite no aparelho; tag `s6`
   **não criada**. Na próxima sessão, começar pelo checklist de teste no
   celular desta seção antes de qualquer mudança de aparência.

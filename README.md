@@ -41,10 +41,13 @@ vídeo não leva marca (é o canvas cru do efeito).
 > **Visual aprovado (2026-11-29):** o V1su4rt confirmou que o efeito de
 > rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,
 > mas a lógica visual que ele gostou fica preservada — ver regra 10 em [§9](#9-roteiro-fixo-sprints-e-método).
-> **Pingos de aquarela reativos (2026-11-30) 🟡:** acrescentados dentro do
-> S5 ✅; o contorno agora é irregular, com borda de pigmento e fio curto.
-> Com Escuta 0 a imagem continua exatamente a aprovada. Falta o olhar no
-> celular para confirmar os pingos.
+> **Aceite humano no celular (2026-11-30):** o V1su4rt aprovou, ele mesmo e
+> fisicamente, no **Realme C67**, todos os testes feitos até o S5. Nenhum
+> valor numérico do painel foi informado — não há número inventado aqui.
+> **Pingos de aquarela reativos (2026-11-30) ✅:** acrescentados dentro do
+> S5 ✅; o contorno é irregular, com borda de pigmento e fio curto. Com
+> Escuta 0 a imagem continua exatamente a aprovada. Aprovados no celular
+> Realme C67 pelo V1su4rt.
 > Roteiro fixo e método obrigatório: [seção 9](#9-roteiro-fixo-sprints-e-método).
 > Se você é outra pessoa ou outra IA: leia a seção 9 **antes** de tocar em
 > qualquer arquivo. Não invente passos.
@@ -138,7 +141,8 @@ O loop de renderização vive fora do React. O React mostra controles e recebe
 métricas. Tudo é processado no aparelho, localmente.
 
 > Estado atual: câmera, efeito ao vivo, captura, Palco, áudio e importação
-> implementados; falta o aceite no aparelho de S5/S6, na ordem da seção 9.
+> implementados; **S0–S5 aprovados no celular pelo V1su4rt (Realme C67,
+> 2026-11-30)**; falta apenas o aceite de S6, na ordem da seção 9.
 
 ## 5. Cada pasta
 
@@ -283,14 +287,15 @@ tag quando o responsável confirmar no aparelho.
       mic no gesto do toque e Escuta 0 limpa o attack/release da modulação.
       Painel opcional `?diag=1` mostra `ctx`, `mic`, `rms`, `hz` e `quadro`
       sem alterar o visual normal. Nada disso troca a lógica aprovada (regra 10).
-      _Medido no aparelho (V1su4rt, 2026-11-30):_ ao abrir com `?diag=1`,
+      _Medido no aparelho (V1su4rt, Realme C67, 2026-11-30):_ ao abrir com `?diag=1`,
       câmera ainda desligada e Escuta em 0, o painel mostrou `ctx=-`,
       `mic=não`, `rms=0.000`, `hz=-`, `quadro=0ms` — estado esperado. Depois
       de subir **Escuta** no celular, o V1su4rt confirmou que **funcionou**;
       os valores exatos do painel não foram informados, então nenhum número
       é inventado aqui.
       _Status:_ **✅ concluído, com tag `s5`**; reforço de 2026-11-30
-      confirmado no aparelho por relato do V1su4rt, sem reabrir o aceite.
+      confirmado no aparelho (Realme C67) por relato do V1su4rt, sem reabrir
+      o aceite.
       _Pingos de aquarela reativos (2026-11-30):_ o som agora pinga quatro
       poças de tinta na mesma folha úmida — pense em tinta caindo no papel:
       o contorno não é círculo de régua. Tem lobos largos, médios e finos,
@@ -311,8 +316,10 @@ tag quando o responsável confirmar no aparelho.
       (`rms≈0,426`, `ctx=running`) e ficou em **0 em todos os quadros com
       Escuta 0**, inclusive ao voltar a 0. 0 erros de console. Tentei medir
       a circularidade no navegador, mas a medição não separou os pingos da
-      tinta difusa — não invento número de forma. Nada foi medido no celular.
-      Os pingos ficam **🟡** até o teste no celular.
+      tinta difusa — não invento número de forma. Esses números são do laptop.
+      **No celular, o V1su4rt aprovou os pingos a olho humano no Realme C67
+      em 2026-11-30**, sem informar valores do painel. Status: **✅ aprovados**
+      como acréscimo ao S5.
 - [ ] 🟡 **S6 — Importação** · vídeo local processado no mesmo pipeline do
       efeito.
       _Implementado:_ botão **Importar vídeo** na tela inicial; o arquivo é
