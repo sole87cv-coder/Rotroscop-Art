@@ -217,9 +217,13 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 
 ## Decisões registradas nesta sessão
 
-- Deploy GitHub Pages: workflow `.github/workflows/pages.yml` +
-  `base: '/Rotroscop-Art/'` no Vite; site = ambiente de **testes e
-  diagnósticos** (README §3), não lançamento
+- Deploy GitHub Pages: **um único workflow**, `.github/workflows/pages.yml`
+  (`Rotroscopia_Art`) + `base: '/Rotroscop-Art/'` no Vite; site = ambiente de
+  **testes e diagnósticos** (README §3), não lançamento
+- Workflow duplicado `deploy.yml` removido: usava Node 20, incompatível com
+  Vitest 5 (`undici` quebra ao iniciar os workers) — falhava no step Test a
+  cada push e competia com `pages.yml` pelo mesmo `concurrency.group: pages`.
+  Agora `pages.yml` roda typecheck → lint → test → build → deploy em Node 22
 - `tests/setup.ts` registra `cleanup()` do RTL (Vitest sem globals não faz
   auto-cleanup; sem isso o DOM acumula entre testes)
 - Palco omitido no S2 (S4); botão de troca de câmera virou ícone quadrado

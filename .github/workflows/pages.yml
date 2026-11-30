@@ -1,15 +1,23 @@
 name: Rotroscopia_Art
+
+# Único workflow de Pages. Antes havia também `deploy.yml`, com o mesmo
+# `concurrency.group: pages`: os dois brigavam pelo mesmo deploy e o antigo
+# usava Node 20 (o Vitest 5/undici só roda em Node >= 22), então o step de
+# teste falhava a cada push. Agora tudo passa por aqui, nesta ordem.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,10 +28,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
   deploy:
     environment:
       name: github-pages
