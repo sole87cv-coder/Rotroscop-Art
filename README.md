@@ -42,8 +42,9 @@ vídeo não leva marca (é o canvas cru do efeito).
 > rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,
 > mas a lógica visual que ele gostou fica preservada — ver regra 10 em [§9](#9-roteiro-fixo-sprints-e-método).
 > **Pingos de aquarela reativos (2026-11-30) 🟡:** acrescentados dentro do
-> S5 ✅; com Escuta 0 a imagem continua exatamente a aprovada. Falta o olhar
-> no celular para confirmar os pingos de cor.
+> S5 ✅; o contorno agora é irregular, com borda de pigmento e fio curto.
+> Com Escuta 0 a imagem continua exatamente a aprovada. Falta o olhar no
+> celular para confirmar os pingos.
 > Roteiro fixo e método obrigatório: [seção 9](#9-roteiro-fixo-sprints-e-método).
 > Se você é outra pessoa ou outra IA: leia a seção 9 **antes** de tocar em
 > qualquer arquivo. Não invente passos.
@@ -291,22 +292,26 @@ tag quando o responsável confirmar no aparelho.
       _Status:_ **✅ concluído, com tag `s5`**; reforço de 2026-11-30
       confirmado no aparelho por relato do V1su4rt, sem reabrir o aceite.
       _Pingos de aquarela reativos (2026-11-30):_ o som agora pinga quatro
-      gotas de tinta na mesma folha úmida — pense em pingos caindo no papel:
-      cada um tem corpo irregular e uma borda onde o pigmento se acumula,
-      depois difunde e seca junto com a água. O som escolhe o tamanho, a
-      cor e o brilho do pingo; a borda guarda o rastro na memória úmida.
+      poças de tinta na mesma folha úmida — pense em tinta caindo no papel:
+      o contorno não é círculo de régua. Tem lobos largos, médios e finos,
+      uma borda onde o pigmento se acumula e um fio curto escorrendo; depois
+      a água difunde e seca o rastro. A referência é a aquarela de verdade:
+      a borda pigmentada, o bloom/backrun (água empurrando o pigmento para
+      fora) e a granulação do papel. O som escolhe tamanho, cor e brilho.
       As cores vêm da própria paleta; na **Vigília** (padrão, sem hex fixo),
       de deslocamentos da própria tinta. Traço, grão, paletas, controles,
       Palco e painel continuam iguais; **Escuta 0 desliga o pingo no mesmo
       quadro**, sem deixar rastro. O efeito só roda com **Água > 0** (padrão
       35). É acréscimo ao S5, não novo sprint, e **não reabre o aceite**.
       _Verificado no laptop (2026-11-30):_ 104/104 testes, typecheck ✅,
-      lint sem avisos, build ✅ (`index-CjvzjFhF.js`). Com cena parada e mic
-      simulado, **8,2% dos pixels ganharam cor** e **5,4% mudaram de RGB**
-      (contra 0,2% e 0,3% no controle sem som, respectivamente); o brilho do
-      pingo chegou a **0,69** com Escuta 80 (`rms≈0,426`, `ctx=running`) e
-      ficou em **0 em todos os quadros com Escuta 0**. 0 erros de console.
-      Nada disso foi medido no celular.
+      lint sem avisos, build ✅ (`index-DrJL9r54.js`). Com cena parada e mic
+      simulado, **7–8% dos pixels ganharam cor** e **5–6% mudaram de RGB**
+      (contra ~0,1–0,3% no controle sem som) — a mesma faixa da versão
+      anterior. O brilho do pingo chegou a **0,71** com Escuta 80
+      (`rms≈0,426`, `ctx=running`) e ficou em **0 em todos os quadros com
+      Escuta 0**, inclusive ao voltar a 0. 0 erros de console. Tentei medir
+      a circularidade no navegador, mas a medição não separou os pingos da
+      tinta difusa — não invento número de forma. Nada foi medido no celular.
       Os pingos ficam **🟡** até o teste no celular.
 - [ ] 🟡 **S6 — Importação** · vídeo local processado no mesmo pipeline do
       efeito.

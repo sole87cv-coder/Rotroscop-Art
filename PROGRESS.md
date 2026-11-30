@@ -306,11 +306,18 @@ confirmado por relato no aparelho; S6 pendente; nada medido por esta sessão):**
 **Pingos de aquarela reativos (2026-11-30, acréscimo ao S5):**
 
 - A ideia, em linguagem simples: o som pinga tinta na **mesma folha úmida**
-  que o efeito já usa. Pense em gotas caindo no papel: cada uma tem corpo
-  irregular e uma borda onde o pigmento se acumula; depois a água difunde e
-  seca o rastro. Não é camada nova. O matiz vem da paleta escolhida; na
-  **Vigília** (padrão, sem hex fixo), de deslocamentos da própria tinta.
-- O que **muda**: com Água > 0 e Escuta > 0, quatro gotas aparecem e acompanham
+  que o efeito já usa. Pense em tinta caindo no papel: o contorno não é
+  círculo de régua — tem lobos largos, médios e finos, borda onde o pigmento
+  se acumula e um fio curto descendo; depois a água difunde e seca o rastro.
+  Não é camada nova. O matiz vem da paleta escolhida; na **Vigília** (padrão,
+  sem hex fixo), de deslocamentos da própria tinta.
+- Referências visuais consultadas em 2026-11-30: **borda de aquarela**
+  (pigmento se acumula no limite da área úmida — CLIP STUDIO TIPS),
+  **bloom/backrun** (água empurra o pigmento e cria contorno em flor —
+  ArtGraphica / Paul Cheney) e **granulação** (partículas assentam de forma
+  irregular no papel — rFoxPhoto). Nada foi copiado como textura: são só
+  referências para o desenho do contorno.
+- O que **muda**: com Água > 0 e Escuta > 0, quatro poças aparecem e acompanham
   o som (tamanho, cor e brilho; centroide/onset mais a rota `paletteMix` da
   cena Voz). O rastro viaja no alpha da memória úmida e seca devagar.
 - O que **continua igual**: traço, água, grão, paletas, controles, Palco,
@@ -318,20 +325,25 @@ confirmado por relato no aparelho; S6 pendente; nada medido por esta sessão):**
   desliga o pingo no mesmo quadro e não deixa rastro, mantendo o visual
   aprovado em 2026-11-29 (regra 10). Nenhum hex foi trocado.
 - Código: curva exponencial em `getColorReaction()` (`src/audio/modulation.ts`)
-  para voz fraca acender sem estourar o teto; quatro gotas e rastro no alpha
-  em `src/effect/shaders/wet.frag.glsl`; passagem extra da tinta com
-  `uPaletteMix` em `finish.frag.glsl`; 6º argumento em `renderFrame()`
-  (`src/effect/loop.ts` → `src/effect/pipeline.ts`), que também zera o alpha
-  inicial dos FBOs úmidos e reaproveita o buffer da paleta em `palettes.ts`.
+  para voz fraca acender sem estourar o teto; em `wet.frag.glsl`, quatro poças
+  com contorno de três ondas angulares + ruído angular contínuo (sem costura
+  em ±180°), micro-borda e fio curto para baixo (`vUv.y` cresce para cima),
+  com o rastro no alpha; passagem extra da tinta com `uPaletteMix` em
+  `finish.frag.glsl`; 6º argumento em `renderFrame()` (`src/effect/loop.ts` →
+  `src/effect/pipeline.ts`), que também zera o alpha inicial dos FBOs úmidos e
+  reaproveita o buffer da paleta em `palettes.ts`. Nenhum uniform ou passe
+  novo: a mudança ficou só no formato da máscara dentro do passe úmido.
 - **Verificado no laptop (não no celular):** 104/104 testes, typecheck ✅,
-  lint 0 avisos, build ✅ (`assets/index-CjvzjFhF.js`). Com cena parada e mic
-  simulado (depois de a aquarela assentar, ~10 s), **8,2% dos pixels ganharam
-  cor** e **5,4% mudaram de RGB** (contra 0,2% e 0,3% no controle sem som);
-  o brilho do pingo chegou a **0,69** com Escuta 80 (`rms≈0,426`,
-  `ctx=running`) e ficou em **0 em todos os quadros com Escuta 0**, inclusive
-  depois de voltar a 0. 0 erros de console. Nenhum número foi medido no
-  aparelho; os pixels mostram que a cor aparece, mas a aparência final segue
-  pendente do olhar do V1su4rt no celular.
+  lint 0 avisos, build ✅ (`assets/index-DrJL9r54.js`). Com cena parada e mic
+  simulado (depois de a aquarela assentar, ~10 s), **7–8% dos pixels ganharam
+  cor** e **5–6% mudaram de RGB** (contra ~0,1–0,3% no controle sem som) —
+  a mesma faixa da versão circular. O brilho do pingo chegou a **0,71** com
+  Escuta 80 (`rms≈0,426`, `ctx=running`) e ficou em **0 em todos os quadros
+  com Escuta 0**, inclusive depois de voltar a 0. 0 erros de console.
+  Comparação A/B (circular × irregular) foi feita no mesmo cenário; tentei
+  também medir a circularidade por raio angular, mas o halo difuso impediu
+  isolar as gotas — **nenhum número de formato foi inventado**. A aparência
+  final segue pendente do olhar do V1su4rt no celular.
 - **Validação final pendente:** itens 2 (valores do painel, Escuta 0, mic
   negado), 3 (pingos de aquarela), 4 (som no clipe/troca de cena) e 5 (S6 —
   importação) no celular do V1su4rt.

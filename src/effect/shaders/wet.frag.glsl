@@ -76,9 +76,9 @@ void main() {
   float dissolve = clamp(uWater * uDt * 3.0 + uAudioOnset * 0.2, 0.0, 1.0);
   wet.rgb = mix(wet.rgb, cur.rgb, 0.10 + 0.35 * dissolve);
 
-  // S5 — pingos de aquarela: quatro gotas irregulares com borda de pigmento.
-  // O som decide o tamanho, a cor e a presença de cada gota. A memória úmida
-  // difunde o rastro; Escuta 0 => uPaletteMix = 0 => nenhuma gota.
+  // S5 — pingos de aquarela: quatro poças com contorno irregular, borda de
+  // pigmento e um fio curto escorrendo. O som decide tamanho, cor e presença.
+  // A memória úmida difunde o rastro; Escuta 0 => uPaletteMix = 0 => nada.
   float energy = clamp(uPaletteMix * 2.1 + uAudioOnset * 0.5, 0.0, 1.0);
   if (energy <= 0.0) {
     wet.a = 0.0;
@@ -98,8 +98,25 @@ void main() {
       center += 0.035 * vec2(sin(uTime * 0.13 + fk * 2.1), cos(uTime * 0.11 - fk));
       float band = k == 0 ? uAudioBands.x : (k == 1 ? uAudioBands.y : uAudioBands.z);
       float radius = 0.065 + 0.09 * energy + 0.035 * band;
-      float d = length((vUv - center) * aspect) / radius;
-      d += (edgeNoise - 0.5) * 0.22;
+      vec2 rel = (vUv - center) * aspect;
+
+      // Contorno de poça, não de régua: três ondas angulares dão lobos largos,
+      // médios e finos, como o pigmento quando encontra o dente do papel.
+      float ang = atan(rel.y, rel.x + 0.00001);
+      float lobos = 0.16 * sin(3.0 * ang + fk * 2.3 + uTime * 0.05)
+                  + 0.09 * sin(6.0 * ang - fk * 1.8 - uTime * 0.03)
+                  + 0.05 * sin(11.0 * ang + fk * 4.0);
+      // O recorte angular quebra a simetria sem criar costura em ±180°.
+      float recorte = vnoise(vec2(cos(ang), sin(ang)) * 2.6 + vec2(fk * 4.7, uTime * 0.02));
+      float d = length(rel) / (radius * (1.0 + lobos));
+      // Borda de aquarela: o pigmento se acumula onde a poça parou.
+      d += (edgeNoise - 0.5) * 0.22 + (recorte - 0.5) * 0.12;
+
+      // Escorrimento curto: um fio fino desce da poça, sem virar chuva.
+      float down = max(0.0, -rel.y / radius);
+      float fio = smoothstep(0.55, 1.0, down) * (1.0 - smoothstep(1.5, 2.2, down));
+      fio *= 1.0 - smoothstep(0.13, 0.34, abs(rel.x) / radius);
+      d = min(d, mix(d, 0.78 + 0.16 * down, fio));
 
       float body = 1.0 - smoothstep(0.35, 1.0, d);
       float rim = smoothstep(0.65, 0.90, d) * (1.0 - smoothstep(0.95, 1.10, d));
@@ -111,7 +128,7 @@ void main() {
         int idx = int(mod(floor((uAudioCentroid + 0.17 * fk) * float(uPaletteCount)) + fk, float(uPaletteCount)));
         pigment = uPalette[idx];
       } else {
-        // Vigília: três deslocamentos da PRÓPRIA tinta, sem hex inventado.
+        // Vigília: quatro deslocamentos da PRÓPRIA tinta, sem hex inventado.
         vec3 base = clamp(wet.rgb, vec3(0.05), vec3(0.95));
         if (k == 0) pigment = base * vec3(1.45, 0.80, 0.55);
         else if (k == 1) pigment = base * vec3(0.62, 1.02, 1.45);
