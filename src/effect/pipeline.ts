@@ -48,7 +48,7 @@ interface ProgramUniforms {
   trace: { uSrc: Loc; uTexel: Loc; uIntensity: Loc; uMotion: Loc; uTime: Loc; uSeed: Loc; uAudioOnset: Loc; uAudioBands: Loc }
   temporal: { uNew: Loc; uMem: Loc; uDt: Loc; uTau: Loc; uSeed: Loc }
   wet: { uWetPrev: Loc; uColor: Loc; uTexel: Loc; uDt: Loc; uTime: Loc; uWater: Loc; uSeed: Loc; uAudioRms: Loc; uAudioOnset: Loc; uAudioBands: Loc; uAudioCentroid: Loc; uPaletteCount: Loc; uPalette: Loc; uPaletteMix: Loc }
-  finish: { uColor: Loc; uTrace: Loc; uWet: Loc; uWater: Loc; uPaperTint: Loc; uSeed: Loc; uRes: Loc; uAudioRms: Loc; uAudioBands: Loc; uAudioOnset: Loc; uAudioCentroid: Loc }
+  finish: { uColor: Loc; uTrace: Loc; uWet: Loc; uWater: Loc; uPaperTint: Loc; uSeed: Loc; uRes: Loc; uAudioRms: Loc; uAudioBands: Loc; uAudioOnset: Loc; uAudioCentroid: Loc; uPaletteMix: Loc }
   copy: { uSrc: Loc }
 }
 
@@ -133,7 +133,7 @@ export class EffectPipeline {
       trace: { uSrc: tu('uSrc'), uTexel: tu('uTexel'), uIntensity: tu('uIntensity'), uMotion: tu('uMotion'), uTime: tu('uTime'), uSeed: tu('uSeed'), uAudioOnset: tu('uAudioOnset'), uAudioBands: tu('uAudioBands') },
       temporal: { uNew: pu('uNew'), uMem: pu('uMem'), uDt: pu('uDt'), uTau: pu('uTau'), uSeed: pu('uSeed') },
       wet: { uWetPrev: wu('uWetPrev'), uColor: wu('uColor'), uTexel: wu('uTexel'), uDt: wu('uDt'), uTime: wu('uTime'), uWater: wu('uWater'), uSeed: wu('uSeed'), uAudioRms: wu('uAudioRms'), uAudioOnset: wu('uAudioOnset'), uAudioBands: wu('uAudioBands'), uAudioCentroid: wu('uAudioCentroid'), uPaletteCount: wu('uPaletteCount'), uPalette: wu('uPalette'), uPaletteMix: wu('uPaletteMix') },
-      finish: { uColor: fu('uColor'), uTrace: fu('uTrace'), uWet: fu('uWet'), uWater: fu('uWater'), uPaperTint: fu('uPaperTint'), uSeed: fu('uSeed'), uRes: fu('uRes'), uAudioRms: fu('uAudioRms'), uAudioBands: fu('uAudioBands'), uAudioOnset: fu('uAudioOnset'), uAudioCentroid: fu('uAudioCentroid') },
+      finish: { uColor: fu('uColor'), uTrace: fu('uTrace'), uWet: fu('uWet'), uWater: fu('uWater'), uPaperTint: fu('uPaperTint'), uSeed: fu('uSeed'), uRes: fu('uRes'), uAudioRms: fu('uAudioRms'), uAudioBands: fu('uAudioBands'), uAudioOnset: fu('uAudioOnset'), uAudioCentroid: fu('uAudioCentroid'), uPaletteMix: fu('uPaletteMix') },
       copy: { uSrc: cu('uSrc') },
     }
     this.allocateTextures()
@@ -212,13 +212,17 @@ export class EffectPipeline {
         disposeFbo(gl, oldWet)
       }
     } else {
-      // primeira alocação: memórias começam com a cor do palco (não preto puro)
+      // primeira alocação: memórias começam com a cor do palco (não preto
+      // puro). O alpha da memória úmida começa em 0: é onde vivem os pingos.
       gl.clearColor(0.075, 0.075, 0.094, 1)
-      for (const pair of [this.memFbo, this.wetFbo]) {
-        for (const f of pair) {
-          gl.bindFramebuffer(gl.FRAMEBUFFER, f.framebuffer)
-          gl.clear(gl.COLOR_BUFFER_BIT)
-        }
+      for (const f of this.memFbo) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, f.framebuffer)
+        gl.clear(gl.COLOR_BUFFER_BIT)
+      }
+      gl.clearColor(0, 0, 0, 0)
+      for (const f of this.wetFbo) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, f.framebuffer)
+        gl.clear(gl.COLOR_BUFFER_BIT)
       }
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
@@ -362,6 +366,7 @@ export class EffectPipeline {
     gl.uniform4f(this.u.finish.uAudioBands, aBands.sub, aBands.low, aBands.mid, aBands.high)
     gl.uniform1f(this.u.finish.uAudioOnset, aOnset)
     gl.uniform1f(this.u.finish.uAudioCentroid, Math.min(1, aCentroid / 20000))
+    gl.uniform1f(this.u.finish.uPaletteMix, water > 0 ? Math.max(0, Math.min(1, colorMix)) : 0)
     // último passe vai para a tela: viewport volta ao tamanho do canvas
     drawTo(gl, this.vao, null, [this.canvas.width, this.canvas.height])
   }

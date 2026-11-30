@@ -189,8 +189,8 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   S5: 10 em `tests/audio.test.ts` + 5 em `tests/loopAudio.test.ts`
   + 2 em `tests/audioUi.test.tsx`;
   permissões: 4 em `tests/permissions.test.tsx`; S6: 6 em `tests/import.test.ts`
-  + 2 em `tests/importUi.test.tsx`), build ok (sem warnings; cor reativa:
-  2 testes novos + 2 asserções, build `assets/index-CikKAUPn.js`)
+  + 2 em `tests/importUi.test.tsx`), build ok (sem warnings; pingos reativos:
+  2 asserções novas, build `assets/index-CjvzjFhF.js`)
 - Deploy Pages validado ao vivo: workflows `Rotroscopia_Art` #1–#6 verdes
   (#6 = fix do chip de salvamento, 33 s);
   fontes `Syne-var.ttf`/`Inter-var.ttf` respondem **200** em
@@ -251,10 +251,11 @@ confirmado por relato no aparelho; S6 pendente; nada medido por esta sessão):**
    reativo funcionou (sem números informados). Ainda não relatado: valores
    exatos do painel (`ctx`, `mic`, `rms`, `hz`, `quadro`), comparação com
    Escuta 0 e comportamento com mic negado.
-3. **Cor reativa (novo, 🟡):** manter **Água > 0** (padrão 35), subir **Escuta**
-   para 60–80 e falar perto do mic. As manchas de cor devem aparecer/seguir a
-   voz. Voltar Escuta a 0: a imagem deve tornar-se a de sempre (sem mancha).
-   Se não aparecerem, informar a paleta usada e os valores exatos do painel.
+3. **Pingos de aquarela (novo, 🟡):** manter **Água > 0** (padrão 35), subir
+   **Escuta** para 60–80 e falar perto do mic. Os pingos devem aparecer e
+   seguir a voz. Voltar Escuta a 0: a imagem deve tornar-se a de sempre
+   (sem pingo, sem rastro). Se não aparecerem, informar a paleta usada e os
+   valores exatos do painel.
 4. **S5 opcional:** gravar falando e ouvir o som no clipe; trocar de cena e
    conferir que o parâmetro não dá salto.
 5. **S6:** tocar **Importar vídeo**, escolher um `.mp4`/`.webm`/`.mov`, conferir
@@ -302,31 +303,38 @@ confirmado por relato no aparelho; S6 pendente; nada medido por esta sessão):**
 - **Confirmado no aparelho pelo V1su4rt em 2026-11-30:** ao subir **Escuta**,
   o efeito reativo funcionou. Nenhum valor numérico do painel foi informado.
 
-**Cor reativa nas manchas de aquarela (2026-11-30, acréscimo ao S5):**
+**Pingos de aquarela reativos (2026-11-30, acréscimo ao S5):**
 
 - A ideia, em linguagem simples: o som pinga tinta na **mesma folha úmida**
-  que o efeito já usa. Não é uma camada nova — a mancha nasce dentro do passe
-  de água e difunde com ele. O matiz vem da paleta escolhida; na **Vigília**
-  (padrão, sem hex fixo), da própria tinta deslocada pelas bandas de som.
-- O que **muda**: com Água > 0 e Escuta > 0, manchas de pigmento aparecem e
-  acompanham o som (centroide/onset mais a rota `paletteMix` da cena Voz).
+  que o efeito já usa. Pense em gotas caindo no papel: cada uma tem corpo
+  irregular e uma borda onde o pigmento se acumula; depois a água difunde e
+  seca o rastro. Não é camada nova. O matiz vem da paleta escolhida; na
+  **Vigília** (padrão, sem hex fixo), de deslocamentos da própria tinta.
+- O que **muda**: com Água > 0 e Escuta > 0, quatro gotas aparecem e acompanham
+  o som (tamanho, cor e brilho; centroide/onset mais a rota `paletteMix` da
+  cena Voz). O rastro viaja no alpha da memória úmida e seca devagar.
 - O que **continua igual**: traço, água, grão, paletas, controles, Palco,
-  painel `?diag=1` e — principalmente — **Escuta 0 manda `uPaletteMix=0`** e
-  mantém o visual aprovado em 2026-11-29 (regra 10). Nenhum hex foi trocado.
-- Código: `getColorReaction()` em `src/audio/modulation.ts`, 6º argumento em
-  `renderFrame()` (`src/effect/loop.ts` → `src/effect/pipeline.ts`), uniforms
-  no passe wet em `wet.frag.glsl` e reuso do buffer da paleta em `palettes.ts`.
+  painel `?diag=1` e — principalmente — **Escuta 0 manda `uPaletteMix=0`**,
+  desliga o pingo no mesmo quadro e não deixa rastro, mantendo o visual
+  aprovado em 2026-11-29 (regra 10). Nenhum hex foi trocado.
+- Código: curva exponencial em `getColorReaction()` (`src/audio/modulation.ts`)
+  para voz fraca acender sem estourar o teto; quatro gotas e rastro no alpha
+  em `src/effect/shaders/wet.frag.glsl`; passagem extra da tinta com
+  `uPaletteMix` em `finish.frag.glsl`; 6º argumento em `renderFrame()`
+  (`src/effect/loop.ts` → `src/effect/pipeline.ts`), que também zera o alpha
+  inicial dos FBOs úmidos e reaproveita o buffer da paleta em `palettes.ts`.
 - **Verificado no laptop (não no celular):** 104/104 testes, typecheck ✅,
-  lint 0 avisos, build ✅ (`assets/index-CikKAUPn.js`). No navegador com mic
-  simulado: com Escuta 0, `uPaletteMix` ficou em **0 em todos os quadros**;
-  com Escuta 80, o painel mostrou `ctx=running`, `mic=sim`, `rms=0.356` e o
-  uniform variou até **0,41** (`rms≈0,355`). 0 erros de console. Não foi
-  possível ler a imagem capturada nesta sessão — a aparência da mancha segue
-  pendente de olhar humano no aparelho.
-- **Validação final pendente:** parte restante do item 2 do checklist acima
-  (valores do painel, Escuta 0, mic negado), o item 2a (manchas de cor),
-  item 3 (som no clipe/troca de cena) e item 4 (S6 — importação) no celular
-  do V1su4rt.
+  lint 0 avisos, build ✅ (`assets/index-CjvzjFhF.js`). Com cena parada e mic
+  simulado (depois de a aquarela assentar, ~10 s), **8,2% dos pixels ganharam
+  cor** e **5,4% mudaram de RGB** (contra 0,2% e 0,3% no controle sem som);
+  o brilho do pingo chegou a **0,69** com Escuta 80 (`rms≈0,426`,
+  `ctx=running`) e ficou em **0 em todos os quadros com Escuta 0**, inclusive
+  depois de voltar a 0. 0 erros de console. Nenhum número foi medido no
+  aparelho; os pixels mostram que a cor aparece, mas a aparência final segue
+  pendente do olhar do V1su4rt no celular.
+- **Validação final pendente:** itens 2 (valores do painel, Escuta 0, mic
+  negado), 3 (pingos de aquarela), 4 (som no clipe/troca de cena) e 5 (S6 —
+  importação) no celular do V1su4rt.
 
 **Não feito (próximos sprints):** estabilização S7.
 

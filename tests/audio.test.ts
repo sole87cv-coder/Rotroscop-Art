@@ -310,7 +310,9 @@ describe('matriz fonte → destino (S5)', () => {
     expect(getColorReaction(frame, 0)).toBe(0)
 
     const semRota = getColorReaction(frame, 100)
-    expect(semRota).toBeGreaterThan(0)
+    // Voz cheia precisa acender de verdade (não só "um fio de cor").
+    expect(semRota).toBeGreaterThan(0.85)
+    expect(getColorReaction(frame, 80)).toBeGreaterThan(0.7)
     expect(semRota).toBeLessThanOrEqual(1)
 
     // A cena Voz já tem a rota centroid → paletteMix: soma por cima.

@@ -221,7 +221,10 @@ export function getColorReaction(frame: AudioFrame, listenLevel: number): number
   if (listenLevel <= 0) return 0
   const listenNorm = listenLevel / 100
   const centroidNorm = Math.min(1, frame.centroidHz / 20000)
-  const generic = frame.rms * 0.45 + frame.onsetFlow * 0.35 + centroidNorm * 0.2
+  // Curva que satura sem "estourar" no topo: voz fraca ainda acende um pouco,
+  // voz cheia chega perto de 1 sem deixar a rota da cena sem espaço.
+  const energy = frame.rms * 1.8 + frame.onsetFlow * 1.2 + centroidNorm * 0.5
+  const generic = 1 - Math.exp(-energy)
   const routed = getModulationValue('paletteMix')
   return Math.max(0, Math.min(1, generic * listenNorm + routed))
 }

@@ -41,9 +41,9 @@ vídeo não leva marca (é o canvas cru do efeito).
 > **Visual aprovado (2026-11-29):** o V1su4rt confirmou que o efeito de
 > rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,
 > mas a lógica visual que ele gostou fica preservada — ver regra 10 em [§9](#9-roteiro-fixo-sprints-e-método).
-> **Cor reativa na aquarela (2026-11-30) 🟡:** acrescentada dentro do S5 ✅;
-> com Escuta 0 a imagem continua exatamente a aprovada. Falta o olhar no
-> celular para confirmar as manchas de cor.
+> **Pingos de aquarela reativos (2026-11-30) 🟡:** acrescentados dentro do
+> S5 ✅; com Escuta 0 a imagem continua exatamente a aprovada. Falta o olhar
+> no celular para confirmar os pingos de cor.
 > Roteiro fixo e método obrigatório: [seção 9](#9-roteiro-fixo-sprints-e-método).
 > Se você é outra pessoa ou outra IA: leia a seção 9 **antes** de tocar em
 > qualquer arquivo. Não invente passos.
@@ -290,21 +290,24 @@ tag quando o responsável confirmar no aparelho.
       é inventado aqui.
       _Status:_ **✅ concluído, com tag `s5`**; reforço de 2026-11-30
       confirmado no aparelho por relato do V1su4rt, sem reabrir o aceite.
-      _Cor reativa na aquarela (2026-11-30):_ agora o som também move
-      **manchas de cor** — pense em pingar tinta na mesma folha úmida que já
-      existe, em vez de criar uma camada nova. A mancha sai das cores da
-      própria paleta escolhida; na **Vigília** (padrão, sem hex fixo) ela usa
-      o matiz da própria tinta. O traço, o grão, as paletas, o Palco e o
-      painel continuam iguais; **Escuta 0 manda 0 para a mancha**, então o
-      visual aprovado não muda. O passe só aparece com **Água > 0** (padrão
-      35). É um acréscimo ao S5, não um novo sprint, e **não reabre o aceite
-      da rotoscopia**.
+      _Pingos de aquarela reativos (2026-11-30):_ o som agora pinga quatro
+      gotas de tinta na mesma folha úmida — pense em pingos caindo no papel:
+      cada um tem corpo irregular e uma borda onde o pigmento se acumula,
+      depois difunde e seca junto com a água. O som escolhe o tamanho, a
+      cor e o brilho do pingo; a borda guarda o rastro na memória úmida.
+      As cores vêm da própria paleta; na **Vigília** (padrão, sem hex fixo),
+      de deslocamentos da própria tinta. Traço, grão, paletas, controles,
+      Palco e painel continuam iguais; **Escuta 0 desliga o pingo no mesmo
+      quadro**, sem deixar rastro. O efeito só roda com **Água > 0** (padrão
+      35). É acréscimo ao S5, não novo sprint, e **não reabre o aceite**.
       _Verificado no laptop (2026-11-30):_ 104/104 testes, typecheck ✅,
-      lint sem avisos, build ✅; no navegador com mic simulado, o valor da
-      mancha ficou em **0 em todos os quadros com Escuta 0** e variou até
-      **0,41 com Escuta 80** (`rms≈0,355`, `ctx=running`), sem erros de
-      console. Nada disso foi medido no celular.
-      A mancha de cor fica **🟡** até o teste no celular.
+      lint sem avisos, build ✅ (`index-CjvzjFhF.js`). Com cena parada e mic
+      simulado, **8,2% dos pixels ganharam cor** e **5,4% mudaram de RGB**
+      (contra 0,2% e 0,3% no controle sem som, respectivamente); o brilho do
+      pingo chegou a **0,69** com Escuta 80 (`rms≈0,426`, `ctx=running`) e
+      ficou em **0 em todos os quadros com Escuta 0**. 0 erros de console.
+      Nada disso foi medido no celular.
+      Os pingos ficam **🟡** até o teste no celular.
 - [ ] 🟡 **S6 — Importação** · vídeo local processado no mesmo pipeline do
       efeito.
       _Implementado:_ botão **Importar vídeo** na tela inicial; o arquivo é

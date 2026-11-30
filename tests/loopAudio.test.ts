@@ -135,8 +135,8 @@ describe('loop × áudio', () => {
     expect(audio).toEqual(getAudioFrame())
     expect(audio.rms).toBe(1)
     expect(params.water).toBeGreaterThan(DEFAULT_EFFECT_PARAMS.water)
-    // voz alta também acende as manchas de cor na aquarela
-    expect(renderFrame.mock.calls[0]![5]).toBeGreaterThan(0)
+    // voz alta acende as manchas de cor com força suficiente para aparecer
+    expect(renderFrame.mock.calls[0]![5]).toBeGreaterThan(0.5)
   })
 
   it('Escuta ajustada DEPOIS do início chega ao loop sem recriá-lo', async () => {

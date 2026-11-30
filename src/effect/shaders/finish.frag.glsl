@@ -21,6 +21,7 @@ uniform float uAudioRms;
 uniform vec4 uAudioBands;  // sub, low, mid, high
 uniform float uAudioOnset;
 uniform float uAudioCentroid;
+uniform float uPaletteMix;   // 0 = visual aprovado; >0 = pingos reativos
 
 float hash(vec2 p) {
   p = fract(p * vec2(233.34, 851.73) + uSeed);
@@ -41,6 +42,11 @@ void main() {
 
   // sangra só de leve, e mais onde o traço marca borda (áreas úmidas)
   vec3 painted = mix(glaze, wet * mix(paper, vec3(1.0), 0.4), uWater * (0.25 + 0.5 * line));
+
+  // Pingos reativos: o rastro guardado no alpha da aquarela ganha uma
+  // passagem direta até a imagem. Escuta 0 => uPaletteMix = 0 => nada muda.
+  float stain = uPaletteMix > 0.0 ? texture(uWet, vUv).a : 0.0;
+  painted = mix(painted, wet, clamp(stain * uPaletteMix * 1.1, 0.0, 0.72));
 
   // traço por cima, legível: giz escuro sobre claro, claro sobre escuro
   float inkMix = mix(0.85, 0.7, uPaperTint);
