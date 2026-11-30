@@ -4,11 +4,13 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-- **Fase:** S0–S4 ✅ (tag `s4`); **S5 (Áudio reativo) e S6 (Importação) 🟡:
-  código completo, publicado e com 93/93 testes verdes — prontos para o teste
-  no celular.** Aceite físico e tags `s5`/`s6` ainda pendentes. Por decisão do
-  V1su4rt, o S6 começou sem o aceite físico do S5 estar fechado.
-- **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`)
+- **Fase:** S0–S5 ✅ (tag `s5`); **S6 (Importação) 🟡**: código completo,
+  publicado e com 97/97 testes verdes — falta o aceite no celular e a tag `s6`.
+- **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`)
+- **S5 marcado concluído por decisão do V1su4rt em 2026-11-29:** aceite
+  declarado após a aprovação do efeito reativo no celular. Não foram medidos
+  nesta sessão o som do clipe nem a comparação Escuta 0 — cobertos por testes
+  automatizados, sem número inventado de aparelho.
 - **Data da última atualização:** 2026-11-29
 - **Ritual de conclusão (regra nova no README §9, item 5):** verificar local →
   publicar → atualizar README §9 + PROGRESS com ✅/🟡/⬜ e pedir teste no
@@ -237,21 +239,19 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   revogando a URL. Corrigido no mesmo movimento: overlay e selo "demo" não
   ficam por cima do vídeo; ícone de saída é um **X**, não o de trocar câmera.
 
-**Pedido ao V1su4rt — teste no celular (nada disso foi medido no aparelho):**
+**Pedido ao V1su4rt — teste no celular (S5 aceito; S6 pendente; nada medido
+por esta sessão):**
 
 1. Abrir https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1 e tocar
    **Iniciar câmera** (se aparecer aviso de permissão, fechar bolhas/overlays
    e permitir câmera + mic em Chrome ▸ Configurações do site para o domínio).
-2. **S5:** abrir a alça **Controles**, subir **Escuta** para 60–80 e falar —
-   a imagem tem de reagir. Depois gravar falando e ouvir o som no arquivo
-   salvo; com **Escuta 0** comparar o visor com o mic ligado e tampado (tem de
-   ficar idêntico, é o contrato); trocar de cena e conferir que o parâmetro
-   não dá salto.
+2. **S5 ✅:** efeito reativo aprovado no celular e marcado concluído por
+   decisão do V1su4rt (tag `s5`). Se quiser aprofundar depois: ouvir o som no
+   clipe e comparar Escuta 0 com mic ligado/tampado.
 3. **S6:** tocar **Importar vídeo**, escolher um `.mp4`/`.webm`/`.mov`, conferir
    o efeito no clipe e o **X** para sair; confirmar que o arquivo original
    continua intacto.
-4. Só com esses quatro pontos confirmados: marcar ✅ no README §9 e criar as
-   tags `s5`/`s6`.
+4. Com o S6 confirmado: marcar ✅ no README §9 e criar a tag `s6`.
 
 **Bug relatado no celular e corrigido nesta rodada (S5):**
 - Sintoma do V1su4rt: câmera frontal/traseira OK, mas "a imagem não reage ao
@@ -304,15 +304,13 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 3. Amanhã, no celular via Pages: confirmar que o **chip de arquivo** salva
    de verdade (compartilhar/Downloads), foto com marca @V1suart, e medir
    fps reais com câmera ao vivo (não-demo); testar **Modo Palco** (toque longo 300 ms entra, 500 ms/swipe 60 px sai)
-4. **S5** (implementado, aguardando aparelho + tag `s5`): no laptop/celular,
-   gravar clipe com fala e conferir que o som está intacto no arquivo;
-   comparar o visor com Escuta 0 e microfone ligado vs. tampado — tem de ser
-   o mesmo quadro; conferir que a Cena troca sem "salto" de parâmetro.
-4. Paletas aprovadas como parte do visual; share em iOS a validar na matriz §6
+4. **S5 ✅ (tag `s5`):** aprofundamento opcional — ouvir o som no clipe e
+   comparar Escuta 0 com mic ligado/tampado (deve ser o mesmo quadro).
+5. Paletas aprovadas como parte do visual; share em iOS a validar na matriz §6
 
 ## Como voltar
 
-- `git log --oneline` → `git revert <commit>`; tags: `s0`, `s1`, `s2`, `s3`, `s4`
+- `git log --oneline` → `git revert <commit>`; tags: `s0`, `s1`, `s2`, `s3`, `s4`, `s5`
 - Deploy: cada push na `main` publica em
   https://sole87cv-coder.github.io/Rotroscop-Art/ (workflow Rotroscopia_Art)
 
@@ -320,6 +318,7 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 
 - Sessão fechada por pedido do V1su4rt. Efeito visual aprovado e registrado no
   README §9 (regra 10), no `AGENTS.md` e acima.
-- S5/S6 🟡: código pronto e publicado, sem aceite no aparelho; tags `s5`/`s6`
-  **não criadas**. Na próxima sessão, começar pelo checklist de teste no
+- **S5 ✅ com tag `s5`** marcado por decisão do V1su4rt nesta rodada.
+- S6 🟡: código pronto e publicado, sem aceite no aparelho; tag `s6`
+  **não criada**. Na próxima sessão, começar pelo checklist de teste no
   celular desta seção antes de qualquer mudança de aparência.

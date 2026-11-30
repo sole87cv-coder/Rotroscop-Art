@@ -34,11 +34,10 @@ filtro de rede social.
 Crédito: marca **@V1suart** discreta no visor e queimada nas fotos PNG; o
 vídeo não leva marca (é o canvas cru do efeito).
 
-> **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ · S4 ✅ (tags `s0`…`s4`) ·
-> **S5 — Áudio reativo** 🟡 e **S6 — Importação** 🟡: código completo,
-> publicado e com testes verdes; **prontos para o teste no celular**. Só depois
-> do aceite no aparelho viram ✅ e recebem as tags `s5`/`s6`. Legenda e ritual
-> de conclusão em [§9](#9-roteiro-fixo-sprints-e-método).
+> **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ · S4 ✅ · S5 ✅ (tags `s0`…`s5`) ·
+> **S6 — Importação** 🟡: código completo, publicado e com testes verdes;
+> falta o aceite no celular para virar ✅ e receber a tag `s6`. Legenda e
+> ritual de conclusão em [§9](#9-roteiro-fixo-sprints-e-método).
 > **Visual aprovado (2026-11-29):** o V1su4rt confirmou que o efeito de
 > rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,
 > mas a lógica visual que ele gostou fica preservada — ver regra 10 em [§9](#9-roteiro-fixo-sprints-e-método).
@@ -251,7 +250,7 @@ tag quando o responsável confirmar no aparelho.
       quadro); entrada/saída por gestos conforme PLANO.md §8 (risco 5): tempos
       300/500 ms, swipe ≥ 60 px, ignorando bordas do sistema.
       _Aceite:_ sem conflito com o bottom sheet, inclusive gravando.
-- [ ] 🟡 **S5 — Áudio reativo** · AnalyserNode com 4 bandas + centroide + fluxo
+- [x] **S5 — Áudio reativo** (tag `s5`) · AnalyserNode com 4 bandas + centroide + fluxo
       espectral, matriz fonte→destino (água, sonho, movimento, espessura, grão),
       cenas; controle de Escuta (padrão 0) e botão invisível se não suportado.
       _Implementado:_ `src/audio/` + uniforms nos shaders de traço/água/grão;
@@ -268,9 +267,11 @@ tag quando o responsável confirmar no aparelho.
       stream do mic são lidas **ao vivo a cada quadro**.
       _Como testar:_ abra a alça **Controles** e suba **Escuta** para 60–80;
       com Escuta 0 a imagem deve ficar idêntica (isso é o contrato, não bug).
-      _Status:_ **🟡 código completo e publicado; aceite no aparelho pendente.**
-      Falta confirmar no celular (som ouvido no clipe, Escuta 0 visualmente
-      idêntica) para marcar ✅ e criar a tag `s5`.
+      _Aceite:_ marcado como **concluído pelo V1su4rt em 2026-11-29**, depois
+      de aprovado o efeito reativo no celular. Nesta sessão não foram medidos
+      o som do clipe nem a comparação Escuta 0 — esses pontos são cobertos
+      pelos testes automatizados e ficam registrados em `PROGRESS.md`.
+      _Status:_ **✅ concluído, com tag `s5`.**
 - [ ] 🟡 **S6 — Importação** · vídeo local processado no mesmo pipeline do
       efeito.
       _Implementado:_ botão **Importar vídeo** na tela inicial; o arquivo é
