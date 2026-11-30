@@ -6,9 +6,9 @@ aquarela viva e imagem que escuta o som.
 
 > **Versão entregue (2026-11-30):** S0–S8 ✅ aprovados pelo V1su4rt no Realme
 > C67, com tags `s0`…`s8`. O S8 ajustou o vídeo importado para caber inteiro
-> na tela (vertical ou horizontal). **S9 🟡** está em discussão: propostas
-> para tornar a mancha de aquarela mais orgânica e reativa — nada foi aplicado
-> ainda. Ver [§9](#9-roteiro-fixo-sprints-e-método) e `PROGRESS.md`.
+> na tela (vertical ou horizontal). **S9 🟡 está implementado** (A+B+C+D) e
+> espera seu aceite no celular; a tag `s9` só sai depois dele. Ver
+> [§9](#9-roteiro-fixo-sprints-e-método) e `PROGRESS.md`.
 
 Índice:
 [1. Propósito](#1-propósito) ·
@@ -48,8 +48,9 @@ vídeo não leva marca (é o canvas cru do efeito).
 > **S8 — Enquadramento ✅ (tag `s8`):** vídeo importado cabe inteiro na tela,
 > com barras pretas quando a proporção do arquivo não bate com o aparelho;
 > câmera e demo continuam preenchendo como antes.
-> **S9 — Aquarela 🟡 (propostas, sem código):** deixar a gota mais orgânica e
-> reativa à forma, sem trocar o visual aprovado.
+> **S9 — Aquarela 🟡 (código pronto, aceite pendente):** borda fibrosa com
+> halo de água limpa, gota que cai e seca, mancha que segue o contorno e papel
+> japonês. Escuta 0 continua exatamente como antes.
 > Legenda e ritual em [§9](#9-roteiro-fixo-sprints-e-método).
 > **Visual aprovado (2026-11-29):** o V1su4rt confirmou que o efeito de
 > rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,

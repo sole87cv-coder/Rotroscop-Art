@@ -10,7 +10,7 @@
  * sem readPixels/getError no loop, RGBA8 + dithering (iOS-safe), seed fixa.
  * S5: Áudio reativo — uAudioRms, uAudioBands, uAudioOnset, uAudioCentroid
  */
-import type { EffectParams, PerfLevelSpec, AudioFrame } from '../contracts'
+import type { EffectParams, PerfLevelSpec, AudioFrame, AudioBands } from '../contracts'
 import { bindTexture, createFbo, createFullscreenTriangle, createProgram, disposeFbo, drawTo, type Fbo } from './glUtils'
 import { paletteById, paletteUniform } from './palettes'
 
@@ -47,9 +47,58 @@ interface ProgramUniforms {
   quantize: { uSrc: Loc; uLevels: Loc; uSeed: Loc; uRes: Loc; uPaletteCount: Loc; uPalette: Loc }
   trace: { uSrc: Loc; uTexel: Loc; uIntensity: Loc; uMotion: Loc; uTime: Loc; uSeed: Loc; uAudioOnset: Loc; uAudioBands: Loc }
   temporal: { uNew: Loc; uMem: Loc; uDt: Loc; uTau: Loc; uSeed: Loc }
-  wet: { uWetPrev: Loc; uColor: Loc; uTexel: Loc; uDt: Loc; uTime: Loc; uWater: Loc; uSeed: Loc; uAudioRms: Loc; uAudioOnset: Loc; uAudioBands: Loc; uAudioCentroid: Loc; uPaletteCount: Loc; uPalette: Loc; uPaletteMix: Loc }
+  wet: { uWetPrev: Loc; uColor: Loc; uTexel: Loc; uDt: Loc; uTime: Loc; uWater: Loc; uSeed: Loc; uAudioRms: Loc; uAudioOnset: Loc; uAudioBands: Loc; uAudioCentroid: Loc; uPaletteCount: Loc; uPalette: Loc; uPaletteMix: Loc; uDrop: Loc }
   finish: { uColor: Loc; uTrace: Loc; uWet: Loc; uWater: Loc; uPaperTint: Loc; uSeed: Loc; uRes: Loc; uAudioRms: Loc; uAudioBands: Loc; uAudioOnset: Loc; uAudioCentroid: Loc; uPaletteMix: Loc }
   copy: { uSrc: Loc }
+}
+
+/**
+ * S9 — ciclo da gota que cai. Estado mutável e sem alocação por quadro:
+ * o relógio é o tempo real acumulado, nunca uma contagem de frames.
+ */
+export interface DropState {
+  /** Segundos desde o nascimento; 99 = sem gota ativa. */
+  age: number
+  /** Onde a gota cai (x e altura, 0..1) e quanta tinta ela traz (0..1). */
+  x: number
+  landY: number
+  energy: number
+  /** Próximo instante permitido para nascer outra gota (s). */
+  nextAt: number
+}
+
+export function createDropState(): DropState {
+  return { age: 99, x: 0.5, landY: 0.45, energy: 0, nextAt: 0 }
+}
+
+function dropHash(v: number): number {
+  const s = Math.sin(v * 127.1 + 78.233) * 43758.5453
+  return s - Math.floor(s)
+}
+
+/**
+ * Uma batida forte faz nascer uma gota; entre batidas ela envelhece e seca.
+ * Escuta 0 (mix 0) nunca cria gota — o visual aprovado fica intacto.
+ */
+export function advanceDropState(
+  state: DropState,
+  dtSec: number,
+  clockSec: number,
+  colorMix: number,
+  onset: number,
+  rms: number,
+  bands: AudioBands,
+): void {
+  const mix = Math.max(0, Math.min(1, colorMix))
+  if (mix > 0 && onset > 0.26 && clockSec >= state.nextAt) {
+    state.age = 0
+    state.x = 0.12 + 0.76 * dropHash(clockSec * 3.7 + onset * 11.0)
+    state.landY = 0.20 + 0.58 * dropHash(clockSec * 7.3 + bands.low * 5.0)
+    state.energy = Math.min(1, mix * 0.8 + rms * 0.35 + onset * 0.25)
+    state.nextAt = clockSec + 1.4
+  } else {
+    state.age += dtSec
+  }
 }
 
 export class EffectPipeline {
@@ -67,6 +116,8 @@ export class EffectPipeline {
   private wetFbo: [Fbo, Fbo] | null = null
   private memIndex = 0
   private wetIndex = 0
+  private dropState = createDropState()
+  private dropClock = 0
   private paletteBuf = new Float32Array(48)
   private disposed = false
   private contextLost = false
@@ -132,7 +183,7 @@ export class EffectPipeline {
       quantize: { uSrc: qu('uSrc'), uLevels: qu('uLevels'), uSeed: qu('uSeed'), uRes: qu('uRes'), uPaletteCount: qu('uPaletteCount'), uPalette: qu('uPalette') },
       trace: { uSrc: tu('uSrc'), uTexel: tu('uTexel'), uIntensity: tu('uIntensity'), uMotion: tu('uMotion'), uTime: tu('uTime'), uSeed: tu('uSeed'), uAudioOnset: tu('uAudioOnset'), uAudioBands: tu('uAudioBands') },
       temporal: { uNew: pu('uNew'), uMem: pu('uMem'), uDt: pu('uDt'), uTau: pu('uTau'), uSeed: pu('uSeed') },
-      wet: { uWetPrev: wu('uWetPrev'), uColor: wu('uColor'), uTexel: wu('uTexel'), uDt: wu('uDt'), uTime: wu('uTime'), uWater: wu('uWater'), uSeed: wu('uSeed'), uAudioRms: wu('uAudioRms'), uAudioOnset: wu('uAudioOnset'), uAudioBands: wu('uAudioBands'), uAudioCentroid: wu('uAudioCentroid'), uPaletteCount: wu('uPaletteCount'), uPalette: wu('uPalette'), uPaletteMix: wu('uPaletteMix') },
+      wet: { uWetPrev: wu('uWetPrev'), uColor: wu('uColor'), uTexel: wu('uTexel'), uDt: wu('uDt'), uTime: wu('uTime'), uWater: wu('uWater'), uSeed: wu('uSeed'), uAudioRms: wu('uAudioRms'), uAudioOnset: wu('uAudioOnset'), uAudioBands: wu('uAudioBands'), uAudioCentroid: wu('uAudioCentroid'), uPaletteCount: wu('uPaletteCount'), uPalette: wu('uPalette'), uPaletteMix: wu('uPaletteMix'), uDrop: wu('uDrop') },
       finish: { uColor: fu('uColor'), uTrace: fu('uTrace'), uWet: fu('uWet'), uWater: fu('uWater'), uPaperTint: fu('uPaperTint'), uSeed: fu('uSeed'), uRes: fu('uRes'), uAudioRms: fu('uAudioRms'), uAudioBands: fu('uAudioBands'), uAudioOnset: fu('uAudioOnset'), uAudioCentroid: fu('uAudioCentroid'), uPaletteMix: fu('uPaletteMix') },
       copy: { uSrc: cu('uSrc') },
     }
@@ -261,6 +312,11 @@ export class EffectPipeline {
     const aOnset = audioFrame?.onsetFlow ?? 0
     const aBands = audioFrame?.bands ?? { sub: 0, low: 0, mid: 0, high: 0 }
     const aCentroid = audioFrame?.centroidHz ?? 0
+    const mixLevel = Math.max(0, Math.min(1, colorMix))
+    // S9: a gota nasce de batidas fortes e seca com o tempo real. Sem cor
+    // reativa (Escuta 0) o estado só envelhece — nada é desenhado no shader.
+    this.dropClock += dtSec
+    advanceDropState(this.dropState, dtSec, this.dropClock, mixLevel, aOnset, aRms, aBands)
 
     this.uploadSource(source)
 
@@ -343,7 +399,8 @@ export class EffectPipeline {
       gl.uniform1f(this.u.wet.uAudioCentroid, Math.min(1, aCentroid / 20000))
       gl.uniform1i(this.u.wet.uPaletteCount, pal.hex.length)
       if (pal.hex.length > 0) gl.uniform3fv(this.u.wet.uPalette, this.paletteBuf)
-      gl.uniform1f(this.u.wet.uPaletteMix, Math.max(0, Math.min(1, colorMix)))
+      gl.uniform1f(this.u.wet.uPaletteMix, mixLevel)
+      gl.uniform4f(this.u.wet.uDrop, this.dropState.age, this.dropState.x, this.dropState.landY, this.dropState.energy)
       drawTo(gl, this.vao, wetWrite)
       this.wetIndex = 1 - this.wetIndex
       wetTex = wetWrite.texture
@@ -366,7 +423,7 @@ export class EffectPipeline {
     gl.uniform4f(this.u.finish.uAudioBands, aBands.sub, aBands.low, aBands.mid, aBands.high)
     gl.uniform1f(this.u.finish.uAudioOnset, aOnset)
     gl.uniform1f(this.u.finish.uAudioCentroid, Math.min(1, aCentroid / 20000))
-    gl.uniform1f(this.u.finish.uPaletteMix, water > 0 ? Math.max(0, Math.min(1, colorMix)) : 0)
+    gl.uniform1f(this.u.finish.uPaletteMix, water > 0 ? mixLevel : 0)
     // último passe vai para a tela: viewport volta ao tamanho do canvas
     drawTo(gl, this.vao, null, [this.canvas.width, this.canvas.height])
   }

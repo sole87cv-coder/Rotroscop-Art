@@ -4,7 +4,7 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-> **Versão entregue em 2026-11-30; S9 🟡 em discussão.** As seções históricas
+> **Versão entregue em 2026-11-30; S9 🟡 implementado, aceite pendente.** As seções históricas
 > abaixo registram o que estava "pendente" naquele dia. Onde elas dizem "falta
 > aceite" ou "tag não criada", o desfecho final está sempre neste topo — não
 > reescrevi o histórico.
@@ -13,8 +13,21 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) ✅**
   fechado com tag `s7` e **S8 (Enquadramento) ✅** fechado com tag `s8` — o
   V1su4rt aprovou no aparelho o vídeo importado cabendo inteiro na tela.
-  **S9 (Aquarela) 🟡** está só em propostas: nenhum código foi tocado.
-  118/118 testes verdes.
+  **S9 (Aquarela) 🟡 está implementado** (A+B+C+D — borda fibrosa com halo de
+  água, gota que cai e seca, mancha que segue o contorno, papel japonês;
+  `pipeline.ts` + `wet.frag.glsl` + `finish.frag.glsl` + `tests/dropS9.test.ts`),
+  esperando aceite no celular antes da tag `s9`. 122/122 testes verdes.
+
+## Feito no S9 (código, sem aceite ainda)
+
+- **Gota guiada por tempo real e batidas fortes** (`advanceDropState`/
+  `createDropState` em `pipeline.ts`): Escuta 0 nunca cria gota — só envelhece
+  o estado; batida forte com cor reativa faz nascer a gota (4 testes em
+  `tests/dropS9.test.ts`).
+- **Shaders:** `wet.frag.glsl` reescrito (borda fibrosa + halo de água limpa +
+  mancha seguindo o contorno), `finish.frag.glsl` com papel japonês.
+- Pendências do ritual: publicar no Pages → teste no aparelho (V1su4rt) →
+  aceite → tag `s9`.
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`), S6 (tag `s6`), S7 (tag `s7`), S8 (tag `s8`)
 - **Aceite humano no aparelho (V1su4rt, 2026-11-30):** todos os testes feitos
   fisicamente até o S7 foram aprovados por ele no **Realme C67**, incluindo
