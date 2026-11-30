@@ -84,16 +84,22 @@ vídeo não leva marca (é o canvas cru do efeito).
 - **Sem celular e sem emulador:** `npm run test:fakecam` abre Chrome/Edge com
   câmera sintética do Chromium e permissão automática — ótimo para desenvolver
   o pipeline do efeito.
-- **Webcam HD do laptop (teste local com imagem real):** `npm run test:webcam`
-  abre Chrome/Edge com permissão auto-concedida — sem pop-up, sem HTTPS.
-  No laptop a ordem é fixa: **HD User Facing é a câmera principal** (abre
+- **Câmeras do celular = o app de verdade.** Frontal/traseira por
+  `facingMode`; o botão de trocar alterna as duas do aparelho. O pedido de
+  câmera (e o de microfone) acontece **só quando você toca em "Iniciar
+  câmera"** — nunca ao abrir a página. Se o Chrome mostrar _"This site can't
+  ask for your permission"_, feche qualquer bolha/overlay de outro app e em
+  Chrome ▸ Configurações ▸ Configurações do site ▸ Câmera/Microfone permita
+  o domínio `sole87cv-coder.github.io`, depois recarregue e toque de novo.
+- **Câmeras do laptop = SÓ teste visual** (não são o produto final).
+  `npm run test:webcam` abre Chrome/Edge com permissão auto-concedida — sem
+  pop-up, sem HTTPS. Ordem fixa: **HD User Facing é a principal** (abre
   primeiro, com espelho na prévia) e **EOS Webcam Utility é a secundária**.
-  O botão de trocar câmera no topo do visor alterna
+  O botão de trocar alterna
   `HD User Facing → EOS Webcam Utility → HD User Facing` pelos `deviceId`
   exatos dos rótulos — não por `facingMode`, que no desktop pode escolher a
   câmera errada. Para forçar uma pelo nome, use `?cam=HD%20User%20Facing` ou
-  `?cam=EOS%20Webcam%20Utility` na URL. No celular continua valendo
-  frontal/traseira por `facingMode`.
+  `?cam=EOS%20Webcam%20Utility` na URL. Esse ramo nunca roda no celular.
 - **Publicar:** `dist/` é 100% estático. Qualquer hospedagem serve
   (GitHub Pages, Netlify, Vercel). HTTPS é obrigatório para a câmera.
 - **Site de testes e diagnósticos (GitHub Pages):**

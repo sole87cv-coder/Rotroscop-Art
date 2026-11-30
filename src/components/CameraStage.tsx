@@ -35,6 +35,13 @@ type UiState =
  * `?demo=1` usa um padrão procedural fixo (permite testar determinismo
  * sem câmera). Fallback sem WebGL2: Canvas2D simplificado (sem aquarela,
  * memória ou áudio — controles correspondentes ficam invisíveis).
+ *
+ * CÂMERAS — duas realidades distintas, não misturar:
+ * - CELULAR (alvo real do app): frontal/traseira por `facingMode`. É aqui
+ *   que o app tem de funcionar. Permissão é pedida só no toque em "Iniciar".
+ * - LAPTOP (só teste visual): HD User Facing = principal, EOS Webcam
+ *   Utility = secundária, escolhidas por rótulo/deviceId (ou `?cam=`).
+ *   Servem para conferir o efeito no desktop; não são o produto final.
  */
 export default function CameraStage() {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -66,10 +73,14 @@ export default function CameraStage() {
   // celular bloqueia silenciosamente o salvamento automático pós-gravação).
   const lastFileRef = useRef<{ blob: Blob; filename: string; mime: string } | null>(null)
 
-  // S5: áudio
-  const [audioStream, setAudioStream] = useState<MediaStream | null>(null)
+  // S5: áudio — stream fica só no ref: ela é lida pelo loop e pelo clipe,
+  // sem precisar re-renderizar (e sem pedir permissão na montagem).
   const audioStreamRef = useRef<MediaStream | null>(null)
-  const [audioSupported, setAudioSupported] = useState(false)
+  // Capacidade (não permissão!) calculada na inicialização — sem pedir
+  // getUserMedia fora do toque, sem setState dentro de effect.
+  const [audioSupported, setAudioSupported] = useState(
+    () => !!navigator.mediaDevices?.getUserMedia && typeof AudioContext !== 'undefined',
+  )
   const [listen, setListen] = useState(0)
   const [audioSceneId, setAudioSceneId] = useState(DEFAULT_SCENES[0]!.id)
   const audioScene = DEFAULT_SCENES.find((s) => s.id === audioSceneId) ?? DEFAULT_SCENES[0]!
@@ -134,17 +145,10 @@ export default function CameraStage() {
     const w = window as unknown as Record<string, unknown>
     w.__rotroscopParams = paramsRef.current
 
-    // S5: verifica suporte a áudio (getUserMedia + AudioContext)
-    const checkAudioSupport = async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-        stream.getTracks().forEach((t) => t.stop())
-        setAudioSupported(true)
-      } catch {
-        setAudioSupported(false)
-      }
-    }
-    checkAudioSupport()
+    // S5: nenhum pedido de permissão aqui. Pedir getUserMedia({audio:true})
+    // na montagem (fora de um toque) é o que faz o Chrome do celular mostrar
+    // "This site can't ask for your permission" e travar a câmera. O pedido
+    // real acontece em handleStart, dentro do gesto do usuário.
 
     return () => {
       unsub()
@@ -185,12 +189,12 @@ export default function CameraStage() {
       getParams: () => paramsRef.current,
       getLevelChoice: () => levelRef.current,
       onSample: setSample,
-      // S5: áudio
-      audioStream,
+      // S5: lê do ref — o mic pode chegar depois que o loop foi criado.
+      audioStream: audioStreamRef.current,
       getListenLevel: () => listen,
       getAudioScene: () => audioScene,
     })
-  }, [getSource, audioStream, listen, audioScene])
+  }, [getSource, listen, audioScene])
 
   const handleStart = useCallback(async (mode: 'demo' | 'camera') => {
     modeRef.current = mode
@@ -201,23 +205,28 @@ export default function CameraStage() {
     }
     const video = videoRef.current
     if (!video) return
-    // S5: solicita permissão de microfone junto com a câmera
-    if (audioSupported && !audioStream) {
+
+    // CÂMERA PRIMEIRO, dentro do toque do usuário.
+    // No celular este é o único pedido de câmera (facingMode frontal/traseira).
+    // No laptop os rótulos HD User Facing / EOS Webcam Utility servem SÓ para
+    // teste visual — a ordem real do app é a do aparelho.
+    await controllerRef.current?.start('user', video)
+
+    // MIC DEPOIS, ainda no mesmo gesto. Negado = app segue sem áudio.
+    if (audioSupported && !audioStreamRef.current) {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-        audioStreamRef.current = stream
-        setAudioStream(stream)
+        audioStreamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true })
       } catch {
         // sem microfone: continua sem áudio
         setAudioSupported(false)
       }
     }
-    await controllerRef.current?.start('user', video)
+
     startLoop()
     setRunning(true)
-    // desktop com ?cam=: troca para a webcam nomeada assim que houver labels
+    // laptop com ?cam=: troca para a webcam nomeada assim que houver labels
     await reconcileCamera(video)
-  }, [startLoop, reconcileCamera, audioSupported, audioStream])
+  }, [startLoop, reconcileCamera, audioSupported])
 
   const handleSwitch = useCallback(async () => {
     const video = videoRef.current
@@ -290,7 +299,7 @@ export default function CameraStage() {
         // guarda o clipe; o salvamento acontece no toque do chip (ativação real)
         lastFileRef.current = { blob, filename: meta.filename, mime: meta.mime }
       },
-      audioStream,
+      audioStreamRef.current,
     )
     if (next.start()) {
       recorderRef.current = next
@@ -298,7 +307,7 @@ export default function CameraStage() {
     } else {
       setCapture(next.state)
     }
-  }, [audioStream])
+  }, [])
 
   const recording =
     capture.status === 'gravando' || capture.status === 'finalizando'

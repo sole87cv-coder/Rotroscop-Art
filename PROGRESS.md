@@ -9,6 +9,10 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 - **Data da última atualização:** 2026-11-29
 - **Roteiro oficial:** README.md §9 (checklist de sprints + regras de método)
 - **Ambiente principal de teste em celular:** https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1 (Pages, HTTPS pronto)
+- **Câmeras — duas realidades (não misturar):** celular = alvo real do app,
+  frontal/traseira por `facingMode`; laptop = SÓ teste visual do efeito,
+  HD User Facing (principal) ↔ EOS Webcam Utility (secundária) por rótulo/
+  deviceId. O ramo de laptop nunca roda no aparelho.
 
 ## Feito no S2
 
@@ -168,11 +172,12 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 
 **Verificado em build/teste automatizado:**
 
-- typecheck, oxlint (0 warnings), **83/83 testes** (S2: 13 em
+- typecheck, oxlint (0 warnings), **86/86 testes** (S2: 13 em
   `tests/components.test.tsx` + 3 da barra de captura; S3/bugfix: 14 em
   `tests/capture.test.ts`; S4: 3 em `tests/contracts.test.ts` + 5 em
   `tests/stageGestures.test.tsx`; câmera do laptop: 5 em `tests/camera.test.ts`;
-  S5: 7 em `tests/audio.test.ts` + 2 em `tests/loopAudio.test.ts`), build ok
+  S5: 7 em `tests/audio.test.ts` + 2 em `tests/loopAudio.test.ts`;
+  permissões: 3 em `tests/permissions.test.tsx`), build ok
 - Deploy Pages validado ao vivo: workflows `Rotroscopia_Art` #1–#6 verdes
   (#6 = fix do chip de salvamento, 33 s);
   fontes `Syne-var.ttf`/`Inter-var.ttf` respondem **200** em
@@ -200,6 +205,13 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   CaptureBar mostra "sem som" quando o mic não foi concedido.
 - Corrigido: a stream do microfone não era liberada na desmontagem — agora
   `audioStreamRef` para as tracks no cleanup.
+- **Corrigido o erro "This site can't ask for your permission" no Chrome do
+  celular:** `checkAudioSupport()` chamava `getUserMedia({audio:true})` na
+  MONTAGEM (sem gesto do usuário) — o Chrome Android bloqueia e passa a negar
+  também a câmera. Agora a capacidade é calculada no `useState` inicial (sem
+  pedir permissão), a câmera é pedida primeiro em `handleStart` e o mic
+  depois, ambos dentro do toque. Loop e clipe leem `audioStreamRef.current`
+  (sem closure velha). Ordem do pedido invertida: câmera → mic → loop.
 
 **Não feito (próximos sprints):** importação S6, estabilização S7.
 

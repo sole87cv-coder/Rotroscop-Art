@@ -3,11 +3,14 @@
  * Transições inválidas são recusadas (dev error visível, nunca UI muda).
  * Quem cria as tracks é este módulo; quem as libera também.
  * 
- * Setup do laptop (ordem fixa):
+ * CELULAR = alvo real do app: usa facingMode ('user'/'environment') para
+ * alternar frontal/traseira. Nada de rótulos ou deviceId fixos por aqui.
+ *
+ * LAPTOP = SÓ teste visual do efeito (não é o produto final). Ordem fixa:
  * - PRINCIPAL: "HD User Facing" (webcam integrada, facing 'user')
  * - SECUNDÁRIA: "EOS Webcam Utility" (Canon via USB, facing 'environment')
- * start() sempre escolhe a principal; switchCamera() alterna principal ↔ secundária.
- * No celular continua valendo facingMode (frontal/traseira do aparelho).
+ * start() escolhe a principal; switchCamera() alterna principal ↔ secundária
+ * por rótulo/deviceId (ou `?cam=`). Esse ramo nunca roda no celular.
  */
 
 import type {
