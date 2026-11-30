@@ -87,9 +87,20 @@ export class LocalVideoSource {
   async play(): Promise<void> {
     if (!this.video) return
     try {
+      // S6: o som do arquivo precisa tocar E alimentar o efeito. Com
+      // muted=true o Web Audio recebe silêncio, então ligamos o som antes
+      // de dar o play (a escolha do arquivo é um gesto do usuário).
+      this.video.muted = false
       await this.video.play()
     } catch {
-      // autoplay pode ser bloqueado: o vídeo fica pronto e o usuário toca de novo
+      // Autoplay com som bloqueado: ao menos a imagem roda. Sem som, sem
+      // reação — o painel ?diag=1 mostrará rms=0 para este caso.
+      this.video.muted = true
+      try {
+        await this.video.play()
+      } catch {
+        // nada mais a fazer: o vídeo fica pronto para um novo toque
+      }
     }
   }
 

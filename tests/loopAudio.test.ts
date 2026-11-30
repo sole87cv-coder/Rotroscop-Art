@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getAudioFrame, getIdleAudioFrame, initAudioAnalyzer, stopAudioAnalyzer } from '../src/audio/analyzer'
+import { getAudioFrame, getIdleAudioFrame, initAudioAnalyzer, initVideoAudioAnalyzer, stopAudioAnalyzer } from '../src/audio/analyzer'
 import type { AudioFrame, AudioScene, EffectParams } from '../src/contracts'
 import { DEFAULT_EFFECT_PARAMS } from '../src/contracts'
 import type { EffectPipeline } from '../src/effect/pipeline'
@@ -32,6 +32,7 @@ vi.mock('../src/audio/analyzer', () => {
   }
   return {
     initAudioAnalyzer: vi.fn(async () => initResults.shift() ?? true),
+    initVideoAudioAnalyzer: vi.fn(async () => initResults.shift() ?? true),
     stopAudioAnalyzer: vi.fn(),
     getAudioDiagnostic: vi.fn(() => ({})),
     isAudioActive: vi.fn(() => true),
@@ -65,6 +66,7 @@ beforeEach(() => {
   frameCb = null
   initResults.length = 0
   vi.mocked(initAudioAnalyzer).mockClear()
+  vi.mocked(initVideoAudioAnalyzer).mockClear()
   vi.mocked(stopAudioAnalyzer).mockClear()
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
     frameCb = cb
@@ -189,6 +191,37 @@ describe('loop × áudio', () => {
 
     expect(initAudioAnalyzer).toHaveBeenCalledTimes(1)
     expect((renderFrame.mock.calls[1]![4] as AudioFrame).rms).toBe(1)
+  })
+
+  it('vídeo importado vira a fonte de som; sair dele volta ao mic', async () => {
+    const { pipeline, renderFrame } = makePipeline()
+    const video = { readyState: 4 } as unknown as HTMLVideoElement
+    const stream = {} as MediaStream
+    let imported: HTMLVideoElement | null = video
+    loop = startRenderLoop({
+      pipeline,
+      getSource: () => document.createElement('video'),
+      getParams: () => ({ ...DEFAULT_EFFECT_PARAMS }),
+      getLevelChoice: () => 'leve',
+      getListenLevel: () => 100,
+      getAudioScene: () => scene,
+      audioStream: stream,
+      getAudioVideo: () => imported,
+    })
+    if (!frameCb) throw new Error('loop não agendou quadro')
+    await frameCb(performance.now() + 16)
+
+    expect(initVideoAudioAnalyzer).toHaveBeenCalledWith(video)
+    expect(initAudioAnalyzer).not.toHaveBeenCalled()
+    expect((renderFrame.mock.calls[0]![4] as AudioFrame).rms).toBe(1)
+
+    imported = null // usuário tocou no X do vídeo importado
+    const next = frameCb
+    if (!next) throw new Error('loop não reagendou quadro')
+    await next(performance.now() + 32)
+
+    expect(stopAudioAnalyzer).toHaveBeenCalledTimes(1)
+    expect(initAudioAnalyzer).toHaveBeenCalledWith(stream)
   })
 
   it('mic encerrado libera o analisador e tenta de novo depois', async () => {

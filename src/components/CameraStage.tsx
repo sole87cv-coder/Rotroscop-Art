@@ -19,7 +19,7 @@ import { useEffectControls } from '../hooks/useEffectControls'
 import { ClipRecorder, recorderSupported } from '../capture/recorder'
 import { buildCaptureFilename } from '../capture/filenames'
 import { clearModulationState } from '../audio/modulation'
-import { getAudioDiagnostic } from '../audio/analyzer'
+import { getAudioDiagnostic, getAudioOutputStream } from '../audio/analyzer'
 import { saveCapture } from '../capture/saveFile'
 import { LocalVideoSource } from '../import/localVideo'
 import { useStageGestures } from '../hooks/useStageGestures'
@@ -205,6 +205,12 @@ export default function CameraStage() {
     return null
   }, [])
 
+  // S6: o som do vídeo importado substitui o mic no analisador enquanto o
+  // vídeo estiver na tela. Lido no ref: o loop não é recriado na importação.
+  const getAudioVideo = useCallback((): HTMLVideoElement | null => {
+    return modeRef.current === 'import' ? importedRef.current?.element ?? null : null
+  }, [])
+
   // montagem/desmontagem idempotente (StrictMode monta duas vezes)
   useEffect(() => {
     const controller = new CameraController()
@@ -267,10 +273,11 @@ export default function CameraStage() {
       // Escuta/cena mudam, e o mic pode chegar depois da criação.
       audioStream: audioStreamRef.current,
       getAudioStream: () => audioStreamRef.current,
+      getAudioVideo,
       getListenLevel: () => listenRef.current,
       getAudioScene: () => audioSceneRef.current,
     })
-  }, [getSource])
+  }, [getSource, getAudioVideo])
 
   const handleStart = useCallback(async (mode: 'demo' | 'camera') => {
     modeRef.current = mode
@@ -308,9 +315,8 @@ export default function CameraStage() {
       setImportState({ status: 'carregando', name: file.name })
       try {
         const meta = await loader.load(file)
-        // O pedido de mic acontece ainda dentro do gesto de escolher o
-        // arquivo. A importação não mexe no arquivo original.
-        await ensureMic()
+        // S6: não pedimos mic na importação — quem alimenta o efeito e o
+        // clipe é o som do próprio vídeo. A importação não mexe no arquivo.
         setImportState({ status: 'pronto', meta })
         // Trocar de arquivo dentro do modo import não pode apagar a origem.
         if (modeRef.current !== 'import') previousModeRef.current = modeRef.current
@@ -325,7 +331,7 @@ export default function CameraStage() {
         })
       }
     },
-    [startLoop, ensureMic],
+    [startLoop],
   )
 
   const handleExitImport = useCallback(() => {
@@ -416,7 +422,9 @@ export default function CameraStage() {
         // guarda o clipe; o salvamento acontece no toque do chip (ativação real)
         lastFileRef.current = { blob, filename: meta.filename, mime: meta.mime }
       },
-      audioStreamRef.current,
+      // S6: no vídeo importado o clipe leva o som do próprio arquivo; na
+      // câmera continua a track crua do mic, como no S5.
+      modeRef.current === 'import' ? getAudioOutputStream() : audioStreamRef.current,
     )
     if (next.start()) {
       recorderRef.current = next
@@ -635,7 +643,7 @@ return (
 
       {diag && (
         <pre className={styles.audioDiag} aria-label="Diagnóstico de áudio">
-          {`áudio escuta=${listen} ctx=${audioDiag.contextState ?? '—'} mic=${audioDiag.active ? 'sim' : 'não'} rms=${audioDiag.lastRms.toFixed(3)} hz=${audioDiag.sampleRate ?? '—'} quadro=${Math.round(audioDiag.lastFrameMs)}ms`}
+          {`áudio escuta=${listen} ctx=${audioDiag.contextState ?? '—'} fonte=${audioDiag.source ?? '—'} rms=${audioDiag.lastRms.toFixed(3)} hz=${audioDiag.sampleRate ?? '—'} quadro=${Math.round(audioDiag.lastFrameMs)}ms`}
         </pre>
       )}
     </div>

@@ -35,9 +35,10 @@ Crédito: marca **@V1suart** discreta no visor e queimada nas fotos PNG; o
 vídeo não leva marca (é o canvas cru do efeito).
 
 > **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ · S4 ✅ · S5 ✅ (tags `s0`…`s5`) ·
-> **S6 — Importação** 🟡: código completo, publicado e com testes verdes;
-> falta o aceite no celular para virar ✅ e receber a tag `s6`. Legenda e
-> ritual de conclusão em [§9](#9-roteiro-fixo-sprints-e-método).
+> **S6 — Importação** 🟡: o V1su4rt aprovou a importação no Realme C67, mas
+> avisou que o vídeo não tocava som. Corrigido: o som do próprio arquivo agora
+> toca e alimenta o efeito; falta o re-teste no aparelho para virar ✅ e
+> receber a tag `s6`. Legenda e ritual em [§9](#9-roteiro-fixo-sprints-e-método).
 > **Visual aprovado (2026-11-29):** o V1su4rt confirmou que o efeito de
 > rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,
 > mas a lógica visual que ele gostou fica preservada — ver regra 10 em [§9](#9-roteiro-fixo-sprints-e-método).
@@ -112,10 +113,12 @@ vídeo não leva marca (é o canvas cru do efeito).
   `?cam=EOS%20Webcam%20Utility` na URL. Esse ramo nunca roda no celular.
 - **Importar um vídeo (S6):** na tela inicial, toque em **Importar vídeo** e
   escolha um `.mp4`/`.webm`/`.mov` do aparelho. Ele entra no mesmo efeito da
-  câmera, toca em loop e sai com o botão de troca no topo. O arquivo escolhido
-  **não é modificado nem enviado**: o app só aponta para ele por uma URL
-  temporária, liberada ao sair. Se o vídeo não abrir, aparece uma mensagem
-  curta e a tela inicial continua disponível.
+  câmera, toca em loop e sai com o **X** no topo. **O som do arquivo toca e
+  também faz a imagem reagir** — não é preciso microfone para isso; suba
+  **Escuta** como de costume. O arquivo escolhido **não é modificado nem
+  enviado**: o app só aponta para ele por uma URL temporária, liberada ao sair.
+  Se o vídeo não abrir, aparece uma mensagem curta e a tela inicial continua
+  disponível.
 - **Publicar:** `dist/` é 100% estático. Qualquer hospedagem serve
   (GitHub Pages, Netlify, Vercel). HTTPS é obrigatório para a câmera.
 - **Site de testes e diagnósticos (GitHub Pages):**
@@ -142,7 +145,7 @@ métricas. Tudo é processado no aparelho, localmente.
 
 > Estado atual: câmera, efeito ao vivo, captura, Palco, áudio e importação
 > implementados; **S0–S5 aprovados no celular pelo V1su4rt (Realme C67,
-> 2026-11-30)**; falta apenas o aceite de S6, na ordem da seção 9.
+> 2026-11-30)**; S6 aguardando o re-teste do som do vídeo importado.
 
 ## 5. Cada pasta
 
@@ -327,13 +330,22 @@ tag quando o responsável confirmar no aparelho.
       toca em loop e pode ser trocado pelo botão de sair. A URL temporária é
       revogada ao sair; o arquivo permanece intacto. Ao sair, o app volta
       exatamente para a tela anterior (demo, câmera ou início).
-      _Aceite automatizado:_ `tests/import.test.ts` (6 testes) e
-      `tests/importUi.test.tsx` (1 teste de tela) verificam que
-      `arrayBuffer`/`stream`/`slice` nunca são chamados, que tipos/extensões
-      de vídeo são aceitos e que a URL é liberada.
-      _Status:_ **🟡 código completo e publicado; aceite no aparelho pendente.**
-      Falta conferir no celular com um vídeo real para marcar ✅ e criar a tag
-      `s6`.
+      _Som do vídeo (correção de 2026-11-30):_ antes o `<video>` era aberto
+      com `muted=true` e o analisador só escutava o microfone — por isso o
+      clipe ficava mudo. Agora o som do arquivo entra no **mesmo analisador**,
+      vai para as caixas e para o clipe gravado; o painel `?diag=1` mostra
+      `fonte=video`. Sem vídeo importado, continua `fonte=mic`. A imagem
+      aprovada e a regra **Escuta 0** não mudaram.
+      _Aceite automatizado:_ `tests/import.test.ts` (8 testes),
+      `tests/importUi.test.tsx`, `tests/audio.test.ts` e `tests/loopAudio.test.ts`
+      verificam que `arrayBuffer`/`stream`/`slice` nunca são chamados, que a
+      URL é liberada, que o som do vídeo vai à saída e ao gravador, que
+      `createMediaElementSource` não é chamado duas vezes e que a troca
+      vídeo→mic solta o nó antigo.
+      _Status:_ **🟡 importação aprovada no aparelho; correção do som aguardando
+      re-teste.** O V1su4rt confirmou no Realme C67 que a importação funcionava,
+      mas relatou áudio ausente. Mascar ✅ e criar a tag `s6` só depois de ele
+      conferir o som no celular.
 - [ ] **S7 — Estabilização** · ajuste fino de aparência e desempenho,
       medições sustentadas, README final.
       _Aceite:_ 10 min contínuos com gravação + áudio; 10 ciclos de

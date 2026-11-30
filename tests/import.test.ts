@@ -128,13 +128,27 @@ describe('LocalVideoSource (S6)', () => {
     expect(loader.element).toBeNull()
   })
 
-  it('play reproduz o vídeo carregado', async () => {
+  it('play reproduz o vídeo carregado com som (muted=false)', async () => {
     const { video, loader } = harness()
     const pending = loader.load(makeFile())
     video.emit('loadedmetadata')
     await pending
+    expect(video.muted).toBe(true) // começa mudo só para garantir o autoplay
 
     await loader.play()
+    expect(video.muted).toBe(false)
     expect(video.play).toHaveBeenCalledTimes(1)
+  })
+
+  it('autoplay bloqueado com som cai para mudo, sem perder a imagem', async () => {
+    const { video, loader } = harness()
+    const pending = loader.load(makeFile())
+    video.emit('loadedmetadata')
+    await pending
+    video.play.mockRejectedValueOnce(new Error('NotAllowedError'))
+
+    await loader.play()
+    expect(video.muted).toBe(true)
+    expect(video.play).toHaveBeenCalledTimes(2)
   })
 })

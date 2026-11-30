@@ -12,7 +12,7 @@ import type { EffectParams, PerfLevelId, PerfSample, AudioFrame, AudioScene } fr
 import { PERF_LEVELS, RGBA8_BYTES_PER_PIXEL, BUDGET_BUFFER_COUNT, bufferMemoryMb } from '../contracts'
 import { AdaptiveController, FpsMeter } from '../performance/fpsMeter'
 import type { EffectPipeline } from './pipeline'
-import { initAudioAnalyzer, stopAudioAnalyzer, isAudioActive, getAudioFrame, getIdleAudioFrame } from '../audio/analyzer'
+import { initAudioAnalyzer, initVideoAudioAnalyzer, stopAudioAnalyzer, isAudioActive, getAudioFrame, getIdleAudioFrame } from '../audio/analyzer'
 import { applyModulation, clearModulationState, getColorReaction } from '../audio/modulation'
 
 export interface LoopHandle {
@@ -35,6 +35,8 @@ export interface LoopOptions {
   audioStream?: MediaStream | null
   /** Leitura ao vivo da stream — permite mic concedido depois do loop começar. */
   getAudioStream?: () => MediaStream | null
+  /** S6: vídeo importado — o som dele substitui o mic enquanto estiver ativo. */
+  getAudioVideo?: () => HTMLVideoElement | null
   /** Nível de Escuta 0–100 (do Settings). */
   getListenLevel: () => number
   /** Cena de áudio ativa. */
@@ -47,7 +49,7 @@ type RvfcWindow = Window & {
 }
 
 export function startRenderLoop(opts: LoopOptions): LoopHandle {
-  const { pipeline, getSource, getParams, getLevelChoice, audioStream, getAudioStream, getListenLevel, getAudioScene } = opts
+  const { pipeline, getSource, getParams, getLevelChoice, audioStream, getAudioStream, getAudioVideo, getListenLevel, getAudioScene } = opts
   const meter = new FpsMeter()
   const adaptive = new AdaptiveController('leve')
   let effectTime = 0
@@ -63,6 +65,7 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
   let copyCanvas: HTMLCanvasElement | null = null
   let audioInitialized = false
   let audioInitializing = false
+  let audioSourceKind: 'mic' | 'video' | null = null
   // Tentativas falhas não podem virar um loop de console.warn por quadro.
   let audioRetryAt = 0
 
@@ -125,25 +128,42 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
         let modulatedParams = params
 
         if (listenLevel > 0) {
-          // Inicializa o AnalyserNode apenas quando há Escuta ativa. A stream
-          // é lida no getter: o mic pode ser concedido depois do loop começar.
+          // S6: o vídeo importado é a fonte de som enquanto estiver na tela;
+          // fora dele, volta ao microfone. Trocar de fonte fecha o contexto
+          // antigo para não deixar nó de áudio pendurado.
+          const video = getAudioVideo?.() ?? null
+          const wanted: 'mic' | 'video' = video ? 'video' : 'mic'
+          if (audioInitialized && wanted !== audioSourceKind) {
+            stopAudioAnalyzer()
+            audioInitialized = false
+            audioSourceKind = null
+            audioRetryAt = 0 // troca de fonte não precisa esperar o retry
+          }
+
+          // O stream é lido no getter: o mic pode ser concedido depois do
+          // loop começar. No vídeo, o analisador é lido do próprio <video>.
           const stream = getAudioStream?.() ?? audioStream
           const tracks = stream?.getAudioTracks?.() ?? []
-          const micEnded = tracks.length > 0 && tracks.every((t) => t.readyState === 'ended')
+          const micEnded = wanted === 'mic' && tracks.length > 0 &&
+            tracks.every((t) => t.readyState === 'ended')
           if (micEnded && audioInitialized) {
             // Permissão revogada ou mic desconectado: solta o contexto e
             // tenta de novo depois, sem deixar o efeito preso em som velho.
             stopAudioAnalyzer()
             audioInitialized = false
+            audioSourceKind = null
             audioRetryAt = now + 1000
           }
-          if (stream && !micEnded && !audioInitialized &&
-              !audioInitializing && now >= audioRetryAt) {
+          const canStart = wanted === 'video' ? !!video : !!stream && !micEnded
+          if (canStart && !audioInitialized && !audioInitializing && now >= audioRetryAt) {
             audioInitializing = true
             try {
-              const ok = await initAudioAnalyzer(stream)
+              const ok = wanted === 'video'
+                ? await initVideoAudioAnalyzer(video!)
+                : await initAudioAnalyzer(stream!)
               if (ok) {
                 audioInitialized = true
+                audioSourceKind = wanted
                 audioRetryAt = 0
               } else {
                 audioRetryAt = now + 1000
@@ -249,6 +269,7 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
       stopAudioAnalyzer()
       clearModulationState()
       audioInitialized = false
+      audioSourceKind = null
     },
     requestPhoto() {
       if (stopped) return Promise.reject(new Error('Loop de renderização parado'))

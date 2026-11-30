@@ -5,6 +5,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { LoopOptions } from '../src/effect/loop'
+
 const stopLoop = vi.fn()
 const getUserMedia = vi.fn(async (constraints: MediaStreamConstraints) => {
   if (constraints.audio) {
@@ -15,7 +17,12 @@ const getUserMedia = vi.fn(async (constraints: MediaStreamConstraints) => {
   }
   return { getTracks: () => [] } as unknown as MediaStream
 })
-const sources: Array<{ dispose: ReturnType<typeof vi.fn>; play: ReturnType<typeof vi.fn> }> = []
+const sources: Array<{
+  element: HTMLVideoElement
+  dispose: ReturnType<typeof vi.fn>
+  play: ReturnType<typeof vi.fn>
+}> = []
+let mockLoopOptions: LoopOptions | null = null
 
 vi.mock('../src/camera/cameraController', () => ({
   CameraController: class {
@@ -41,11 +48,14 @@ vi.mock('../src/effect/pipeline', () => ({
 }))
 
 vi.mock('../src/effect/loop', () => ({
-  startRenderLoop: vi.fn(() => ({
-    stop: stopLoop,
-    setRecordingLock: vi.fn(),
-    requestPhoto: vi.fn(async () => null),
-  })),
+  startRenderLoop: vi.fn((opts: LoopOptions) => {
+    mockLoopOptions = opts
+    return {
+      stop: stopLoop,
+      setRecordingLock: vi.fn(),
+      requestPhoto: vi.fn(async () => null),
+    }
+  }),
 }))
 
 vi.mock('../src/capture/recorder', () => ({
@@ -78,6 +88,7 @@ import CameraStage from '../src/components/CameraStage'
 
 beforeEach(() => {
   sources.length = 0
+  mockLoopOptions = null
   stopLoop.mockClear()
   getUserMedia.mockClear()
   window.history.replaceState({}, '', '/?demo=1')
@@ -112,7 +123,9 @@ describe('S6 na interface', () => {
     expect(screen.queryByText('demo')).toBeNull()
     expect(sources).toHaveLength(1)
     expect(sources[0]!.play).toHaveBeenCalledTimes(1)
-    expect(getUserMedia).toHaveBeenCalledWith({ audio: true })
+    // A importação não pede mic: quem alimenta o efeito é o som do vídeo.
+    expect(getUserMedia).not.toHaveBeenCalled()
+    expect(mockLoopOptions?.getAudioVideo?.()).toBe(sources[0]!.element)
     expect(stopLoop).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair do vídeo importado' }))
@@ -120,6 +133,7 @@ describe('S6 na interface', () => {
       expect(screen.getByRole('button', { name: 'Rodar demo' })).toBeTruthy()
     })
     expect(sources[0]!.dispose).toHaveBeenCalledTimes(1)
+    expect(mockLoopOptions?.getAudioVideo?.()).toBeNull()
     expect(stopLoop).toHaveBeenCalledTimes(1)
   })
 })

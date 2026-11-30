@@ -6,8 +6,9 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 - **Fase:** S0–S5 ✅ (tag `s5`); **cor/pingos reativos ✅** (acréscimo ao
   S5, aprovados no celular Realme C67 em 2026-11-30); **S6 (Importação) 🟡**:
-  código completo, publicado e com 104/104 testes verdes — falta o aceite
-  no celular e a tag `s6`.
+  importação aprovada no aparelho pelo V1su4rt, mas ele avisou que o vídeo
+  não tocava som. Corrigido e publicado; 110/110 testes verdes. Falta o
+  re-teste do som no celular para marcar ✅ e criar a tag `s6`.
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`)
 - **Aceite humano no aparelho (V1su4rt, 2026-11-30):** todos os testes feitos
   fisicamente até o S5 foram aprovados por ele no **Realme C67**, incluindo
@@ -246,6 +247,33 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   revogando a URL. Corrigido no mesmo movimento: overlay e selo "demo" não
   ficam por cima do vídeo; ícone de saída é um **X**, não o de trocar câmera.
 
+**Som do vídeo importado — bug relatado e corrigido em 2026-11-30 (S6, sem tag):**
+- Relato do V1su4rt no Realme C67: "Testo S6 aprovado, mas não está captando o
+  áudio dos vídeos que subo na opção de Importar vídeo; quero que os vídeos
+  tenham som e reajam também."
+- Causa, em linguagem simples: era como ligar o cabo de imagem e esquecer o
+  cabo de som. O `<video>` era criado com `muted=true` e o analisador só
+  escutava o microfone. Além disso, ao entrar no grafo Web Audio o vídeo para
+  de tocar direto — era preciso ligar a saída de novo.
+- Medido no laptop antes de mexer: com `muted=true` o analisador lia **RMS
+  0,000**; com o som ligado lia **0,355** (tom de 440 Hz gerado no navegador).
+- Correção: `play()` liga o som antes de tocar (com fallback para mudo se o
+  autoplay bloquear); `initVideoAudioAnalyzer()` liga o áudio do `<video>` ao
+  **mesmo analisador** e ao alto-falante, mais uma stream para o clipe; o loop
+  escolhe `fonte=video` enquanto o vídeo está na tela e volta ao mic ao sair;
+  `createMediaElementSource` é reaproveitado para não criar nó duplicado; as
+  tracks da stream de saída são encerradas ao trocar de fonte (sem vazamento).
+- Arquivos: `src/import/localVideo.ts`, `src/audio/analyzer.ts`,
+  `src/effect/loop.ts`, `src/components/CameraStage.tsx`. Traço, água, grão,
+  paletas, controles, Palco e **Escuta 0** seguem intactos — nenhum uniform ou
+  passe novo.
+- Verificado no laptop (não no aparelho): 110/110 testes, typecheck ✅, lint 0
+  avisos, build ✅; navegador com clipe gerado contendo áudio: **Escuta 100 →
+  `fonte=video`, `ctx=running`, `rms=0,351`**; ao voltar a 0 a imagem segue a
+  regra aprovada e o som continua tocando. Nenhum número foi medido no celular.
+  A aparência e o som no **Realme C67** seguem pendentes do re-teste do
+  V1su4rt. Por isso a tag `s6` **não** foi criada.
+
 **Teste no celular — S5 ✅ e pingos ✅ aprovados pelo V1su4rt no Realme C67
 em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
 
@@ -261,10 +289,16 @@ em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
    do painel não foram informados.
 4. **S5 opcional:** gravar falando e ouvir o som no clipe; trocar de cena e
    conferir que o parâmetro não dá salto.
-5. **S6:** tocar **Importar vídeo**, escolher um `.mp4`/`.webm`/`.mov`, conferir
-   o efeito no clipe e o **X** para sair; confirmar que o arquivo original
-   continua intacto e que `mic=sim` no painel após a importação.
-6. Com o S6 confirmado: marcar ✅ no README §9 e criar a tag `s6`.
+5. **S6 — parte já aprovada:** o V1su4rt tocou **Importar vídeo**, escolheu um
+   vídeo e confirmou o efeito no clipe e o **X** para sair; arquivo original
+   intacto. O que faltou foi o som (item 6).
+6. **S6 — re-teste do som (novo):** escolher um vídeo **com áudio**, subir
+   **Escuta** e conferir que o som toca e a imagem reage. No painel `?diag=1`
+   deve aparecer `fonte=video` e `rms` acima de zero. Gravar um clipe curto e
+   ouvir o som dele. Voltar **Escuta** a 0: a imagem deve voltar ao visual
+   aprovado (o som continua tocando). Sair com **X**: o app volta ao estado
+   anterior.
+7. Com os itens 5 e 6 confirmados: marcar ✅ no README §9 e criar a tag `s6`.
 
 **Bug relatado no celular e corrigido nesta rodada (S5):**
 - Sintoma do V1su4rt: câmera frontal/traseira OK, mas "a imagem não reage ao

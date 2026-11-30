@@ -9,7 +9,9 @@ import {
   getAudioDiagnostic,
   getAudioFrame,
   getIdleAudioFrame,
+  getAudioOutputStream,
   initAudioAnalyzer,
+  initVideoAudioAnalyzer,
   isAudioActive,
   stopAudioAnalyzer,
 } from '../src/audio/analyzer'
@@ -34,6 +36,8 @@ class FakeAnalyser {
   fftSize = 1024
   frequencyBinCount = 512
   smoothingTimeConstant = 0
+  connect = vi.fn()
+  disconnect = vi.fn()
   private freq = new Uint8Array(512)
   private time = new Uint8Array(1024).fill(128)
 
@@ -54,6 +58,7 @@ class FakeAnalyser {
 class FakeAudioContext {
   sampleRate = 48000
   state: AudioContextState = 'running'
+  destination = { kind: 'speakers' } as unknown as AudioDestinationNode
   resume = vi.fn(async () => {
     this.state = 'running'
   })
@@ -71,6 +76,32 @@ class FakeAudioContext {
     return { connect: vi.fn(), disconnect: vi.fn() } as unknown as MediaStreamAudioSourceNode
   }
 
+  createMediaElementSource(): MediaElementAudioSourceNode {
+    elementSourceCount++
+    const node = { connect: vi.fn(), disconnect: vi.fn() }
+    elementSources.push(node)
+    return node as unknown as MediaElementAudioSourceNode
+  }
+
+  createGain(): GainNode {
+    const node = { connect: vi.fn(), disconnect: vi.fn() }
+    gainNodes.push(node)
+    return node as unknown as GainNode
+  }
+
+  createMediaStreamDestination(): MediaStreamAudioDestinationNode {
+    const node = {
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      stream: {
+        getAudioTracks: () => [],
+        getTracks: () => [{ stop: vi.fn() }] as unknown as MediaStreamTrack[],
+      } as unknown as MediaStream,
+    }
+    destinations.push(node)
+    return node as unknown as MediaStreamAudioDestinationNode
+  }
+
   close(): Promise<void> {
     return Promise.resolve()
   }
@@ -78,9 +109,21 @@ class FakeAudioContext {
 
 let analyser: FakeAnalyser
 let constructorOptionsSuspended = false
+let elementSourceCount = 0
+let elementSources: Array<{ connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }> = []
+let gainNodes: Array<{ connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }> = []
+let destinations: Array<{
+  connect: ReturnType<typeof vi.fn>
+  disconnect: ReturnType<typeof vi.fn>
+  stream: MediaStream
+}> = []
 
 afterEach(() => {
   constructorOptionsSuspended = false
+  elementSourceCount = 0
+  elementSources = []
+  gainNodes = []
+  destinations = []
   stopAudioAnalyzer()
   clearModulationState()
   vi.unstubAllGlobals()
@@ -202,6 +245,63 @@ describe('AnalyserNode', () => {
     expect(frame.phase).toBe('silencio')
     expect(frame.bpm).toEqual(IDLE_AUDIO_FRAME.bpm)
     expect(isAudioActive()).toBe(false)
+  })
+})
+
+describe('S6 — som do vídeo importado', () => {
+  it('liga o áudio às caixas e ao gravador, e mostra a fonte no painel', async () => {
+    analyser = new FakeAnalyser()
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+    const video = {} as HTMLVideoElement
+
+    expect(await initVideoAudioAnalyzer(video)).toBe(true)
+    expect(getAudioDiagnostic().source).toBe('video')
+    expect(elementSourceCount).toBe(1)
+    expect(gainNodes.at(-1)!.connect).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'speakers' }),
+    )
+    expect(gainNodes.at(-1)!.connect).toHaveBeenCalledWith(destinations.at(-1))
+    expect(getAudioOutputStream()).toBe(destinations.at(-1)!.stream)
+  })
+
+  it('chamar de novo no MESMO vídeo reaproveita o nó (sem InvalidStateError)', async () => {
+    analyser = new FakeAnalyser()
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+    const video = {} as HTMLVideoElement
+
+    await initVideoAudioAnalyzer(video)
+    await initVideoAudioAnalyzer(video)
+    expect(elementSourceCount).toBe(1)
+    expect(getAudioDiagnostic().source).toBe('video')
+  })
+
+  it('voltando ao mic, o nó do vídeo é solto e o gravador usa a track crua', async () => {
+    analyser = new FakeAnalyser()
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+
+    await initVideoAudioAnalyzer({} as HTMLVideoElement)
+    const noVideo = elementSources[0]!
+    await initAudioAnalyzer({} as MediaStream)
+
+    expect(noVideo.disconnect).toHaveBeenCalledTimes(1)
+    expect(getAudioDiagnostic().source).toBe('mic')
+    expect(getAudioOutputStream()).toBeNull()
+  })
+
+  it('falha ao criar o nó deixa o analisador limpo', async () => {
+    vi.stubGlobal('AudioContext', class {
+      createAnalyser = vi.fn(() => ({}) as unknown as AnalyserNode)
+      createMediaElementSource = vi.fn(() => {
+        throw new Error('elemento já conectado')
+      })
+      close = vi.fn(async () => {})
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    expect(await initVideoAudioAnalyzer({} as HTMLVideoElement)).toBe(false)
+    expect(isAudioActive()).toBe(false)
+    expect(getAudioOutputStream()).toBeNull()
+    warn.mockRestore()
   })
 })
 

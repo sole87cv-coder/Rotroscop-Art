@@ -28,10 +28,21 @@ const SMOOTHING_TIME_CONSTANT = 0.8
 const ONSET_HISTORY_SIZE = 43 // ~1s @ 43 fps
 const BPM_HISTORY_SIZE = 100 // ~2.3s
 
+/** De onde vem o som que está alimentando o efeito. */
+export type AudioSourceKind = 'mic' | 'video'
+
 interface AudioAnalyzerState {
   audioContext: AudioContext | null
   analyser: AnalyserNode | null
   mediaStreamSource: MediaStreamAudioSourceNode | null
+  // S6: o som do vídeo importado entra no MESMO analisador do microfone.
+  // createMediaElementSource só aceita uma chamada por <video>; por isso o nó
+  // fica guardado aqui e é reaproveitado enquanto a fonte não mudar.
+  mediaElementSource: MediaElementAudioSourceNode | null
+  outputGain: GainNode | null
+  recordingDestination: MediaStreamAudioDestinationNode | null
+  sourceElement: HTMLVideoElement | null
+  sourceKind: AudioSourceKind | null
   frequencyData: Uint8Array
   timeDomainData: Uint8Array
   prevFrequencyData: Uint8Array
@@ -51,6 +62,11 @@ let state: AudioAnalyzerState = {
   audioContext: null,
   analyser: null,
   mediaStreamSource: null,
+  mediaElementSource: null,
+  outputGain: null,
+  recordingDestination: null,
+  sourceElement: null,
+  sourceKind: null,
   frequencyData: new Uint8Array(FFT_SIZE / 2),
   timeDomainData: new Uint8Array(FFT_SIZE),
   prevFrequencyData: new Uint8Array(FFT_SIZE / 2),
@@ -62,51 +78,110 @@ let state: AudioAnalyzerState = {
   lastFrame: null,
 }
 
-/**
- * Inicializa o analisador com o stream do microfone.
- * Retorna true se suportado e iniciado.
- */
-export async function initAudioAnalyzer(stream: MediaStream): Promise<boolean> {
-  // Começa do zero: desconecta o source antigo e fecha o contexto anterior.
+/** Zera os históricos para uma nova fonte não herdar ataque/rms da anterior. */
+function resetFrames(): void {
+  state.frequencyData = new Uint8Array(FFT_SIZE / 2)
+  state.timeDomainData = new Uint8Array(FFT_SIZE)
+  state.prevFrequencyData = new Uint8Array(FFT_SIZE / 2)
+  state.onsetHistory = []
+  state.peakTimestamps = []
+  state.lastPeakTime = 0
+  state.prevRms = 0
+  state.rmsHistory = []
+  state.lastFrame = null
+}
+
+/** Abre contexto + analisador do zero. Nunca deixa contexto órfão em falha. */
+function prepareContext(): { ctx: AudioContext; analyser: AnalyserNode } | null {
   stopAudioAnalyzer()
   try {
     // Sem `sampleRate` fixo: alguns aparelhos Android recusam 48 kHz e
     // jogam a exceção aqui — o efeito ficava mudo sem aviso.
-    const audioContext = new AudioContext({ latencyHint: 'interactive' })
-    state.audioContext = audioContext
-
-    const analyser = audioContext.createAnalyser()
+    const ctx = new AudioContext({ latencyHint: 'interactive' })
+    const analyser = ctx.createAnalyser()
     analyser.fftSize = FFT_SIZE
     analyser.smoothingTimeConstant = SMOOTHING_TIME_CONSTANT
+    state.audioContext = ctx
     state.analyser = analyser
-
-    const source = audioContext.createMediaStreamSource(stream)
-    source.connect(analyser)
-    state.mediaStreamSource = source
-
-    // Reset buffers
-    state.frequencyData = new Uint8Array(analyser.frequencyBinCount)
-    state.timeDomainData = new Uint8Array(analyser.fftSize)
-    state.prevFrequencyData = new Uint8Array(analyser.frequencyBinCount)
-    state.onsetHistory = []
-    state.peakTimestamps = []
-    state.lastPeakTime = 0
-    state.prevRms = 0
-    state.rmsHistory = []
-    state.lastFrame = null
-
-    // No Chrome do celular o contexto pode nascer "suspenso" mesmo depois do
-    // gesto do usuário. Sem isto o AnalyserNode devolve zero para sempre.
-    if (audioContext.state === 'suspended') {
-      await audioContext.resume()
-    }
-
-    return true
+    resetFrames()
+    return { ctx, analyser }
   } catch (err) {
     console.warn('[Audio] Falha ao inicializar:', err)
     stopAudioAnalyzer()
+    return null
+  }
+}
+
+/** No Chrome do celular o contexto pode nascer suspenso após o gesto. */
+async function resumeContext(ctx: AudioContext): Promise<void> {
+  if (ctx.state === 'suspended') await ctx.resume()
+}
+
+/**
+ * Inicializa o analisador com o stream do microfone.
+ * O mic NÃO vai para a saída: isso faria eco. Retorna true se iniciado.
+ */
+export async function initAudioAnalyzer(stream: MediaStream): Promise<boolean> {
+  const prepared = prepareContext()
+  if (!prepared) return false
+  try {
+    const source = prepared.ctx.createMediaStreamSource(stream)
+    source.connect(prepared.analyser)
+    state.mediaStreamSource = source
+    state.sourceKind = 'mic'
+    await resumeContext(prepared.ctx)
+    return true
+  } catch (err) {
+    console.warn('[Audio] Falha ao ligar microfone:', err)
+    stopAudioAnalyzer()
     return false
   }
+}
+
+/**
+ * S6 — liga o som do vídeo importado no mesmo analisador.
+ * Diferente do mic, aqui o áudio PRECISA ir para a saída: ao entrar no grafo
+ * Web Audio o <video> para de tocar direto. O ganho alimenta alto-falantes e
+ * também uma stream para o clipe gravado. Chamadas repetidas no MESMO <video>
+ * reaproveitam o nó — criar de novo lançaria InvalidStateError.
+ */
+export async function initVideoAudioAnalyzer(video: HTMLVideoElement): Promise<boolean> {
+  if (state.sourceKind === 'video' && state.sourceElement === video && state.audioContext) {
+    await resumeContext(state.audioContext)
+    return true
+  }
+  const prepared = prepareContext()
+  if (!prepared) return false
+  try {
+    const source = prepared.ctx.createMediaElementSource(video)
+    const gain = prepared.ctx.createGain()
+    source.connect(prepared.analyser)
+    prepared.analyser.connect(gain)
+    gain.connect(prepared.ctx.destination)
+    state.mediaElementSource = source
+    state.outputGain = gain
+    state.sourceElement = video
+    state.sourceKind = 'video'
+    try {
+      const recording = prepared.ctx.createMediaStreamDestination()
+      gain.connect(recording)
+      state.recordingDestination = recording
+    } catch {
+      // Aparelho sem saída de stream: o clipe segue sem áudio, o som toca.
+      state.recordingDestination = null
+    }
+    await resumeContext(prepared.ctx)
+    return true
+  } catch (err) {
+    console.warn('[Audio] Falha ao ligar som do vídeo:', err)
+    stopAudioAnalyzer()
+    return false
+  }
+}
+
+/** Áudio do vídeo para o gravador; mic continua usando a track crua. */
+export function getAudioOutputStream(): MediaStream | null {
+  return state.sourceKind === 'video' ? state.recordingDestination?.stream ?? null : null
 }
 
 /**
@@ -117,11 +192,28 @@ export function stopAudioAnalyzer(): void {
     state.mediaStreamSource.disconnect()
     state.mediaStreamSource = null
   }
+  if (state.mediaElementSource) {
+    state.mediaElementSource.disconnect()
+    state.mediaElementSource = null
+  }
+  if (state.outputGain) {
+    state.outputGain.disconnect()
+    state.outputGain = null
+  }
+  if (state.recordingDestination) {
+    // A stream de saída é resource nosso: encerrar as tracks evita vazamento
+    // em ciclos repetidos de importar/sair (S7).
+    state.recordingDestination.stream.getTracks().forEach((track) => track.stop())
+    state.recordingDestination.disconnect()
+    state.recordingDestination = null
+  }
   if (state.audioContext) {
     state.audioContext.close().catch(() => {})
     state.audioContext = null
   }
   state.analyser = null
+  state.sourceElement = null
+  state.sourceKind = null
   state.lastFrame = null
   state.onsetHistory = []
   state.peakTimestamps = []
@@ -370,6 +462,8 @@ export function getAudioFrame(): AudioFrame {
 export interface AudioDiagnostic {
   contextState: string | null
   active: boolean
+  /** 'mic', 'video' ou null — mostra de onde vem o som no ?diag=1. */
+  source: AudioSourceKind | null
   sampleRate: number | null
   lastRms: number
   lastFrameMs: number
@@ -379,6 +473,7 @@ export function getAudioDiagnostic(): AudioDiagnostic {
   return {
     contextState: state.audioContext?.state ?? null,
     active: isAudioActive(),
+    source: state.sourceKind,
     sampleRate: state.audioContext?.sampleRate ?? null,
     lastRms: state.lastFrame?.rms ?? 0,
     lastFrameMs: state.lastFrame?.timestampMs ?? 0,
