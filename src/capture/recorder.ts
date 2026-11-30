@@ -3,7 +3,8 @@
  * - Fonte: canvas.captureStream(30) do visor com efeito.
  * - MIME: MP4 → WebM via isTypeSupported (pickRecorderMime do contrato).
  * - Limite: RECORDING_LIMIT_MS (60 s) com auto-stop.
- * - Sem microfone no S3 (áudio é S5): hasAudio=false declarado no estado.
+ * - S5: as tracks cruas do microfone entram no arquivo sem passar pelo
+ *   AnalyserNode (som gravado intacto); sem mic, hasAudio=false.
  * - Dependências injetáveis para teste sem navegador.
  */
 import type { CaptureState } from '../contracts'
@@ -59,17 +60,20 @@ export class ClipRecorder {
   private deps: RecorderDeps
   private onState?: (state: CaptureState) => void
   private onSaved?: (blob: Blob, meta: SavedClip) => void
+  private audioStream: MediaStream | null
 
   constructor(
     canvas: HTMLCanvasElement,
     deps?: RecorderDeps,
     onState?: (state: CaptureState) => void,
     onSaved?: (blob: Blob, meta: SavedClip) => void,
+    audioStream: MediaStream | null = null,
   ) {
     this.canvas = canvas
     this.deps = deps ?? defaultDeps()
     this.onState = onState
     this.onSaved = onSaved
+    this.audioStream = audioStream
   }
 
   get state(): CaptureState {
@@ -112,6 +116,18 @@ export class ClipRecorder {
         message: err instanceof Error ? err.message : 'Erro ao capturar o visor',
       })
       return false
+    }
+
+    // S5: anexa a track original do microfone — sem processamento, sem eco.
+    // A track não é parada aqui: o AnalyserNode continua usando a mesma stream.
+    let addedAudio = 0
+    for (const track of this.audioStream?.getAudioTracks() ?? []) {
+      try {
+        stream.addTrack(track)
+        addedAudio++
+      } catch {
+        // stream sem suporte a áudio: o clipe segue só com vídeo
+      }
     }
 
     let lastErr: unknown = null
@@ -164,7 +180,7 @@ export class ClipRecorder {
         status: 'gravando',
         startedAtMs: Date.now(),
         limitMs: RECORDING_LIMIT_MS,
-        hasAudio: false,
+        hasAudio: addedAudio > 0,
       })
       return true
     }

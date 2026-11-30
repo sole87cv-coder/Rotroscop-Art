@@ -3,10 +3,11 @@
  * Transições inválidas são recusadas (dev error visível, nunca UI muda).
  * Quem cria as tracks é este módulo; quem as libera também.
  * 
- * Setup do laptop:
- * - Frontal (user): "HD User Facing" (webcam integrada)
- * - Traseira (environment): "EOS Webcam Utility" (Canon via USB)
- * switchCamera() alterna entre esses dois deviceIds específicos.
+ * Setup do laptop (ordem fixa):
+ * - PRINCIPAL: "HD User Facing" (webcam integrada, facing 'user')
+ * - SECUNDÁRIA: "EOS Webcam Utility" (Canon via USB, facing 'environment')
+ * start() sempre escolhe a principal; switchCamera() alterna principal ↔ secundária.
+ * No celular continua valendo facingMode (frontal/traseira do aparelho).
  */
 
 import type {
@@ -18,6 +19,26 @@ import type {
 import { canTransitionCamera } from '../contracts'
 
 type Listener = (state: CameraState) => void
+
+const PRIMARY_LABEL = 'hd user facing'
+const SECONDARY_LABEL = 'eos webcam utility'
+
+type CameraKind = 'front' | 'back'
+
+function isDesktop(): boolean {
+  return !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+}
+
+function kindForLabel(label: string): CameraKind | null {
+  const text = label.toLowerCase()
+  if (text.includes(PRIMARY_LABEL)) return 'front'
+  if (text.includes(SECONDARY_LABEL)) return 'back'
+  return null
+}
+
+function facingForKind(kind: CameraKind): CameraFacing {
+  return kind === 'front' ? 'user' : 'environment'
+}
 
 function mapError(err: unknown): CameraError {
   const name = err instanceof DOMException ? err.name : ''
@@ -41,7 +62,7 @@ function mapError(err: unknown): CameraError {
 interface KnownCamera {
   deviceId: string
   label: string
-  kind: 'front' | 'back'
+  kind: CameraKind
 }
 
 export class CameraController {
@@ -87,30 +108,49 @@ export class CameraController {
     return true
   }
 
-  /** Descobre as câmeras do setup: HD User Facing (front) e EOS Webcam Utility (back). */
+  /** Descobre as câmeras do setup. Só marca descoberto após sucesso com labels:
+   *  a primeira chamada pode vir antes da permissão (labels ainda vazios). */
   private async discoverKnownCameras(): Promise<void> {
     if (this.discovered) return
-    this.discovered = true
     try {
       const devices = await navigator.mediaDevices.enumerateDevices()
-      const videoDevices = devices.filter((d) => d.kind === 'videoinput')
-      
-      for (const d of videoDevices) {
-        const label = d.label.toLowerCase()
-        if (label.includes('hd user facing')) {
-          this.knownCameras.push({ deviceId: d.deviceId, label: d.label, kind: 'front' })
-        } else if (label.includes('eos webcam utility')) {
-          this.knownCameras.push({ deviceId: d.deviceId, label: d.label, kind: 'back' })
-        }
+      for (const d of devices) {
+        if (d.kind !== 'videoinput' || !d.deviceId) continue
+        const kind = kindForLabel(d.label)
+        if (!kind) continue
+        this.rememberCamera(kind, d.deviceId, d.label)
       }
-      console.log('[camera] Câmeras conhecidas:', this.knownCameras.map(c => `${c.kind}: ${c.label}`))
+      // Ordem fixa do laptop: principal (front) primeiro, secundária depois.
+      this.knownCameras.sort(
+        (a, b) => (a.kind === 'front' ? 0 : 1) - (b.kind === 'front' ? 0 : 1),
+      )
+      if (this.knownCameras.length > 0) this.discovered = true
+      console.log(
+        '[camera] Câmeras conhecidas:',
+        this.knownCameras.map(c => `${c.kind}: ${c.label}`),
+      )
     } catch (err) {
       console.warn('[camera] Falha ao descobrir câmeras conhecidas:', err)
     }
   }
 
+  /** Registro centralizado: uma entrada por tipo (principal/secundária). */
+  private rememberCamera(
+    kind: CameraKind,
+    deviceId: string,
+    label: string,
+  ): void {
+    const existing = this.knownCameras.find(c => c.kind === kind)
+    if (existing) {
+      existing.deviceId = deviceId
+      existing.label = label
+    } else {
+      this.knownCameras.push({ deviceId, label, kind })
+    }
+  }
+
   /** Obtém o deviceId da câmera pedida (front/back) se conhecida. */
-  private getKnownDeviceId(kind: 'front' | 'back'): string | null {
+  private getKnownDeviceId(kind: CameraKind): string | null {
     const cam = this.knownCameras.find(c => c.kind === kind)
     return cam?.deviceId ?? null
   }
@@ -125,134 +165,163 @@ export class CameraController {
     }
     this.setState({ status: 'pedindo-permissao' })
 
-    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
-    
+    const desktop = isDesktop()
     try {
-      // Descobre câmeras conhecidas (labels podem estar vazios na primeira vez)
-      await this.discoverKnownCameras()
+      // PASSO 1: abre uma stream para obter permissão e liberar os labels.
+      // No laptop o pedido inicial é 'user' (principal); o deviceId exato da
+      // principal/secundária é aplicado no passo 2, depois de enumerateDevices.
+      const permissionFacing: CameraFacing = desktop ? 'user' : facing
+      const videoConstraint: MediaTrackConstraints = this.deviceId
+        ? { deviceId: { exact: this.deviceId } }
+        : { facingMode: permissionFacing }
 
-      let videoConstraint: MediaTrackConstraints
-      
-      if (this.deviceId) {
-        // Device ID explícito (escolha do usuário via ?cam= ou UI)
-        videoConstraint = { deviceId: { exact: this.deviceId } }
-      } else if (!isMobile) {
-        // Desktop: usa deviceId conhecido se disponível, senão facingMode
-        const kind = facing === 'user' ? 'front' : 'back'
-        const knownId = this.getKnownDeviceId(kind)
-        if (knownId) {
-          videoConstraint = { deviceId: { exact: knownId } }
-        } else {
-          videoConstraint = { facingMode: facing }
-        }
-      } else {
-        // Mobile: usa facingMode diretamente
-        videoConstraint = { facingMode: facing }
-      }
-      
-      this.stream = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({
         video: videoConstraint,
         audio: false,
       })
-      video.srcObject = this.stream
-      video.muted = true
-      video.playsInline = true
-      await video.play()
-      
-      const track = this.stream.getVideoTracks()[0]
-      track?.addEventListener('ended', () => {
-        this.setState({ status: 'interrompida' })
-      })
-      
-      // Se usou facingMode e é desktop, memoriza o deviceId real para trocas futuras
-      if (!this.deviceId && !isMobile) {
-        const actualDeviceId = track?.getSettings().deviceId
-        if (actualDeviceId) {
-          const kind = facing === 'user' ? 'front' : 'back'
-          // Atualiza ou adiciona na lista conhecida
-          const existing = this.knownCameras.find(c => c.kind === kind)
-          if (existing) {
-            existing.deviceId = actualDeviceId
-          } else {
-            this.knownCameras.push({ deviceId: actualDeviceId, label: track.label || kind, kind })
-          }
-        }
+      await this.attachStream(video, stream)
+
+      const track = stream.getVideoTracks()[0]
+      const actualId = track?.getSettings().deviceId
+      const labelKind = kindForLabel(track?.label ?? '')
+      if (labelKind && actualId) {
+        this.rememberCamera(labelKind, actualId, track?.label ?? labelKind)
       }
-      
+      // ?cam= com EOS Webcam Utility: facing vira 'environment' (sem espelho)
+      // para que o botão de troca traga a HD User Facing na próxima vez.
+      const resolvedFacing = labelKind ? facingForKind(labelKind) : facing
+      this.facing = resolvedFacing
       this.setState({
         status: 'ativa',
-        facing,
-        mirroredPreview: facing === 'user',
+        facing: resolvedFacing,
+        mirroredPreview: resolvedFacing === 'user',
       })
+
+      // PASSO 2: no laptop, troca para o deviceId principal/secundário pedido.
+      if (desktop && !this.deviceId) {
+        await this.ensureCorrectCamera(video, facing)
+      } else if (desktop) {
+        // deviceId fixo (?cam=): registra a outra câmera para a próxima troca.
+        await this.discoverKnownCameras()
+      }
     } catch (err) {
       this.stopTracks()
       this.setState({ status: 'erro', error: mapError(err) })
     }
   }
 
-  /** Troca entre HD User Facing (front) e EOS Webcam Utility (back). */
+  /** Após obter permissão, garante a principal (ou a secundária) no laptop. */
+  private async ensureCorrectCamera(
+    video: HTMLVideoElement,
+    facing: CameraFacing,
+  ): Promise<void> {
+    if (this.state.status !== 'ativa') return
+
+    const kind: CameraKind = facing === 'user' ? 'front' : 'back'
+    try {
+      await this.discoverKnownCameras()
+      const knownId = this.getKnownDeviceId(kind)
+      if (!knownId || this.currentDeviceId() === knownId) {
+        this.rememberCurrentAs(kind)
+        return
+      }
+
+      console.log(`[camera] Trocando para ${kind} conhecido: ${knownId}`)
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { deviceId: { exact: knownId } },
+        audio: false,
+      })
+      await this.attachStream(video, stream)
+      this.facing = facing
+      this.setState({
+        status: 'ativa',
+        facing,
+        mirroredPreview: facing === 'user',
+      })
+    } catch (err) {
+      console.warn('[camera] Falha ao garantir câmera correta:', err)
+      // deviceId velho (câmera trocada pelo sistema): mantém a stream atual.
+      this.rememberCurrentAs(kind)
+    }
+  }
+
+  /** Coloca a nova stream no visor antes de parar a anterior. */
+  private async attachStream(
+    video: HTMLVideoElement,
+    stream: MediaStream,
+  ): Promise<void> {
+    video.srcObject = stream
+    video.muted = true
+    video.playsInline = true
+    await video.play()
+    this.stopTracks()
+    this.stream = stream
+    stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+      if (this.stream === stream) this.setState({ status: 'interrompida' })
+    })
+  }
+
+  /** Tipo da câmera ativa pelo rótulo ou pelo deviceId já conhecido. */
+  private currentKind(): CameraKind | null {
+    const track = this.stream?.getVideoTracks()[0]
+    const labelKind = kindForLabel(track?.label ?? '')
+    if (labelKind) return labelKind
+    const id = track?.getSettings().deviceId
+    return id
+      ? (this.knownCameras.find(c => c.deviceId === id)?.kind ?? null)
+      : null
+  }
+
+  /** Memoriza a stream atual como principal/secundária, sem trocar rótulo. */
+  private rememberCurrentAs(kind: CameraKind): void {
+    const track = this.stream?.getVideoTracks()[0]
+    const id = track?.getSettings().deviceId
+    if (!id) return
+    const realKind = kindForLabel(track?.label ?? '') ?? this.currentKind()
+    if (realKind && realKind !== kind) return
+    this.rememberCamera(kind, id, track?.label ?? kind)
+  }
+
+  /** Troca principal ↔ secundária no laptop; frontal ↔ traseira no celular. */
   async switchCamera(video: HTMLVideoElement): Promise<void> {
     if (this.state.status !== 'ativa') return
-    
-    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
-    const nextFacing: CameraFacing = this.facing === 'user' ? 'environment' : 'user'
-    const nextKind = nextFacing === 'user' ? 'front' : 'back'
-    
     if (!navigator.mediaDevices?.getUserMedia) return
-    
+
+    const desktop = isDesktop()
     try {
-      // Garante que conhece as câmeras
       await this.discoverKnownCameras()
-      
-      // Tenta usar deviceId conhecido da câmera alvo
-      let videoConstraint: MediaTrackConstraints
-      const knownId = this.getKnownDeviceId(nextKind)
-      
-      if (knownId) {
-        videoConstraint = { deviceId: { exact: knownId } }
-      } else if (!isMobile) {
-        // Fallback: facingMode (pode pegar a errada, mas tenta)
-        videoConstraint = { facingMode: nextFacing }
-      } else {
-        videoConstraint = { facingMode: nextFacing }
-      }
-      
-      const newStream = await navigator.mediaDevices.getUserMedia({
+      // No laptop a troca é pelos deviceIds conhecidos, não por facingMode:
+      // assim a EOS Webcam Utility não volta a ser escolhida como "front".
+      const currentKind = desktop
+        ? (this.currentKind() ?? (this.facing === 'user' ? 'front' : 'back'))
+        : this.facing === 'user'
+          ? 'front'
+          : 'back'
+      const nextKind: CameraKind = currentKind === 'front' ? 'back' : 'front'
+      const nextFacing = facingForKind(nextKind)
+      const knownId = desktop ? this.getKnownDeviceId(nextKind) : null
+      const videoConstraint: MediaTrackConstraints = knownId
+        ? { deviceId: { exact: knownId } }
+        : { facingMode: nextFacing }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
         video: videoConstraint,
         audio: false,
       })
-      
-      // Sucesso: troca a stream no video element
-      video.srcObject = newStream
-      video.muted = true
-      video.playsInline = true
-      await video.play()
-      
-      // Para a stream antiga DEPOIS da nova estar rodando
-      this.stopTracks()
-      this.stream = newStream
-      
-      const track = newStream.getVideoTracks()[0]
-      track?.addEventListener('ended', () => {
-        this.setState({ status: 'interrompida' })
-      })
-      
-      // Memoriza deviceId real para próximas trocas
-      const actualDeviceId = track?.getSettings().deviceId
-      if (actualDeviceId && !this.deviceId) {
-        const existing = this.knownCameras.find(c => c.kind === nextKind)
-        if (existing) {
-          existing.deviceId = actualDeviceId
-        } else {
-          this.knownCameras.push({ deviceId: actualDeviceId, label: track.label || nextKind, kind: nextKind })
-        }
+      await this.attachStream(video, stream)
+
+      const track = stream.getVideoTracks()[0]
+      const actualId = track?.getSettings().deviceId
+      const realKind = kindForLabel(track?.label ?? '') ?? nextKind
+      if (actualId) {
+        this.rememberCamera(realKind, actualId, track?.label ?? realKind)
       }
-      
-      this.facing = nextFacing
+      const resolvedFacing = facingForKind(realKind)
+      this.facing = resolvedFacing
       this.setState({
         status: 'ativa',
-        facing: nextFacing,
-        mirroredPreview: nextFacing === 'user',
+        facing: resolvedFacing,
+        mirroredPreview: resolvedFacing === 'user',
       })
     } catch (err) {
       // Falhou: mantém a câmera original funcionando

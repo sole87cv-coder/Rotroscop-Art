@@ -107,6 +107,40 @@ describe('ClipRecorder (máquina de estados do contrato)', () => {
     expect(s.bytes).toBe(100)
   })
 
+  it('S5: anexa a track crua do microfone ao clipe e declara hasAudio', () => {
+    const audioTrack = { kind: 'audio', stop: vi.fn() } as unknown as MediaStreamTrack
+    const mic = {
+      getAudioTracks: () => [audioTrack],
+    } as unknown as MediaStream
+    const added: MediaStreamTrack[] = []
+    const canvasStream = {
+      getTracks: () => [],
+      getAudioTracks: () => added,
+      addTrack: (track: MediaStreamTrack) => {
+        added.push(track)
+      },
+    } as unknown as MediaStream
+    const deps: RecorderDeps = {
+      ...makeDeps(['video/webm']),
+      createStream: () => canvasStream,
+    }
+
+    const rec = new ClipRecorder(
+      document.createElement('canvas'),
+      deps,
+      undefined,
+      undefined,
+      mic,
+    )
+    expect(rec.start()).toBe(true)
+    // Mesma track, sem passar pelo AnalyserNode: som gravado intacto.
+    expect(added).toEqual([audioTrack])
+    expect(FakeRecorder.last?.stream).toBe(canvasStream)
+    const g = rec.state
+    if (g.status !== 'gravando') throw new Error('esperava gravando')
+    expect(g.hasAudio).toBe(true)
+  })
+
   it('sem formato suportado: start=false e estado erro', () => {
     const states: string[] = []
     const rec = new ClipRecorder(

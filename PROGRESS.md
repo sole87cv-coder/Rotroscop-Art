@@ -4,7 +4,7 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-- **Fase:** S0–S4 prontos; **S5 (Áudio reativo) aguarda aprovação**
+- **Fase:** S0–S4 prontos (tag `s4`); **S5 (Áudio reativo) implementado, aguardando validação no aparelho e tag `s5`**
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`)
 - **Data da última atualização:** 2026-11-29
 - **Roteiro oficial:** README.md §9 (checklist de sprints + regras de método)
@@ -168,9 +168,11 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 
 **Verificado em build/teste automatizado:**
 
-- typecheck, oxlint (0 warnings), **62/62 testes** (S2: 13 em
-  `tests/components.test.tsx` + 3 da barra de captura; S3/bugfix: 13 em
-  `tests/capture.test.ts`; S4: 3 em `tests/contracts.test.ts`), build ok
+- typecheck, oxlint (0 warnings), **83/83 testes** (S2: 13 em
+  `tests/components.test.tsx` + 3 da barra de captura; S3/bugfix: 14 em
+  `tests/capture.test.ts`; S4: 3 em `tests/contracts.test.ts` + 5 em
+  `tests/stageGestures.test.tsx`; câmera do laptop: 5 em `tests/camera.test.ts`;
+  S5: 7 em `tests/audio.test.ts` + 2 em `tests/loopAudio.test.ts`), build ok
 - Deploy Pages validado ao vivo: workflows `Rotroscopia_Art` #1–#6 verdes
   (#6 = fix do chip de salvamento, 33 s);
   fontes `Syne-var.ttf`/`Inter-var.ttf` respondem **200** em
@@ -186,7 +188,20 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   (no demo o botão nem aparece; lógica e atributo `disabled` prontos)
 - Gravação em aparelho real (codec/limite podem diferir do desktop)
 
-**Não feito (próximos sprints):** áudio S5, importação S6, estabilização S7.
+**Implementado nesta sessão (S5, sem tag ainda):**
+- `src/audio/analyzer.ts` + `src/audio/modulation.ts` + uniforms nos shaders:
+  4 bandas, centroide, fluxo espectral, matriz e cenas já rodavam.
+- Corrigido: com **Escuta 0** o loop passava o frame real aos shaders (traço,
+  água e grão mudavam com o som) — agora passa `getIdleAudioFrame()`.
+- Corrigido: trocar cena não limpava o attack/release das rotas —
+  `clearModulationState()` passa a ser chamado em `handleAudioSceneChange`.
+- Corrigido: o clipe saía sem áudio — `ClipRecorder` recebe a stream do mic
+  e anexa a track crua (sem processamento); `hasAudio` reflete a presença;
+  CaptureBar mostra "sem som" quando o mic não foi concedido.
+- Corrigido: a stream do microfone não era liberada na desmontagem — agora
+  `audioStreamRef` para as tracks no cleanup.
+
+**Não feito (próximos sprints):** importação S6, estabilização S7.
 
 ## Decisões registradas nesta sessão
 
@@ -203,10 +218,17 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 
 1. S2 aprovado (inclui validação em aparelho real) ✓ · S3 concluído (tag
    `s3`) · S4 concluído (tag `s4`) · bugfix do salvamento no Android publicado (run #6) ✓
-2. Amanhã, no celular via Pages: confirmar que o **chip de arquivo** salva
+2. **S4 reverificado nesta sessão:** `useStageGestures` tem testes de 300 ms,
+   500 ms, swipe 60 px, safe area 32 px e bloqueio com sheet aberto
+   (`tests/stageGestures.test.tsx`); a gravação não desliga gestos (o hook só
+   usa `enabled`). Falta a confirmação física no celular via Pages.
+3. Amanhã, no celular via Pages: confirmar que o **chip de arquivo** salva
    de verdade (compartilhar/Downloads), foto com marca @V1suart, e medir
    fps reais com câmera ao vivo (não-demo); testar **Modo Palco** (toque longo 300 ms entra, 500 ms/swipe 60 px sai)
-3. **S5** (aguardando aprovação): Áudio reativo — AnalyserNode 4 bandas + centroide + fluxo espectral, matriz fonte→destino; Escuta 0 não altera imagem; som gravado intacto
+4. **S5** (implementado, aguardando aparelho + tag `s5`): no laptop/celular,
+   gravar clipe com fala e conferir que o som está intacto no arquivo;
+   comparar o visor com Escuta 0 e microfone ligado vs. tampado — tem de ser
+   o mesmo quadro; conferir que a Cena troca sem "salto" de parâmetro.
 4. Paletas: hex ainda [proposta]; share em iOS a validar na matriz §6
 
 ## Como voltar

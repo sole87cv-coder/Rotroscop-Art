@@ -111,25 +111,31 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
         if (!frozen) effectTime += dtSec
         // com frozen, effectTime não avança: linhas e água congelam (determinismo)
 
-        // S5: Inicializa áudio se stream disponível e ainda não inicializado
-        if (audioStream && !audioInitialized) {
-          const ok = await initAudioAnalyzer(audioStream)
-          if (ok) audioInitialized = true
-        }
-
-        // S5: Pega frame de áudio e aplica modulação
-        let audioFrame: AudioFrame | undefined
-        if (audioInitialized && isAudioActive()) {
-          audioFrame = getAudioFrame()
-        } else {
-          audioFrame = getIdleAudioFrame()
-        }
-
+        // S5: Escuta 0 = áudio NUNCA entra nem nos parâmetros nem nos shaders.
+        // O pipeline tem uniforms de áudio (traço/água/grão), então com
+        // Escuta 0 ele precisa receber o frame ocioso — não o som capturado.
         const listenLevel = getListenLevel()
         const scene = getAudioScene()
-        const modulatedParams = listenLevel > 0
-          ? applyModulation(params, audioFrame, scene, listenLevel, dtMs)
-          : params
+        let audioFrame: AudioFrame = getIdleAudioFrame()
+        let modulatedParams = params
+
+        if (listenLevel > 0) {
+          // Inicializa o AnalyserNode apenas quando há Escuta ativa.
+          if (audioStream && !audioInitialized) {
+            const ok = await initAudioAnalyzer(audioStream)
+            if (ok) audioInitialized = true
+          }
+          if (audioInitialized && isAudioActive()) {
+            audioFrame = getAudioFrame()
+          }
+          modulatedParams = applyModulation(
+            params,
+            audioFrame,
+            scene,
+            listenLevel,
+            dtMs,
+          )
+        }
 
         pipeline.renderFrame(source, modulatedParams, dtSec, effectTime, audioFrame)
         if (photoCb) {

@@ -1,0 +1,131 @@
+/**
+ * S5 — Aceite "Escuta 0 não altera a imagem": o pipeline tem uniforms de
+ * áudio, então o frame ocioso precisa chegar a ele quando Escuta está em 0.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { getAudioFrame, getIdleAudioFrame } from '../src/audio/analyzer'
+import type { AudioFrame, AudioScene, EffectParams } from '../src/contracts'
+import { DEFAULT_EFFECT_PARAMS } from '../src/contracts'
+import type { EffectPipeline } from '../src/effect/pipeline'
+import { startRenderLoop, type LoopHandle } from '../src/effect/loop'
+
+vi.mock('../src/audio/analyzer', () => {
+  const idle: AudioFrame = {
+    rms: 0,
+    peak: 0,
+    bands: { sub: 0, low: 0, mid: 0, high: 0 },
+    centroidHz: 0,
+    onsetFlow: 0,
+    phase: 'silencio',
+    bpm: { value: null, locked: false, factor: 1 },
+    timestampMs: 0,
+  }
+  const loud: AudioFrame = {
+    ...idle,
+    rms: 1,
+    peak: 1,
+    bands: { sub: 1, low: 1, mid: 1, high: 1 },
+    phase: 'climax',
+  }
+  return {
+    initAudioAnalyzer: vi.fn(async () => true),
+    stopAudioAnalyzer: vi.fn(),
+    isAudioActive: vi.fn(() => true),
+    getAudioFrame: vi.fn(() => loud),
+    getIdleAudioFrame: vi.fn(() => idle),
+  }
+})
+
+const scene: AudioScene = {
+  id: 'teste',
+  name: 'Teste',
+  routes: [
+    {
+      source: 'rms',
+      target: 'water',
+      amount: 0.5,
+      direction: 1,
+      curve: 'linear',
+      attackMs: 0,
+      releaseMs: 0,
+      min: 0,
+      max: 100,
+    },
+  ],
+}
+
+let frameCb: FrameRequestCallback | null = null
+let loop: LoopHandle | null = null
+
+beforeEach(() => {
+  frameCb = null
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    frameCb = cb
+    return 1
+  })
+  vi.stubGlobal('cancelAnimationFrame', vi.fn())
+})
+
+afterEach(() => {
+  loop?.stop()
+  loop = null
+  vi.unstubAllGlobals()
+})
+
+function makePipeline() {
+  const renderFrame = vi.fn()
+  const pipeline = {
+    canvas: document.createElement('canvas'),
+    isContextLost: false,
+    setSize: vi.fn(),
+    renderFrame,
+    resetMemories: vi.fn(),
+    dispose: vi.fn(),
+  }
+  return { pipeline: pipeline as unknown as EffectPipeline, renderFrame }
+}
+
+describe('loop × áudio', () => {
+  it('Escuta 0: shaders recebem frame ocioso e parâmetros intactos', async () => {
+    const { pipeline, renderFrame } = makePipeline()
+    loop = startRenderLoop({
+      pipeline,
+      getSource: () => document.createElement('video'),
+      getParams: () => ({ ...DEFAULT_EFFECT_PARAMS }),
+      getLevelChoice: () => 'leve',
+      getListenLevel: () => 0,
+      getAudioScene: () => scene,
+      audioStream: {} as MediaStream,
+    })
+    if (!frameCb) throw new Error('loop não agendou quadro')
+    await frameCb(performance.now() + 16)
+
+    const params = renderFrame.mock.calls[0]?.[1] as EffectParams
+    const audio = renderFrame.mock.calls[0]?.[4] as AudioFrame
+    expect(params).toEqual(DEFAULT_EFFECT_PARAMS)
+    expect(audio).toEqual(getIdleAudioFrame())
+    expect(audio.rms).toBe(0)
+  })
+
+  it('Escuta 100: aplica modulação e entrega o frame real aos shaders', async () => {
+    const { pipeline, renderFrame } = makePipeline()
+    loop = startRenderLoop({
+      pipeline,
+      getSource: () => document.createElement('video'),
+      getParams: () => ({ ...DEFAULT_EFFECT_PARAMS }),
+      getLevelChoice: () => 'leve',
+      getListenLevel: () => 100,
+      getAudioScene: () => scene,
+      audioStream: {} as MediaStream,
+    })
+    if (!frameCb) throw new Error('loop não agendou quadro')
+    await frameCb(performance.now() + 16)
+
+    const params = renderFrame.mock.calls[0]?.[1] as EffectParams
+    const audio = renderFrame.mock.calls[0]?.[4] as AudioFrame
+    expect(audio).toEqual(getAudioFrame())
+    expect(audio.rms).toBe(1)
+    expect(params.water).toBeGreaterThan(DEFAULT_EFFECT_PARAMS.water)
+  })
+})

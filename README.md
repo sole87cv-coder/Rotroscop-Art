@@ -34,8 +34,10 @@ filtro de rede social.
 Crédito: marca **@V1suart** discreta no visor e queimada nas fotos PNG; o
 vídeo não leva marca (é o canvas cru do efeito).
 
-> **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ · S4 ✅ (tags `s0`…`s4`) · próximo:
-> **S5 — Áudio reativo** ⬜ (aguardando aprovação).
+> **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ · S4 ✅ (tags `s0`…`s4`) ·
+> **S5 — Áudio reativo** implementado e verificado por testes automatizados;
+> falta validar no aparelho e criar a tag `s5` (a checklist abaixo só marca ✅
+> depois disso).
 > Roteiro fixo e método obrigatório: [seção 9](#9-roteiro-fixo-sprints-e-método).
 > Se você é outra pessoa ou outra IA: leia a seção 9 **antes** de tocar em
 > qualquer arquivo. Não invente passos.
@@ -83,10 +85,15 @@ vídeo não leva marca (é o canvas cru do efeito).
   câmera sintética do Chromium e permissão automática — ótimo para desenvolver
   o pipeline do efeito.
 - **Webcam HD do laptop (teste local com imagem real):** `npm run test:webcam`
-  abre Chrome/Edge com a câmera integrada (`HD User Facing`) e permissão
-  auto-concedida — sem pop-up, sem HTTPS. Para escolher outra câmera, o app
-  usa `facingMode` (botão dianteira/traseira no visor); a seleção por
-  dispositivo específico no desktop é o `?cam=` (já disponível).
+  abre Chrome/Edge com permissão auto-concedida — sem pop-up, sem HTTPS.
+  No laptop a ordem é fixa: **HD User Facing é a câmera principal** (abre
+  primeiro, com espelho na prévia) e **EOS Webcam Utility é a secundária**.
+  O botão de trocar câmera no topo do visor alterna
+  `HD User Facing → EOS Webcam Utility → HD User Facing` pelos `deviceId`
+  exatos dos rótulos — não por `facingMode`, que no desktop pode escolher a
+  câmera errada. Para forçar uma pelo nome, use `?cam=HD%20User%20Facing` ou
+  `?cam=EOS%20Webcam%20Utility` na URL. No celular continua valendo
+  frontal/traseira por `facingMode`.
 - **Publicar:** `dist/` é 100% estático. Qualquer hospedagem serve
   (GitHub Pages, Netlify, Vercel). HTTPS é obrigatório para a câmera.
 - **Site de testes e diagnósticos (GitHub Pages):**
@@ -223,8 +230,16 @@ responsável aprovar o próximo.
 - [ ] **S5 — Áudio reativo** · AnalyserNode com 4 bandas + centroide + fluxo
       espectral, matriz fonte→destino (água, sonho, movimento, espessura, grão),
       cenas; controle de Escuta (padrão 0) e botão invisível se não suportado.
-      _Aceite:_ cada fonte/destino verificado; Escuta 0 não altera a imagem;
-      som gravado intacto.
+      _Implementado:_ `src/audio/` + uniforms nos shaders de traço/água/grão;
+      troca de cena limpa o attack/release; **Escuta 0 entrega frame ocioso aos
+      shaders** (não altera imagem mesmo com microfone ligado); o clipe anexa a
+      track crua do microfone — sem AnalyserNode no caminho — e mostra "sem som"
+      quando não há mic.
+      _Aceite automatizado:_ 10 fontes e 9 alvos da matriz, bandas/centroide/fluxo,
+      Escuta 0 e áudio no clipe verificados em `tests/audio.test.ts`,
+      `tests/loopAudio.test.ts`, `tests/capture.test.ts`.
+      _Falta:_ confirmar no aparelho (som ouvido no clipe, Escuta 0 visualmente
+      idêntica) e marcar a tag `s5`.
 - [ ] **S6 — Importação** · vídeo local processado no mesmo pipeline do
       efeito.
       _Aceite:_ arquivo original intacto.

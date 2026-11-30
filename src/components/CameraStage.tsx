@@ -17,6 +17,7 @@ import { loadSettings } from '../settings/settingsStore'
 import { useEffectControls } from '../hooks/useEffectControls'
 import { ClipRecorder, recorderSupported } from '../capture/recorder'
 import { buildCaptureFilename } from '../capture/filenames'
+import { clearModulationState } from '../audio/modulation'
 import { saveCapture } from '../capture/saveFile'
 import { useStageGestures } from '../hooks/useStageGestures'
 import ControlsSheet from './ControlsSheet'
@@ -67,12 +68,15 @@ export default function CameraStage() {
 
   // S5: áudio
   const [audioStream, setAudioStream] = useState<MediaStream | null>(null)
+  const audioStreamRef = useRef<MediaStream | null>(null)
   const [audioSupported, setAudioSupported] = useState(false)
   const [listen, setListen] = useState(0)
   const [audioSceneId, setAudioSceneId] = useState(DEFAULT_SCENES[0]!.id)
   const audioScene = DEFAULT_SCENES.find((s) => s.id === audioSceneId) ?? DEFAULT_SCENES[0]!
 
   const handleAudioSceneChange = (id: string) => {
+    // Rotas da cena anterior não podem vazar attack/release para a nova.
+    clearModulationState()
     setAudioSceneId(id)
   }
 
@@ -149,6 +153,9 @@ export default function CameraStage() {
       loopRef.current?.stop()
       loopRef.current = null
       controller.stop()
+      // S5: a stream do microfone também é resource nosso — liberar na saída.
+      audioStreamRef.current?.getTracks().forEach((track) => track.stop())
+      audioStreamRef.current = null
       pipelineRef.current?.dispose()
       pipelineRef.current = null
       controllerRef.current = null
@@ -198,6 +205,7 @@ export default function CameraStage() {
     if (audioSupported && !audioStream) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        audioStreamRef.current = stream
         setAudioStream(stream)
       } catch {
         // sem microfone: continua sem áudio
@@ -274,17 +282,23 @@ export default function CameraStage() {
       recorderRef.current = null
       return
     }
-    const next = new ClipRecorder(canvas, undefined, setCapture, (blob, meta) => {
-      // guarda o clipe; o salvamento acontece no toque do chip (ativação real)
-      lastFileRef.current = { blob, filename: meta.filename, mime: meta.mime }
-    })
+    const next = new ClipRecorder(
+      canvas,
+      undefined,
+      setCapture,
+      (blob, meta) => {
+        // guarda o clipe; o salvamento acontece no toque do chip (ativação real)
+        lastFileRef.current = { blob, filename: meta.filename, mime: meta.mime }
+      },
+      audioStream,
+    )
     if (next.start()) {
       recorderRef.current = next
       loopRef.current?.setRecordingLock(true)
     } else {
       setCapture(next.state)
     }
-  }, [])
+  }, [audioStream])
 
   const recording =
     capture.status === 'gravando' || capture.status === 'finalizando'

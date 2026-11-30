@@ -88,6 +88,12 @@ export default function CaptureBar({
         </span>
       )}
 
+      {recording && !state.hasAudio && (
+        <span className={styles.status} role="status">
+          sem som
+        </span>
+      )}
+
       {saved && (
         <button
           type="button"

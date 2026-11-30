@@ -106,7 +106,7 @@ function getTargetLimit(target: ModTarget): { min: number; max: number } {
     case 'water':
       return EFFECT_LIMITS.water
     case 'dreamTime':
-      return EFFECT_LIMITS.abstraction // dreamTime usa abstraction limit? Não, tem seu próprio
+      return EFFECT_LIMITS.dreamTime
     case 'lineMotion':
       return EFFECT_LIMITS.lineMotion
     case 'traceThickness':
