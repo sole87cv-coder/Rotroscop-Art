@@ -575,7 +575,13 @@ return (
         <canvas
           ref={canvasRef}
           className={styles.canvas}
-          style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
+          style={{
+            transform: mirrored ? 'scaleX(-1)' : undefined,
+            // S8: no vídeo importado o quadro inteiro cabe na tela (barras da
+            // cor do palco quando a proporção não bate). Câmera/demo seguem
+            // preenchendo como antes — o visual aprovado não muda.
+            objectFit: importState.status === 'pronto' ? 'contain' : undefined,
+          }}
         />
       )}
 

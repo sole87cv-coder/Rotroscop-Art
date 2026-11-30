@@ -129,6 +129,8 @@ describe('S6 na interface', () => {
     // Escuta sobe no vídeo importado: com 0 a imagem ficaria parada.
     expect(mockLoopOptions?.getListenLevel?.()).toBe(100)
     expect(stopLoop).not.toHaveBeenCalled()
+    // S8: o vídeo importado cabe inteiro na tela, sem cortar as bordas.
+    expect((document.querySelector('canvas') as HTMLCanvasElement).style.objectFit).toBe('contain')
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair do vídeo importado' }))
     await waitFor(() => {
@@ -138,6 +140,7 @@ describe('S6 na interface', () => {
     expect(mockLoopOptions?.getAudioVideo?.()).toBeNull()
     // Saiu do vídeo: Escuta volta ao que o usuário tinha (0) — visual aprovado.
     expect(mockLoopOptions?.getListenLevel?.()).toBe(0)
+    expect((document.querySelector('canvas') as HTMLCanvasElement).style.objectFit).toBe('')
     expect(stopLoop).toHaveBeenCalledTimes(1)
   })
 

@@ -4,10 +4,11 @@ App web mobile que transforma, ao vivo, o que a câmera do celular vê em
 animação com aparência de rotoscopia artesanal onírica: linhas que respiram,
 aquarela viva e imagem que escuta o som.
 
-> **PROJETO CONCLUÍDO (2026-11-30).** S0–S7 ✅ aprovados pelo V1su4rt no
-> Realme C67; tag `s7` e ajuste final de texto já publicados no `main`. Sem
-> teste pendente, sem sprint em andamento. Estado final em
-> [§9](#9-roteiro-fixo-sprints-e-método) e no `PROGRESS.md`.
+> **Versão entregue (2026-11-30):** S0–S7 ✅ aprovados pelo V1su4rt no Realme
+> C67, tag `s7` e acabamentos no `main`. Por pedido dele, o **S8 🟡** está
+> aberto só para o vídeo importado caber inteiro na tela (vertical ou
+> horizontal). Tag `s8` sai somente após o aceite no aparelho. Ver
+> [§9](#9-roteiro-fixo-sprints-e-método) e `PROGRESS.md`.
 
 Índice:
 [1. Propósito](#1-propósito) ·
@@ -44,6 +45,9 @@ vídeo não leva marca (é o canvas cru do efeito).
 > teste de 10 min com gravação + áudio e os 10 ciclos de câmera+microfone,
 > sem vazamento. Corrigidos os vazamentos de tracks e refinada a interface
 > (tela cheia, saída visível, menu sutil, Abrir Lienzo, assinatura).
+> **S8 — Enquadramento 🟡 (sprint atual):** vídeo importado cabe inteiro na
+> tela, com barras pretas quando a proporção do arquivo não bate com o
+> aparelho; câmera e demo continuam preenchendo como antes.
 > Legenda e ritual em [§9](#9-roteiro-fixo-sprints-e-método).
 > **Visual aprovado (2026-11-29):** o V1su4rt confirmou que o efeito de
 > rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,
@@ -400,6 +404,22 @@ tag quando o responsável confirmar no aparelho.
        "Lienzo é uma tela já desenhada: o efeito roda sem câmera nem microfone."
        O código da fonte sintética, os controles, o efeito e o fluxo aprovado
        seguem idênticos — só texto. A tag `s7` não foi reescrita.
+ - [ ] 🟡 **S8 — Enquadramento do vídeo importado (sprint atual)** · pedido do
+       V1su4rt em 2026-11-30: "o vídeo se adapte à tela vertical ou horizontal
+       para o tamanho de cada aparelho, para não vazar a imagem".
+       O canvas do vídeo importado usa `object-fit: contain`: o quadro inteiro
+       aparece e a sobra vira barras da cor do palco. Virar o celular basta —
+       o CSS se ajusta sozinho, sem recarregar. **Câmera, demo, Modo Palco e
+       Escuta 0 continuam iguais** (ainda `cover`). A foto PNG exportada
+       continua no formato original do vídeo, sem corte e sem barras, por
+       decisão do próprio V1su4rt. Teste em `tests/importUi.test.tsx` cobre
+       `contain` ao importar e a volta ao normal ao sair.
+       _Verificado no laptop/navegador (não no celular):_ typecheck ✅,
+       lint ✅, **118/118 testes**, build ✅; com um clipe horizontal real
+       (910×512) a 390×844 o canvas calculou `object-fit: contain`, continuou
+       `contain` depois de virar para 844×390 e voltou a `cover` ao sair —
+       0 erros de console e 0 requisições falhas. **Aceite no Realme C67
+       pendente**; a tag `s8` só entra depois.
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 

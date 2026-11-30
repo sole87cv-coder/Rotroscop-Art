@@ -4,15 +4,16 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-> **Projeto concluído em 2026-11-30.** As seções históricas abaixo registram
-> o que estava "pendente" naquele dia. Onde elas dizem "falta aceite" ou
-> "tag não criada", o desfecho final está sempre neste topo — não reescrevi
-> o histórico.
+> **Versão entregue em 2026-11-30; S8 🟡 aberto por novo pedido.** As seções
+> históricas abaixo registram o que estava "pendente" naquele dia. Onde elas
+> dizem "falta aceite" ou "tag não criada", o desfecho final está sempre neste
+> topo — não reescrevi o histórico.
 
 - **Fase:** S0–S7 ✅ (tags `s0`…`s7`); **cor/pingos reativos ✅** (acréscimo ao
   S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) ✅**
   fechado com tag `s7`: auditoria de vazamento corrigida, interface refinada e
-  aceite no aparelho. 118/118 testes verdes.
+  aceite no aparelho. **S8 (Enquadramento) 🟡** em andamento — vídeo importado
+  cabe inteiro na tela; falta aceite no celular. 118/118 testes verdes.
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`), S6 (tag `s6`), S7 (tag `s7`)
 - **Aceite humano no aparelho (V1su4rt, 2026-11-30):** todos os testes feitos
   fisicamente até o S7 foram aprovados por ele no **Realme C67**, incluindo
@@ -471,6 +472,32 @@ em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
   `createDemoPattern`, `handleStart('demo')`, efeito, controles e fluxo seguem
   idênticos; a tag `s7` não foi reescrita (sem force push). Testes atualizados
   para o rótulo novo.
+
+## Feito no S8 (2026-11-30)
+
+- **Pedido do V1su4rt:** no vídeo importado, a imagem deve se adaptar à tela
+  vertical ou horizontal de cada aparelho "para não vazar a imagem".
+- **Solução em linguagem simples:** é como colocar uma foto dentro de uma
+  moldura maior — ela aparece inteira e o que sobra vira barras da cor do
+  palco. Antes o canvas preenchia a tela (`cover`) e cortava as bordas de um
+  vídeo horizontal no celular na vertical.
+- **Código:** `src/components/CameraStage.tsx` passa `object-fit: contain` ao
+  canvas **só** quando `importState.status === 'pronto'`. Girar o aparelho
+  basta: o CSS se ajusta sozinho, sem recarregar nem recriar buffers. Câmera,
+  demo, Palco e Escuta 0 seguem com `cover` — o visual aprovado não muda.
+- **Foto PNG:** por decisão do próprio V1su4rt, continua no formato original
+  do vídeo, sem corte e sem barras. O clipe gravado também segue o quadro
+  inteiro (o `captureStream` lê o buffer, não o CSS).
+- **Teste:** `tests/importUi.test.tsx` confere `contain` ao importar e a volta
+  ao normal ao sair do vídeo.
+- **Verificado no laptop/navegador (não no aparelho):** 118/118 testes,
+  typecheck ✅, lint ✅, build ✅. Clipe horizontal real (buffer 910×512)
+  importado a 390×844: `object-fit: contain`; virei para 844×390 e continuou
+  `contain`; ao tocar em sair voltou a `cover`. 0 erros de console e 0
+  requisições falhas. Nenhum número foi medido no celular — o Realme C67
+  ainda não foi testado nesta mudança.
+- **Aceite:** 🟡 pendente no Realme C67. A tag `s8` só é criada depois do
+  "tudo certo" dele — nunca antes.
 
 ## Decisões registradas nesta sessão
 
