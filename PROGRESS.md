@@ -277,6 +277,11 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 - Regra permanente acrescentada ao README §9 (item 9): README + PROGRESS
   atualizados no mesmo dia; marcar a fase é o ritual de conclusão de cada
   etapa, com os estados ✅ concluído / 🟡 pronto para aparelho / ⬜ não iniciado.
+- **Visual aprovado pelo V1su4rt em 2026-11-29:** "o efeito visual de
+  rotroscopia está muito bom; é o efeito desejado". Virou regra 10 do README
+  §9 e regra no `AGENTS.md`: pode aprimorar, mas preservar a mesma lógica
+  visual (traço/água/grão, paletas, padrões, Palco, Escuta 0 intacta).
+  Referência congelada: build `index-DgCSKQ_1.js` / commit `7281855`.
 - Workflow duplicado `deploy.yml` removido: usava Node 20, incompatível com
   Vitest 5 (`undici` quebra ao iniciar os workers) — falhava no step Test a
   cada push e competia com `pages.yml` pelo mesmo `concurrency.group: pages`.
@@ -285,7 +290,8 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   auto-cleanup; sem isso o DOM acumula entre testes)
 - Palco omitido no S2 (S4); botão de troca de câmera virou ícone quadrado
   conforme design travado
-- Paletas: hex continuam [proposta] até aprovação do responsável
+- Paletas: o conjunto atual passa a fazer parte do visual aprovado em
+  2026-11-29; trocar hex exige permissão (README §9, regra 10)
 
 ## Pendências / próximos passos
 
@@ -302,10 +308,18 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
    gravar clipe com fala e conferir que o som está intacto no arquivo;
    comparar o visor com Escuta 0 e microfone ligado vs. tampado — tem de ser
    o mesmo quadro; conferir que a Cena troca sem "salto" de parâmetro.
-4. Paletas: hex ainda [proposta]; share em iOS a validar na matriz §6
+4. Paletas aprovadas como parte do visual; share em iOS a validar na matriz §6
 
 ## Como voltar
 
 - `git log --oneline` → `git revert <commit>`; tags: `s0`, `s1`, `s2`, `s3`, `s4`
 - Deploy: cada push na `main` publica em
   https://sole87cv-coder.github.io/Rotroscop-Art/ (workflow Rotroscopia_Art)
+
+## Encerramento da sessão (2026-11-29)
+
+- Sessão fechada por pedido do V1su4rt. Efeito visual aprovado e registrado no
+  README §9 (regra 10), no `AGENTS.md` e acima.
+- S5/S6 🟡: código pronto e publicado, sem aceite no aparelho; tags `s5`/`s6`
+  **não criadas**. Na próxima sessão, começar pelo checklist de teste no
+  celular desta seção antes de qualquer mudança de aparência.

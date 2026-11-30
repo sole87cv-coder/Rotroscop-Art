@@ -39,6 +39,9 @@ vídeo não leva marca (é o canvas cru do efeito).
 > publicado e com testes verdes; **prontos para o teste no celular**. Só depois
 > do aceite no aparelho viram ✅ e recebem as tags `s5`/`s6`. Legenda e ritual
 > de conclusão em [§9](#9-roteiro-fixo-sprints-e-método).
+> **Visual aprovado (2026-11-29):** o V1su4rt confirmou que o efeito de
+> rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,
+> mas a lógica visual que ele gostou fica preservada — ver regra 10 em [§9](#9-roteiro-fixo-sprints-e-método).
 > Roteiro fixo e método obrigatório: [seção 9](#9-roteiro-fixo-sprints-e-método).
 > Se você é outra pessoa ou outra IA: leia a seção 9 **antes** de tocar em
 > qualquer arquivo. Não invente passos.
@@ -131,9 +134,8 @@ câmera ──▶ efeito WebGL2 ──▶ tela (pré-visualização)
 O loop de renderização vive fora do React. O React mostra controles e recebe
 métricas. Tudo é processado no aparelho, localmente.
 
-> Estado atual: câmera, efeito ao vivo e controles implementados (S1, S2).
-> Faltam captura (S3), Palco (S4), áudio (S5) e importação (S6) — tudo na
-> ordem da seção 9; os contratos abaixo já travam suas interfaces.
+> Estado atual: câmera, efeito ao vivo, captura, Palco, áudio e importação
+> implementados; falta o aceite no aparelho de S5/S6, na ordem da seção 9.
 
 ## 5. Cada pasta
 
@@ -318,6 +320,13 @@ tag quando o responsável confirmar no aparelho.
    decisão, regra de método ou resultado de teste entra no README e no
    `PROGRESS.md` **no mesmo dia**, antes de fechar a sessão. Marcar a fase no
    §9 é o ritual de conclusão de cada etapa — nunca ficar para "depois".
+10. **O visual atual é a linha de base aprovada:** em 2026-11-29 o V1su4rt
+    disse que o efeito de rotoscopia está ótimo e é **o efeito desejado**.
+    Aprimorar pode; trocar essa lógica visual, não. Preserve o jeito atual de
+    traço/água/grão, as paletas, os padrões dos controles, o Palco e o
+    comportamento de **Escuta 0 não mexer na imagem**. Toda mudança de
+    aparência é comparada com o build de referência `index-DgCSKQ_1.js`
+    (commit `7281855`); se houver dúvida, pergunte antes de mexer.
 
 ## 10. Contratos em linguagem comum
 
