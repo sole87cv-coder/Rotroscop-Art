@@ -33,6 +33,8 @@ export interface LoopOptions {
   onSample?: (sample: PerfSample) => void
   /** Stream de áudio do microfone (opcional). Se fornecido, inicializa análise. */
   audioStream?: MediaStream | null
+  /** Leitura ao vivo da stream — permite mic concedido depois do loop começar. */
+  getAudioStream?: () => MediaStream | null
   /** Nível de Escuta 0–100 (do Settings). */
   getListenLevel: () => number
   /** Cena de áudio ativa. */
@@ -45,7 +47,7 @@ type RvfcWindow = Window & {
 }
 
 export function startRenderLoop(opts: LoopOptions): LoopHandle {
-  const { pipeline, getSource, getParams, getLevelChoice, audioStream, getListenLevel, getAudioScene } = opts
+  const { pipeline, getSource, getParams, getLevelChoice, audioStream, getAudioStream, getListenLevel, getAudioScene } = opts
   const meter = new FpsMeter()
   const adaptive = new AdaptiveController('leve')
   let effectTime = 0
@@ -60,6 +62,7 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
   let photoCb: ((blob: Blob | null) => void) | null = null
   let copyCanvas: HTMLCanvasElement | null = null
   let audioInitialized = false
+  let audioInitializing = false
 
   // Snapshot no MESMO task do renderFrame: com preserveDrawingBuffer=false
   // o buffer só é limpo na composição — drawImage aqui é seguro e barato.
@@ -120,10 +123,17 @@ export function startRenderLoop(opts: LoopOptions): LoopHandle {
         let modulatedParams = params
 
         if (listenLevel > 0) {
-          // Inicializa o AnalyserNode apenas quando há Escuta ativa.
-          if (audioStream && !audioInitialized) {
-            const ok = await initAudioAnalyzer(audioStream)
-            if (ok) audioInitialized = true
+          // Inicializa o AnalyserNode apenas quando há Escuta ativa. A stream
+          // é lida no getter: o mic pode ser concedido depois do loop começar.
+          const stream = getAudioStream?.() ?? audioStream
+          if (stream && !audioInitialized && !audioInitializing) {
+            audioInitializing = true
+            try {
+              const ok = await initAudioAnalyzer(stream)
+              if (ok) audioInitialized = true
+            } finally {
+              audioInitializing = false
+            }
           }
           if (audioInitialized && isAudioActive()) {
             audioFrame = getAudioFrame()

@@ -260,6 +260,12 @@ tag quando o responsável confirmar no aparelho.
       _Aceite automatizado:_ 10 fontes e 9 alvos da matriz, bandas/centroide/fluxo,
       Escuta 0 e áudio no clipe verificados em `tests/audio.test.ts`,
       `tests/loopAudio.test.ts`, `tests/capture.test.ts`.
+      _Corrigido em 2026-11-29:_ o loop guardava o valor de **Escuta** no
+      instante em que começava (0). Mesmo subindo o slider depois, o efeito
+      continuava com 0 — a imagem não reagia ao mic. Agora Escuta, cena e
+      stream do mic são lidas **ao vivo a cada quadro**.
+      _Como testar:_ abra a alça **Controles** e suba **Escuta** para 60–80;
+      com Escuta 0 a imagem deve ficar idêntica (isso é o contrato, não bug).
       _Status:_ **🟡 código completo e publicado; aceite no aparelho pendente.**
       Falta confirmar no celular (som ouvido no clipe, Escuta 0 visualmente
       idêntica) para marcar ✅ e criar a tag `s5`.

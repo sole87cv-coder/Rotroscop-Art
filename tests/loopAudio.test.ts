@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getAudioFrame, getIdleAudioFrame } from '../src/audio/analyzer'
+import { getAudioFrame, getIdleAudioFrame, initAudioAnalyzer } from '../src/audio/analyzer'
 import type { AudioFrame, AudioScene, EffectParams } from '../src/contracts'
 import { DEFAULT_EFFECT_PARAMS } from '../src/contracts'
 import type { EffectPipeline } from '../src/effect/pipeline'
@@ -60,6 +60,7 @@ let loop: LoopHandle | null = null
 
 beforeEach(() => {
   frameCb = null
+  vi.mocked(initAudioAnalyzer).mockClear()
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
     frameCb = cb
     return 1
@@ -102,7 +103,7 @@ describe('loop × áudio', () => {
     await frameCb(performance.now() + 16)
 
     const params = renderFrame.mock.calls[0]?.[1] as EffectParams
-    const audio = renderFrame.mock.calls[0]?.[4] as AudioFrame
+    const audio = renderFrame.mock.calls[0]![4] as AudioFrame
     expect(params).toEqual(DEFAULT_EFFECT_PARAMS)
     expect(audio).toEqual(getIdleAudioFrame())
     expect(audio.rms).toBe(0)
@@ -123,9 +124,61 @@ describe('loop × áudio', () => {
     await frameCb(performance.now() + 16)
 
     const params = renderFrame.mock.calls[0]?.[1] as EffectParams
-    const audio = renderFrame.mock.calls[0]?.[4] as AudioFrame
+    const audio = renderFrame.mock.calls[0]![4] as AudioFrame
     expect(audio).toEqual(getAudioFrame())
     expect(audio.rms).toBe(1)
     expect(params.water).toBeGreaterThan(DEFAULT_EFFECT_PARAMS.water)
+  })
+
+  it('Escuta ajustada DEPOIS do início chega ao loop sem recriá-lo', async () => {
+    const { pipeline, renderFrame } = makePipeline()
+    let listen = 0
+    loop = startRenderLoop({
+      pipeline,
+      getSource: () => document.createElement('video'),
+      getParams: () => ({ ...DEFAULT_EFFECT_PARAMS }),
+      getLevelChoice: () => 'leve',
+      getListenLevel: () => listen,
+      getAudioScene: () => scene,
+      audioStream: {} as MediaStream,
+    })
+    if (!frameCb) throw new Error('loop não agendou quadro')
+    await frameCb(performance.now() + 16)
+    expect((renderFrame.mock.calls[0]![4] as AudioFrame).rms).toBe(0)
+
+    listen = 80 // usuário subiu o slider com o app já rodando
+    const next = frameCb
+    if (!next) throw new Error('loop não reagendou quadro')
+    await next(performance.now() + 32)
+
+    expect((renderFrame.mock.calls[1]![4] as AudioFrame).rms).toBe(1)
+    expect((renderFrame.mock.calls[1]![1] as EffectParams).water)
+      .toBeGreaterThan(DEFAULT_EFFECT_PARAMS.water)
+  })
+
+  it('microfone concedido depois do início é aceito pelo mesmo loop', async () => {
+    const { pipeline, renderFrame } = makePipeline()
+    let stream: MediaStream | null = null
+    loop = startRenderLoop({
+      pipeline,
+      getSource: () => document.createElement('video'),
+      getParams: () => ({ ...DEFAULT_EFFECT_PARAMS }),
+      getLevelChoice: () => 'leve',
+      getListenLevel: () => 100,
+      getAudioScene: () => scene,
+      getAudioStream: () => stream,
+    })
+    if (!frameCb) throw new Error('loop não agendou quadro')
+    await frameCb(performance.now() + 16)
+    expect(initAudioAnalyzer).not.toHaveBeenCalled()
+    expect((renderFrame.mock.calls[0]![4] as AudioFrame).rms).toBe(0)
+
+    stream = {} as MediaStream
+    const next = frameCb
+    if (!next) throw new Error('loop não reagendou quadro')
+    await next(performance.now() + 32)
+
+    expect(initAudioAnalyzer).toHaveBeenCalledTimes(1)
+    expect((renderFrame.mock.calls[1]![4] as AudioFrame).rms).toBe(1)
   })
 })

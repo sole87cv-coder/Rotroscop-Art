@@ -179,13 +179,14 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 
 **Verificado em build/teste automatizado:**
 
-- typecheck, oxlint (0 warnings), **93/93 testes** (S2: 13 em
+- typecheck, oxlint (0 warnings), **97/97 testes** (S2: 13 em
   `tests/components.test.tsx` + 3 da barra de captura; S3/bugfix: 14 em
   `tests/capture.test.ts`; S4: 3 em `tests/contracts.test.ts` + 5 em
   `tests/stageGestures.test.tsx`; câmera do laptop: 5 em `tests/camera.test.ts`;
-  S5: 7 em `tests/audio.test.ts` + 2 em `tests/loopAudio.test.ts`;
+  S5: 7 em `tests/audio.test.ts` + 4 em `tests/loopAudio.test.ts`
+  + 2 em `tests/audioUi.test.tsx`;
   permissões: 3 em `tests/permissions.test.tsx`; S6: 6 em `tests/import.test.ts`
-  + 1 em `tests/importUi.test.tsx`), build ok
+  + 1 em `tests/importUi.test.tsx`), build ok (sem warnings)
 - Deploy Pages validado ao vivo: workflows `Rotroscopia_Art` #1–#6 verdes
   (#6 = fix do chip de salvamento, 33 s);
   fontes `Syne-var.ttf`/`Inter-var.ttf` respondem **200** em
@@ -241,14 +242,30 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
 1. Abrir https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1 e tocar
    **Iniciar câmera** (se aparecer aviso de permissão, fechar bolhas/overlays
    e permitir câmera + mic em Chrome ▸ Configurações do site para o domínio).
-2. **S5:** gravar falando e ouvir o som no arquivo salvo; com **Escuta 0**
-   comparar o visor com o mic ligado e tampado (tem de ficar idêntico); trocar
-   de cena e conferir que o parâmetro não dá salto.
+2. **S5:** abrir a alça **Controles**, subir **Escuta** para 60–80 e falar —
+   a imagem tem de reagir. Depois gravar falando e ouvir o som no arquivo
+   salvo; com **Escuta 0** comparar o visor com o mic ligado e tampado (tem de
+   ficar idêntico, é o contrato); trocar de cena e conferir que o parâmetro
+   não dá salto.
 3. **S6:** tocar **Importar vídeo**, escolher um `.mp4`/`.webm`/`.mov`, conferir
    o efeito no clipe e o **X** para sair; confirmar que o arquivo original
    continua intacto.
 4. Só com esses quatro pontos confirmados: marcar ✅ no README §9 e criar as
    tags `s5`/`s6`.
+
+**Bug relatado no celular e corrigido nesta rodada (S5):**
+- Sintoma do V1su4rt: câmera frontal/traseira OK, mas "a imagem não reage ao
+  microfone".
+- Causa: `startLoop()` era chamado com `listen`/`audioScene` do render da
+  criação; como o loop nunca é recriado (`loopRef` guarda o único handle), o
+  slider de Escuta mudava no React mas o loop continuava lendo 0.
+- Correção: `listenRef`/`audioSceneRef` sincronizados por effect e lidos a
+  cada quadro; `getAudioStream()` também passa a ser lido ao vivo (mic concedido
+  depois do início também entra); `audioInitializing` evita dois
+  `initAudioAnalyzer` simultâneos. `startLoop` agora depende só de `getSource`.
+- Prova: `tests/audioUi.test.tsx` move o slider **com o app já rodando** e
+  confere o nível lido pelo loop; `tests/loopAudio.test.ts` cobre Escuta
+  mudando e stream chegando depois. 97/97 verdes, lint sem warnings.
 
 **Não feito (próximos sprints):** estabilização S7.
 

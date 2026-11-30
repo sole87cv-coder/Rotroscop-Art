@@ -94,6 +94,17 @@ export default function CameraStage() {
   const [listen, setListen] = useState(0)
   const [audioSceneId, setAudioSceneId] = useState(DEFAULT_SCENES[0]!.id)
   const audioScene = DEFAULT_SCENES.find((s) => s.id === audioSceneId) ?? DEFAULT_SCENES[0]!
+  // O loop é criado UMA vez. Se ele guardasse `listen`/`audioScene` do render
+  // da criação, mexer no slider depois não chegaria ao efeito (Bug: imagem
+  // muda com a câmera, mas não reage ao microfone). Refs = leitura ao vivo.
+  const listenRef = useRef(listen)
+  const audioSceneRef = useRef(audioScene)
+  useEffect(() => {
+    listenRef.current = listen
+  }, [listen])
+  useEffect(() => {
+    audioSceneRef.current = audioScene
+  }, [audioScene])
 
   const handleAudioSceneChange = (id: string) => {
     // Rotas da cena anterior não podem vazar attack/release para a nova.
@@ -206,12 +217,14 @@ export default function CameraStage() {
       getParams: () => paramsRef.current,
       getLevelChoice: () => levelRef.current,
       onSample: setSample,
-      // S5: lê do ref — o mic pode chegar depois que o loop foi criado.
+      // S5: tudo lido no ref a cada quadro — o loop não é recriado quando
+      // Escuta/cena mudam, e o mic pode chegar depois da criação.
       audioStream: audioStreamRef.current,
-      getListenLevel: () => listen,
-      getAudioScene: () => audioScene,
+      getAudioStream: () => audioStreamRef.current,
+      getListenLevel: () => listenRef.current,
+      getAudioScene: () => audioSceneRef.current,
     })
-  }, [getSource, listen, audioScene])
+  }, [getSource])
 
   const handleStart = useCallback(async (mode: 'demo' | 'camera') => {
     modeRef.current = mode
