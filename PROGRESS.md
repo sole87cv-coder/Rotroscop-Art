@@ -4,7 +4,7 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-> **Versão entregue em 2026-11-30; S9 🟡 implementado, aceite pendente.** As seções históricas
+> **Versão entregue em 2026-11-30; S9 ✅ FECHADO com tag `s9` (aceite no celular).** As seções históricas
 > abaixo registram o que estava "pendente" naquele dia. Onde elas dizem "falta
 > aceite" ou "tag não criada", o desfecho final está sempre neste topo — não
 > reescrevi o histórico.
@@ -22,6 +22,9 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   da energia, secagem do centro para fora com anel fantasma, halo em dois
   tons. 127/127 testes verdes (8 no dropS9). **URL de teste:**
   https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1&diag=1
+  **ACEITE (2026-11-30):** o V1su4rt testou no celular e aprovou — S9+S9.1
+  fechados com a tag `s9`. Próximo sprint: P1 da PWA (instalação nos
+  dispositivos), já proposto e aguardando início.
 
 ## Feito no S9 (código, sem aceite ainda)
 

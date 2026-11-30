@@ -9,11 +9,8 @@ aquarela viva e imagem que escuta o som.
 > na tela (vertical ou horizontal). **S9 🟡 está implementado** (A+B+C+D) e
 > espera seu aceite no celular; a tag `s9` só sai depois dele. Ver
 > [§9](#9-roteiro-fixo-sprints-e-método) e `PROGRESS.md`.
-> **S9.1 (poética da gota japonesa) já no código:** temperamento da gota
-> (grave = grande e calma, agudo = pequena e nervosa), sombra que recai
-> 2,1 s depois com 30% da energia, secagem do centro para fora com anel
-> fantasma e halo em dois tons (contraste sumi). **Teste no celular:**
-> https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1&diag=1
+> **S9 ✅ ACEITE (Realme C67, 2026-11-30):** o V1su4rt aprovou o teste no
+> celular — S9 + S9.1 (poética da gota japonesa) fechados com a tag `s9`.
 
 Índice:
 [1. Propósito](#1-propósito) ·
@@ -53,7 +50,7 @@ vídeo não leva marca (é o canvas cru do efeito).
 > **S8 — Enquadramento ✅ (tag `s8`):** vídeo importado cabe inteiro na tela,
 > com barras pretas quando a proporção do arquivo não bate com o aparelho;
 > câmera e demo continuam preenchendo como antes.
-> **S9 — Aquarela 🟡 (código pronto, aceite pendente):** borda fibrosa com
+> **S9 — Aquarela ✅ (tag `s9`, aceite 2026-11-30):** borda fibrosa com
 > halo de água limpa, gota que cai e seca, mancha que segue o contorno e papel
 > japonês. **S9.1 (poética da gota japonesa) implementado junto:** gota com
 > temperamento (grave = grande e calma, agudo = pequena e nervosa), sombra
@@ -432,7 +429,7 @@ tag quando o responsável confirmar no aparelho.
        `contain` depois de virar para 844×390 e voltou a `cover` ao sair —
        0 erros de console e 0 requisições falhas.
        _Aceite (V1su4rt, Realme C67, 2026-11-30):_ **✅ aprovado** — "Perfeito, tudo certo com a adaptação do vídeo importado". Nenhum número do aparelho foi informado ou inventado. Tag `s8` criada neste aceite.
- - [ ] 🟡 **S9 — Aquarela japonesa (código pronto, aceite pendente)** · refina a
+ - [x] ✅ **S9 — Aquarela japonesa (tag `s9`)** · refina a
        mancha de aquarela já aprovada dentro do S5, sem trocar a lógica visual
        (regra 10). Quatro aprimoramentos, TODOS ativados só com cor reativa
        (Escuta 0 não muda nada da imagem aprovada) — mais o pacote S9.1
@@ -470,8 +467,9 @@ tag quando o responsável confirmar no aparelho.
        cria gota, batida forte nasce, intervalo respeitado, gota seca sem som),
        build ✅. Escuta 0 é coberto por teste: o estado só envelhece e nada é
        desenhado.
-       _Pendências do ritual:_ publicar no Pages → teste no aparelho (V1su4rt)
-       → aceite → marcar `[x]` e criar a tag `s9`.
+       _Aceite (V1su4rt, Realme C67, 2026-11-30):_ **✅ aprovado** — "test no
+       celular deu certo". S9 + S9.1 juntos. Tag `s9` criada neste aceite.
+       Próximo sprint: P1 da PWA (instalação do app nos dispositivos).
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 
