@@ -279,8 +279,11 @@ tag quando o responsável confirmar no aparelho.
       mic no gesto do toque e Escuta 0 limpa o attack/release da modulação.
       Painel opcional `?diag=1` mostra `ctx`, `mic`, `rms`, `hz` e `quadro`
       sem alterar o visual normal. Nada disso troca a lógica aprovada (regra 10).
+      _Medido no aparelho (V1su4rt, 2026-11-30):_ ao abrir com `?diag=1`,
+      câmera ainda desligada e Escuta em 0, o painel mostrou `ctx=-`,
+      `mic=não`, `rms=0.000`, `hz=-`, `quadro=0ms` — estado esperado.
       _Status:_ **✅ concluído, com tag `s5`**; reforço publicado sem reabrir
-      o aceite — eventuais números de aparelho continuam pendentes.
+      o aceite — os números com Escuta ativa continuam pendentes.
 - [ ] 🟡 **S6 — Importação** · vídeo local processado no mesmo pipeline do
       efeito.
       _Implementado:_ botão **Importar vídeo** na tela inicial; o arquivo é

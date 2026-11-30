@@ -290,8 +290,12 @@ em avaliação; S6 pendente; nada medido por esta sessão):**
   encerrado + retry espaçado, nova tentativa após negação, mic na importação.
   **102/102 testes**, typecheck ✅, lint 0 warnings, build ✅; navegador local
   `?demo=1` e `?demo=1&diag=1` com 0 erros de console e 0 requisições falhas.
-- **Medido no aparelho:** nada nesta sessão. **Validação final pendente:**
-  itens 2–4 do checklist acima no celular do V1su4rt.
+- **Medido no aparelho pelo V1su4rt em 2026-11-30:** ao abrir a página com
+  `?diag=1`, antes de ligar a câmera e com Escuta em 0, o painel mostrou
+  `ctx=-`, `mic=não`, `rms=0.000`, `hz=-`, `quadro=0ms` — estado esperado,
+  não é falha (o analisador só liga com Escuta > 0 e um quadro processado).
+- **Validação final pendente:** itens 2–4 do checklist acima no celular do
+  V1su4rt (câmera ligada + Escuta 60–80 + fala; Escuta 0; importação).
 
 **Não feito (próximos sprints):** estabilização S7.
 
