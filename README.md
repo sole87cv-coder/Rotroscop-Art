@@ -35,11 +35,11 @@ Crédito: marca **@V1suart** discreta no visor e queimada nas fotos PNG; o
 vídeo não leva marca (é o canvas cru do efeito).
 
 > **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ · S4 ✅ · S5 ✅ (tags `s0`…`s5`) ·
-> **S6 — Importação** 🟡: o V1su4rt aprovou a importação no Realme C67, mas
-> avisou que o vídeo não tocava som e que a imagem não reagia. Corrigido: o som
-> do próprio arquivo toca, alimenta o efeito e a reação visual liga sozinha só
-> no vídeo importado. Falta o re-teste no aparelho para virar ✅ e receber a tag
-> `s6`. Legenda e ritual em [§9](#9-roteiro-fixo-sprints-e-método).
+> **S6 — Importação ✅ (tag `s6`):** o V1su4rt aprovou no Realme C67 a
+> importação, o som do arquivo e a reação visual da imagem ao som. Corrigido
+> ao longo do sprint: áudio audível, analisador alimentado e Escuta ligada
+> sozinha só no vídeo importado. **S7 — Estabilização 🟡** é o sprint atual.
+> Legenda e ritual em [§9](#9-roteiro-fixo-sprints-e-método).
 > **Visual aprovado (2026-11-29):** o V1su4rt confirmou que o efeito de
 > rotoscopia atual é **o efeito desejado**. Pode ser aprimorado com o tempo,
 > mas a lógica visual que ele gostou fica preservada — ver regra 10 em [§9](#9-roteiro-fixo-sprints-e-método).
@@ -147,8 +147,8 @@ O loop de renderização vive fora do React. O React mostra controles e recebe
 métricas. Tudo é processado no aparelho, localmente.
 
 > Estado atual: câmera, efeito ao vivo, captura, Palco, áudio e importação
-> implementados; **S0–S5 aprovados no celular pelo V1su4rt (Realme C67,
-> 2026-11-30)**; S6 aguardando o re-teste do som do vídeo importado.
+> implementados; **S0–S6 aprovados no celular pelo V1su4rt (Realme C67,
+> 2026-11-30)**; S7 (estabilização) em andamento.
 
 ## 5. Cada pasta
 
@@ -326,8 +326,8 @@ tag quando o responsável confirmar no aparelho.
       **No celular, o V1su4rt aprovou os pingos a olho humano no Realme C67
       em 2026-11-30**, sem informar valores do painel. Status: **✅ aprovados**
       como acréscimo ao S5.
-- [ ] 🟡 **S6 — Importação** · vídeo local processado no mesmo pipeline do
-      efeito.
+- [x] ✅ **S6 — Importação (tag `s6`)** · vídeo local processado no mesmo
+      pipeline do efeito.
       _Implementado:_ botão **Importar vídeo** na tela inicial; o arquivo é
       só apontado por uma URL de blob (sem leitura, cópia ou reencodeamento),
       toca em loop e pode ser trocado pelo botão de sair. A URL temporária é
@@ -352,14 +352,15 @@ tag quando o responsável confirmar no aparelho.
       URL é liberada, que o som do vídeo vai à saída e ao gravador, que
       `createMediaElementSource` não é chamado duas vezes e que a troca
       vídeo→mic solta o nó antigo, que Escuta sobe no vídeo e volta ao sair.
-      _Status:_ **🟡 importação aprovada no aparelho; som e reação aguardando
-      re-teste.** O V1su4rt confirmou no Realme C67 que a importação funcionava,
-      mas relatou áudio ausente; depois confirmou o som, mas não a reação.
-      Marcar ✅ e criar a tag `s6` só depois de ele conferir os dois no celular.
-- [ ] **S7 — Estabilização** · ajuste fino de aparência e desempenho,
-      medições sustentadas, README final.
+      _Status:_ **✅ aprovado pelo V1su4rt no Realme C67 em 2026-11-30.** Ele
+      confirmou no aparelho a importação, o som do arquivo e a reação da imagem
+      ao som. Nenhum valor numérico do painel foi informado — nenhum número de
+      aparelho é inventado aqui. Tag `s6` criada no commit deste registro.
+- [ ] 🟡 **S7 — Estabilização (sprint atual)** · ajuste fino de aparência e
+      desempenho, medições sustentadas, README final.
       _Aceite:_ 10 min contínuos com gravação + áudio; 10 ciclos de
-      câmera+microfone sem vazamento.
+      câmera+microfone sem vazamento. Por ser teste de aparelho, só o V1su4rt
+      pode dar o ✅; valores medidos no laptop não valem como aceite.
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 

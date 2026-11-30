@@ -4,18 +4,16 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-- **Fase:** S0–S5 ✅ (tag `s5`); **cor/pingos reativos ✅** (acréscimo ao
-  S5, aprovados no celular Realme C67 em 2026-11-30); **S6 (Importação) 🟡**:
-  importação aprovada no aparelho pelo V1su4rt. Ele avisou que o vídeo não
-  tocava som; corrigido e ele confirmou o som, mas avisou que a imagem não
-  reagia. Corrigido de novo (Escuta sobe só no vídeo importado). 111/111
-  testes verdes. Falta o re-teste da reação no celular para marcar ✅ e criar
-  a tag `s6`.
-- **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`)
+- **Fase:** S0–S6 ✅ (tags `s0`…`s6`); **cor/pingos reativos ✅** (acréscimo ao
+  S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) 🟡**
+  é o sprint atual: auditoria de vazamento em ciclos de câmera+mic+gravação e
+  ritual de aceite no aparelho.
+- **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`), S6 (tag `s6`)
 - **Aceite humano no aparelho (V1su4rt, 2026-11-30):** todos os testes feitos
-  fisicamente até o S5 foram aprovados por ele no **Realme C67**, incluindo
-  o reforço de áudio e os pingos de aquarela. Nenhum valor numérico do painel
-  foi informado; nenhum número de aparelho é inventado neste registro.
+  fisicamente até o S6 foram aprovados por ele no **Realme C67**, incluindo
+  o reforço de áudio, os pingos de aquarela, o som do vídeo importado e a
+  reação da imagem a esse som. Nenhum valor numérico do painel foi informado;
+  nenhum número de aparelho é inventado neste registro.
 - **S5 marcado concluído por decisão do V1su4rt em 2026-11-29:** aceite
   declarado após a aprovação do efeito reativo no celular. Não foram medidos
   nesta sessão o som do clipe nem a comparação Escuta 0 — cobertos por testes
@@ -323,7 +321,9 @@ em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
    ouvir o som dele. Baixar **Escuta** a 0: a imagem deve voltar ao visual
    aprovado (o som continua tocando). Sair com **X**: Escuta volta ao valor
    anterior e o app volta ao estado anterior.
-7. Com os itens 5 e 6 confirmados: marcar ✅ no README §9 e criar a tag `s6`.
+7. **S6 ✅ e tag `s6` criados em 2026-11-30:** o V1su4rt confirmou no Realme
+   C67 os itens 5 e 6. Marcar ✅ no README §9 e criar a tag no commit deste
+   registro — feito. S7 começa agora.
 
 **Bug relatado no celular e corrigido nesta rodada (S5):**
 - Sintoma do V1su4rt: câmera frontal/traseira OK, mas "a imagem não reage ao
