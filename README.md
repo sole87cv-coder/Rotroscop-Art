@@ -4,6 +4,11 @@ App web mobile que transforma, ao vivo, o que a câmera do celular vê em
 animação com aparência de rotoscopia artesanal onírica: linhas que respiram,
 aquarela viva e imagem que escuta o som.
 
+> **PROJETO CONCLUÍDO (2026-11-30).** S0–S7 ✅ aprovados pelo V1su4rt no
+> Realme C67; tag `s7` e ajuste final de texto já publicados no `main`. Sem
+> teste pendente, sem sprint em andamento. Estado final em
+> [§9](#9-roteiro-fixo-sprints-e-método) e no `PROGRESS.md`.
+
 Índice:
 [1. Propósito](#1-propósito) ·
 [2. Instalação](#2-instalação-no-vs-code-do-zero) ·
@@ -31,7 +36,7 @@ O app NÃO faz: não usa IA nem segmentação (é aproximação estilizada em GP
 não tem backend, analytics ou CDN; não mexe nas mídias do usuário; não é
 filtro de rede social.
 
-Crédito: marca **@V1suart** discreta no visor e queimada nas fotos PNG; o
+Crédito: marca **@V1su4rt** discreta no visor e queimada nas fotos PNG; o
 vídeo não leva marca (é o canvas cru do efeito).
 
 > **Onde estamos:** S0 ✅ · S1 ✅ · S2 ✅ · S3 ✅ · S4 ✅ · S5 ✅ · S6 ✅ ·

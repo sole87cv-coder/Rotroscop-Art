@@ -31,3 +31,6 @@ logs/
 
 # Capturas de teste (emulador/navegador)
 tmp/
+
+# Dados locais de ferramentas de IA (nunca versionar)
+.eucode/

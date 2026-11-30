@@ -4,6 +4,11 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
+> **Projeto concluído em 2026-11-30.** As seções históricas abaixo registram
+> o que estava "pendente" naquele dia. Onde elas dizem "falta aceite" ou
+> "tag não criada", o desfecho final está sempre neste topo — não reescrevi
+> o histórico.
+
 - **Fase:** S0–S7 ✅ (tags `s0`…`s7`); **cor/pingos reativos ✅** (acréscimo ao
   S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) ✅**
   fechado com tag `s7`: auditoria de vazamento corrigida, interface refinada e
@@ -146,7 +151,7 @@ permissão gasta) mas o visor/gravação seguiam com o padrão sintético.
   mostrar _Rodar demo_ **e** _Iniciar câmera_ (antes, o flag demo escondia a
   câmera); alternância **dianteira/traseira** pelo botão quadrado (já existia
   com câmera ativa)
-- **Marca @V1suart:** crédito discreto no estado pré-câmera e no visor
+- **Marca @V1su4rt:** crédito discreto no estado pré-câmera e no visor
   (cinza-baixa, só decorativo); queimada na foto PNG (tamanho relativo ao
   quadro, sombra sutil); vídeo sem marca — documentado no README §1
 - **README §3:** rota principal do celular agora é o link do Pages (HTTPS
@@ -526,3 +531,19 @@ em 2026-11-30 (aceite humano, sem valores de painel informados); S6 pendente):**
 - S6 🟡: código pronto e publicado, sem aceite no aparelho; tag `s6`
   **não criada**. Na próxima sessão, começar pelo checklist de teste no
   celular desta seção antes de qualquer mudança de aparência.
+
+## Encerramento do projeto (2026-11-30)
+
+- **Projeto finalizado pelo V1su4rt.** S0–S7 ✅ aprovados no **Realme C67**;
+  tag `s7` no commit do aceite (`dcd1b09`) e ajuste final de texto em `main`
+  (`93d33ef`). Tag `s7` não foi reescrita — nenhum force push.
+- **Acabamentos desta rodada:** crédito da marca uniforme **@V1su4rt** também
+  na foto PNG (antes o `fillText` ainda gravava `@V1suart`), comentários e
+  documentação corrigidos, `.eucode/` ignorado pelo Git, README com aviso de
+  projeto concluído e este registro final. Efeito, paletas, controles, Palco,
+  Escuta 0 e fluxo aprovado intactos.
+- **Publicação:** cada push na `main` publica no GitHub Pages. Nenhuma
+  validação de aparelho fica pendente; nenhum número de celular foi medido ou
+  inventado além do relato "tudo certo" do próprio V1su4rt.
+- **Se continuar:** leia o topo deste arquivo e a §9 do README antes de tocar
+  em qualquer arquivo. Nova mudança visual = novo sprint, não emenda o S7.
