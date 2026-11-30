@@ -423,6 +423,28 @@ tag quando o responsável confirmar no aparelho.
        `contain` depois de virar para 844×390 e voltou a `cover` ao sair —
        0 erros de console e 0 requisições falhas.
        _Aceite (V1su4rt, Realme C67, 2026-11-30):_ **✅ aprovado** — "Perfeito, tudo certo com a adaptação do vídeo importado". Nenhum número do aparelho foi informado ou inventado. Tag `s8` criada neste aceite.
+ - [ ] 🟡 **S9 — Aquarela japonesa (código pronto, aceite pendente)** · refina a
+       mancha de aquarela já aprovada dentro do S5, sem trocar a lógica visual
+       (regra 10). Quatro aprimoramentos, TODOS ativados só com cor reativa
+       (Escuta 0 não muda nada da imagem aprovada):
+       _A) borda fibrosa_ — o contorno da poça ganha macro (contorno lento),
+       micro (dente do papel) e fibra longa; após a borda, um halo de água
+       limpa (backrun) devolve a cor do papel.
+       _B) gota que cai e seca_ — uma batida forte (onset > 0,26) com cor
+       reativa faz nascer UMA gota; ela cai (~0,36 s), abre dedos capilares,
+       espalha na direção do contorno da imagem e seca deixando a linha de
+       maré; intervalo mínimo de 1,4 s entre gotas; o relógio é o tempo real.
+       _C) mancha que segue o contorno_ — o gradiente de luminância da imagem
+       estica os lobos da poça para onde o desenho muda de tom.
+       _D) secagem desigual_ — o papel japonês bebe água em ritmos diferentes
+       (fibra vertical), com fibra de papel no acabamento.
+       _Verificado no laptop (não no celular):_ typecheck ✅, lint ✅,
+       **122/122 testes** (4 novos em `tests/dropS9.test.ts`: Escuta 0 nunca
+       cria gota, batida forte nasce, intervalo respeitado, gota seca sem som),
+       build ✅. Escuta 0 é coberto por teste: o estado só envelhece e nada é
+       desenhado.
+       _Pendências do ritual:_ publicar no Pages → teste no aparelho (V1su4rt)
+       → aceite → marcar `[x]` e criar a tag `s9`.
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 

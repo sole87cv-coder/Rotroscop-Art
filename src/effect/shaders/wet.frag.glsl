@@ -56,9 +56,10 @@ void main() {
   // fluxo lento: o papel "molha" em direções que mudam devagar
   vec2 flow = vec2(vnoise(vUv * 6.0 + t), vnoise(vUv * 6.0 - t + 31.7)) - 0.5;
 
-  // Áudio modula fluxo e difusão (S5)
-  flow *= 1.0 + uAudioRms * 0.5;
-  float audioDiffusion = uAudioBands.x * 0.3; // sub-bass aumenta difusão
+  // Áudio modula fluxo e difusão (S5). Só quando há cor reativa:
+  // Escuta 0 => uPaletteMix = 0 => fluxo e difusão exatamente como no S5.
+  flow *= 1.0 + uAudioRms * uPaletteMix * 0.5;
+  float audioDiffusion = uAudioBands.x * 0.3 * uPaletteMix; // sub-bass difunde
 
   vec2 uv = vUv + flow * uWater * 0.012;
 
@@ -79,12 +80,12 @@ void main() {
   vec4 cur = texture(uColor, vUv);
   // movimento dissolve e sangra; quietude assenta e seca.
   // Só o RGB vem da cor atual: o alpha guarda o rastro dos pingos reativos.
-  float dissolve = clamp(uWater * uDt * 3.0 + uAudioOnset * 0.2, 0.0, 1.0);
+  float dissolve = clamp(uWater * uDt * 3.0 + uAudioOnset * uPaletteMix * 0.2, 0.0, 1.0);
   wet.rgb = mix(wet.rgb, cur.rgb, 0.10 + 0.35 * dissolve);
 
   // S5/S9 — poças e gota reativa. O som decide tamanho, cor e presença.
   // A memória úmida difunde o rastro; Escuta 0 => uPaletteMix = 0 => nada.
-  float energy = clamp(uPaletteMix * 2.1 + uAudioOnset * 0.5, 0.0, 1.0);
+  float energy = clamp(uPaletteMix * 2.1 + uAudioOnset * uPaletteMix * 0.5, 0.0, 1.0);
   if (energy <= 0.0) {
     wet.a = 0.0;
   } else {

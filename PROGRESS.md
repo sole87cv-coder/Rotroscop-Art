@@ -26,8 +26,18 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   `tests/dropS9.test.ts`).
 - **Shaders:** `wet.frag.glsl` reescrito (borda fibrosa + halo de água limpa +
   mancha seguindo o contorno), `finish.frag.glsl` com papel japonês.
+- **Coerência com regra 10 (revisado em 2026-11-30):** o S5 aprovava reação
+  ao som mesmo com Escuta > 0 mas cor reativa em 0. Os uniformes de áudio do
+  passe wet (fluxo, difusão, dissolve, energy) agora são multiplicados por
+  `uPaletteMix` — Escuta 0 volta a deixar o passe EXATAMENTE como antes, e o
+  áudio do passe úmido só age quando a mancha de cor está ligada. Os passes
+  trace/finish (S5 puro) ficam intocados.
 - Pendências do ritual: publicar no Pages → teste no aparelho (V1su4rt) →
-  aceite → tag `s9`.
+  aceite → tag `s9`. Propostas de aprimoramento (só depois do aceite):
+  (1) granulação da mancha proporcional ao sub-bass; (2) segunda gota em
+  oitava (duas batidas seguidas = duas gotas menores); (3) linha de maré
+  persistente com alpha próprio para sobreviver à secagem; (4) escurecer o
+  rim da poça pela banda low em vez do centroide. Nada implementado.
 - **Sprints concluídos com evidências:** S0 (tag `s0`), S1 (tag `s1`), S2 (tag `s2`), S3 (tag `s3`), S4 (tag `s4`), S5 (tag `s5`), S6 (tag `s6`), S7 (tag `s7`), S8 (tag `s8`)
 - **Aceite humano no aparelho (V1su4rt, 2026-11-30):** todos os testes feitos
   fisicamente até o S7 foram aprovados por ele no **Realme C67**, incluindo
