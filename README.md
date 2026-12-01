@@ -4,14 +4,17 @@ App web mobile que transforma, ao vivo, o que a câmera do celular vê em
 animação com aparência de rotoscopia artesanal onírica: linhas que respiram,
 aquarela viva e imagem que escuta o som.
 
-> **Estado em 2026-12-01 — o que falta aprovar:** S0–S9 ✅ **aprovados pelo
-> V1su4rt no Realme C67** (tags `s0`…`s9`). Dois itens 🟡 esperam o aparelho:
-> o **P1 (instalação/PWA)**, publicado no commit `1c795aa`, e a **proposta 1**
-> (a gota pousa sobre o contorno da imagem), implementada agora com cache
-> `v2`. Nenhum dos dois tem aceite e a tag `p1` não foi criada. Como o runtime
-> mudou, o teste do P1 precisa ser **refeito** com o build novo. Checklist em
-> [§11.4](#114-instalar-o-app-no-aparelho-p1--guia-didático) e §11.5.
+> **Estado em 2026-12-01 — o que falta aprovar:** S0–S9 e o **P1 ✅** aprovados
+> pelo V1su4rt no Realme C67 (tags `s0`…`s9` + `p1`). Falta apenas a
+> **proposta 1** (a gota pousa sobre o contorno da imagem), 🟡 aguardando o
+> aparelho. Guia em §11.5.
 > Histórico em [§9](#9-roteiro-fixo-sprints-e-método) e `PROGRESS.md`.
+> **Logo novo (2026-12-01):** o ícone do app é agora o desenho
+> **Tsuki-Tsuru** do V1su4rt (`design/2_Tsuki-Tsuru.png`) — guincho sobre a
+> lua de aquarela — com assinatura **S0le** discreta em tinta sumi, gerada
+> por `scripts/make-icons-from-logo.mjs`; cache subiu para `v3`. Próximo
+> teste no aparelho: o ícone novo na tela inicial (checklist §11.4) e a
+> proposta 1.
 
 Índice:
 [1. Propósito](#1-propósito) ·
@@ -485,7 +488,7 @@ tag quando o responsável confirmar no aparelho.
        _Aceite (V1su4rt, Realme C67, 2026-11-30):_ **✅ aprovado** — "test no
        celular deu certo". S9 + S9.1 juntos. Tag `s9` criada neste aceite.
        Próximo sprint: P1 da PWA (instalação do app nos dispositivos).
-  - [ ] 🟡 **P1 — Instalação no dispositivo (PWA)** · código pronto, sem
+  - [x] ✅ **P1 — Instalação no dispositivo (PWA) (tag `p1`)** · código pronto, sem
         dependência nova: `manifest.webmanifest`, ícones PNG (192, 512,
         maskable e Apple), service worker com pré-cache, botão **Instalar
         app** e instrução manual para iPhone/Android. O efeito aprovado,
@@ -497,9 +500,9 @@ tag quando o responsável confirmar no aparelho.
         botão e ajuda no UA Android. No dev não há SW (decisão deliberada).
         _Publicado:_ commit `1c795aa`, Actions #46 ✅, manifest e `sw.js`
         respondendo 200 no Pages (medido em 2026-12-01).
-        _Falta:_ **aprovação no celular** (Realme C67), agora com o build `v2`
-        da proposta 1 — refaça o teste, não vale o teste do build `v1`.
-        Tag `p1` não criada. Checklist em §11.4.
+        _Teste refeito com o build `v2` (exigência do README anterior) e
+        **✅ aprovado pelo V1su4rt no Realme C67 em 2026-12-01**: "P1 aprovado
+        verificado". Tag `p1` criada neste aceite. Checklist §11.4 completo.
    - [ ] 🟡 **Proposta 1 — gota ancorada ao contorno** (implementada em
          2026-12-01): `src/effect/dropAnchor.ts` olha uma miniatura 32x32 da
          cena **só quando a gota nasce** e escolhe a borda mais forte perto do
@@ -509,8 +512,9 @@ tag quando o responsável confirmar no aparelho.
          _Verificado no laptop (não no celular):_ typecheck ✅, lint ✅,
          **150/150 testes** (7 novos em `tests/dropAnchor.test.ts`), build ✅;
          `dist/sw.js` com `CACHE_VERSION = v2` e o JS novo injetado.
-         _Falta:_ ver no Realme C67 se a gota pousa sobre o desenho e se mais
-         nada mudou. Guia em §11.5.
+         _Publicado:_ commit `cc9e1ca`. A proposta 1 segue 🟡 **aguardando o
+         teste no Realme C67** — ver se a gota pousa sobre o desenho e se
+         mais nada mudou. Guia em §11.5.
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 
@@ -662,13 +666,13 @@ Em linguagem simples: o app deixou de ser só uma página no navegador. Ele
 agora tem **ícone próprio, abre em tela cheia e guarda o que já usou para abrir
 sem internet**. Isso é um PWA ("app da web instalável").
 
-### ⚠️ Falta aprovar no dispositivo (P1 + proposta 1)
+### ⚠️ Falta aprovar no dispositivo (proposta 1 + ícone novo)
 
-**Status:** 🟡 **aguardando seu teste no Realme C67.** O P1 foi publicado em
-2026-12-01 no commit `1c795aa` (Actions #46 ✅); a proposta 1 entrou depois e
-subiu o cache para `v2`. Por isso o teste do P1 precisa ser **refeito** com o
-build novo — o resultado com `v1` não vale mais. Tudo abaixo foi **medido no
-laptop**; nada disso conta como aprovação (regra 3 de §8). Marque no celular:
+**Status:** 🟡 **aguardando seu teste no Realme C67.** O P1 foi **✅ aprovado**
+pelo V1su4rt no aparelho em 2026-12-01 (checklist abaixo completo, tag `p1`);
+a proposta 1 (cache `v2`) e o **ícone Tsuki-Tsuru com a assinatura S0le**
+(cache `v3`) ainda precisam de aceite. Tudo abaixo foi **medido no laptop**;
+nada disso conta como aprovação (regra 3 de §8). Marque no celular:
 
 - [ ] O botão **Instalar app** aparece na tela inicial do Chrome do celular.
 - [ ] Ao tocar, o app instala (prompt nativo ou pelo menu ⋮, conforme a dica).
@@ -737,10 +741,14 @@ do `vite build`. Câmera, vídeo e fotos do usuário **nunca** passam por ele.
   Nenhuma foto, clipe ou áudio do usuário é enviado ou alterado.
 
 **Mudar o cache offline:** a constante `CACHE_VERSION` em `public/sw.js` vale
-`rotroscop-art-v2` hoje (subiu com a proposta 1). Toda vez que mudar
-JS/CSS/fonte/ícone/manifest, suba para `v3`, `v4`… e atualize esta linha.
+`rotroscop-art-v3` hoje (subiu com o logo Tsuki-Tsuru + S0le). Toda vez que
+mudar JS/CSS/fonte/ícone/manifest, suba para `v4`, `v5`… e atualize esta linha.
 Sem isso o aparelho pode continuar vendo a versão antiga. Os caches antigos
 são apagados sozinhos na ativação.
+
+**Regenerar os ícones a partir do logo:** `node scripts/make-icons-from-logo.mjs`
+(gera os 4 PNGs a partir de `design/2_Tsuki-Tsuru.png` com a assinatura S0le).
+Rode só se o desenho do logo ou da assinatura mudar.
 
 **Regenerar ícones:** `npm run icons` (usa o Chrome/Edge já instalado, sem
 baixar nada). Os PNGs ficam versionados em `public/icons/`; rode só se o
@@ -752,6 +760,11 @@ que o service worker está ativo e que um recarregamento com a internet
 desligada volta à tela inicial. Nada disso é aceite: aceite é no celular.
 
 ### 11.5 Proposta 1 — a gota pousa sobre o desenho (🟡 aguardando aceite)
+
+> **Nota (2026-12-01):** o build `v2` da proposta 1 está no ar (commit
+> `cc9e1ca`). Com o logo novo, o cache subiu para `v3` — o app continua
+> com a proposta 1 ativa; nada da gota mudou. Teste a proposta 1 e o
+> ícone novo na mesma passada pelo celular.
 
 Analogia do dia a dia: antes a gota caía como chuva em qualquer lugar do papel.
 Agora, no instante em que nasce, o app dá uma olhada rápida numa foto minúscula

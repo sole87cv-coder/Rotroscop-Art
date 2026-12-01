@@ -4,13 +4,15 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-> **Estado em 2026-12-01:** S0–S9 ✅ aprovados pelo V1su4rt no Realme C67
-> (tags `s0`…`s9`). **Dois itens 🟡 aguardando aceite no celular:** o P1
-> (instalação/PWA, publicado em `1c795aa`) e a proposta 1 (gota ancorada ao
-> contorno, cache `v2`). Como houve mudança de runtime, o teste do P1 precisa
-> ser refeito com o build novo. As seções históricas abaixo registram o que
-> estava "pendente" naquele dia; o desfecho final está sempre neste topo —
-> não reescrevi o histórico.
+> **Estado em 2026-12-01:** S0–S9 ✅ e **P1 ✅** aprovados pelo V1su4rt no
+> Realme C67 (tags `s0`…`s9` + `p1`). **Um item 🟡 aguardando aceite no
+> celular:** a proposta 1 (gota ancorada ao contorno, cache `v2` no momento
+> do teste). **Logo novo no mesmo dia:** ícone **Tsuki-Tsuru**
+> (`design/2_Tsuki-Tsuru.png`) com assinatura **S0le** discreta em tinta
+> sumi, gerado por `scripts/make-icons-from-logo.mjs`; cache subiu para
+> `v3` — o ícone novo também espera a olhada no aparelho. As seções
+> históricas abaixo registram o que estava "pendente" naquele dia; o
+> desfecho final está sempre neste topo — não reescrevi o histórico.
 
 - **Fase:** S0–S8 ✅ (tags `s0`…`s8`); **cor/pingos reativos ✅** (acréscimo ao
   S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) ✅**
@@ -29,7 +31,16 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   fechados com a tag `s9`. Próximo sprint: P1 da PWA (instalação nos
   dispositivos). Em seguida veio o P1 da PWA: publicado em 2026-12-01 no commit `1c795aa` (Actions #46 ✅) e medido no laptop; status 🟡, aguardando **aceite no celular** — único item em aberto. Tag `p1` não criada. Checklist no README §11.4.
 
-## Feito no P1 — instalação no dispositivo (2026-12-01, 🟡 publicado, sem aceite)
+## Feito no P1 — instalação no dispositivo (2026-12-01, ✅ aceite)
+
+> **ACEITE (2026-12-01, Realme C67):** "P1 aprovado verificado" — V1su4rt.
+> Tag `p1` criada. **Logo novo no mesmo dia (sem nova tag):** ícone do app
+> trocado para o desenho **Tsuki-Tsuru** do V1su4rt
+> (`design/2_Tsuki-Tsuru.png`) com assinatura **S0le** discreta em tinta
+> sumi (`rgba(43,33,69,0.38)`, fonte Syne 800), gerado por
+> `scripts/make-icons-from-logo.mjs` (192/512/180/maskable) e favicon PNG.
+> Cache subiu para `v3`. Verificação: typecheck ✅, lint ✅, **150/150
+> testes**, build ✅. O ícone novo aguarda a olhada no aparelho.
 
 - **Regra repetida em código e documentação:** CELULAR = resultado final;
   LAPTOP = só teste visual. O que foi medido no laptop não vira aceite.
