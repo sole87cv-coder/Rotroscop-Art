@@ -518,6 +518,14 @@ tag quando o responsável confirmar no aparelho.
       _Aceite (V1su4rt, Realme C67, 2026-12-01):_ **✅ aprovada** —
       "Proposta 1 aprovada e verificada". Nenhuma tag nova (é acréscimo
       ao S9, não sprint); registro em PROGRESS.md.
+- [ ] 🟡 **Bugfix — troca frontal/traseira no Android (2026-12-01)** ·
+      `CameraController` libera a câmera atual e tenta novamente quando o
+      aparelho retorna `NotReadableError`/`TrackStartError`; se a troca falhar,
+      tenta restaurar a câmera anterior e bloqueia trocas concorrentes.
+      _Verificado localmente:_ typecheck ✅, lint ✅, **153/153 testes**, build ✅.
+      _Publicado:_ commit `710a82c`, Actions #53 ✅.
+      _Pendente:_ repetir a troca no celular físico (a simulação de testes não
+      substitui esse aceite). Sem tag; é correção de confiabilidade, não sprint.
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 

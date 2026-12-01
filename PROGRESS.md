@@ -16,6 +16,18 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 > estava "pendente" naquele dia; o desfecho final está sempre neste topo —
 > não reescrevi o histórico.
 
+## Bugfix — troca frontal/traseira no Android (2026-12-01, 🟡)
+
+- Commit `710a82c` libera a track atual e repete a solicitação quando o
+  dispositivo retorna `NotReadableError`/`TrackStartError`; se a segunda
+  tentativa falhar, tenta restaurar a câmera anterior. Trocas simultâneas são
+  ignoradas para evitar corridas.
+- **Publicado:** GitHub Actions #53 ✅; deploy do Pages concluído.
+- **Verificação local:** typecheck ✅, lint ✅, 153/153 testes ✅, build ✅.
+- **Pendente:** teste da troca no celular físico; os testes automatizados
+  simulam o navegador e não comprovam o funcionamento no Realme C67. Sem tag,
+  por ser uma correção de confiabilidade e não um sprint.
+
 - **Fase:** S0–S8 ✅ (tags `s0`…`s8`); **cor/pingos reativos ✅** (acréscimo ao
   S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) ✅**
   fechado com tag `s7` e **S8 (Enquadramento) ✅** fechado com tag `s8` — o
