@@ -1,9 +1,10 @@
 /**
  * Service worker do Rotroscop-Art (P1 — instalação no dispositivo).
  *
- * REGRA DO PROJETO: todo mudança de runtime sobe o CACHE_VERSION abaixo.
+ * REGRA DO PROJETO: toda mudança de runtime sobe o CACHE_VERSION abaixo.
  * O número aparece no README (§11.4) e serve para o navegador trocar o
- * cache antigo pelo novo. v1 = primeiro PWA publicado.
+ * cache antigo pelo novo. v1 = primeiro PWA publicado; v2 = gota ancorada
+ * ao contorno da imagem (proposta 1).
  *
  * Estratégia (simples de propósito, sem dependência nova):
  * - instalação: pré-cache do app shell + arquivos com hash (injetados no build);
@@ -11,7 +12,7 @@
  * - demais arquivos do app: cache primeiro, atualização em segundo plano.
  * Nada de vídeo, câmera ou blob passa por aqui — o app é 100% local.
  */
-const CACHE_VERSION = 'v1'
+const CACHE_VERSION = 'v2'
 const CACHE_PREFIX = 'rotroscop-art-'
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION
 

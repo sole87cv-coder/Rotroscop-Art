@@ -5,10 +5,12 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 ## Estado atual
 
 > **Estado em 2026-12-01:** S0–S9 ✅ aprovados pelo V1su4rt no Realme C67
-> (tags `s0`…`s9`). **Único item em aberto: P1 🟡 aguardando aceite no celular**
-> — código publicado, nada mais pendente de aprovação. As seções históricas
-> abaixo registram o que estava "pendente" naquele dia; o desfecho final está
-> sempre neste topo — não reescrevi o histórico.
+> (tags `s0`…`s9`). **Dois itens 🟡 aguardando aceite no celular:** o P1
+> (instalação/PWA, publicado em `1c795aa`) e a proposta 1 (gota ancorada ao
+> contorno, cache `v2`). Como houve mudança de runtime, o teste do P1 precisa
+> ser refeito com o build novo. As seções históricas abaixo registram o que
+> estava "pendente" naquele dia; o desfecho final está sempre neste topo —
+> não reescrevi o histórico.
 
 - **Fase:** S0–S8 ✅ (tags `s0`…`s8`); **cor/pingos reativos ✅** (acréscimo ao
   S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) ✅**
@@ -35,7 +37,8 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   maskable/Apple, `display: standalone`, `start_url`/`scope` = `./`),
   `public/icons/icon.svg` + `icon-maskable.svg` e PNGs gerados por
   `scripts/make-icons.mjs` (Chrome headless já instalado; PNGs versionados).
-- **Service worker manual** em `public/sw.js`: `CACHE_VERSION = v1`, pré-cache
+- **Service worker manual** em `public/sw.js`: `CACHE_VERSION = v1` na
+  publicação (hoje `v2`, por causa da proposta 1), pré-cache
   do shell + JS/CSS/fontes do build (lista injetada por
   `scripts/inject-sw-assets.mjs` no `npm run build`), navegação rede-primeiro
   com volta ao `index.html` offline, arquivos cache-primeiro com refresh em
@@ -70,12 +73,40 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   Actions `Rotroscopia_Art` #46 terminou **success**. No Pages, o HTML veio com
   manifest/ícone Apple e o JS novo (`index-DqM_umXg.js`); `manifest.webmanifest`
   e `sw.js` (com `BUILD_ASSETS` injetado) responderam 200. Nada disso é aceite.
-- **Pendência (única do projeto):** aceite no celular (Realme C67) do P1 —
-  botão aparece, instala, abre em tela cheia pelo ícone, abre offline depois de
-  um reload online e o efeito segue igual ao aprovado. Só com o aceite do
+- **Pendência do P1:** aceite no celular (Realme C67) — botão aparece, instala,
+  abre em tela cheia pelo ícone, abre offline depois de um reload online e o
+  efeito segue igual ao aprovado. Refazer com o build `v2`. Só com o aceite do
   V1su4rt marcar ✅ e criar a tag `p1`. Checklist em README §11.4.
 - `npm run format:check` segue falhando em 42 arquivos (pré-existente, fora
   deste sprint).
+
+## Proposta 1 — gota ancorada ao contorno (2026-12-01, 🟡 sem aceite)
+
+- **Pedido do V1su4rt:** das 3 propostas, executar só a 1 — "a gota cai onde a
+  imagem tem borda". Ele está desenhando o logo enquanto esta é executada;
+  o ícone do app **não** foi tocado.
+- **Como funciona:** `src/effect/dropAnchor.ts` recebe 32x32 luminâncias e o
+  ponto sorteado, mede a mudança de claridade nos 4 vizinhos e escolhe a borda
+  mais forte dentro de um raio de 0,28 uv, com desempate fixo. `strength` baixa
+  = imagem chapada = manter o sorteio. `pipeline.ts` exporta `applyDropAnchor`
+  (deriva máx. ~0,013 uv, mesmos limites do S9.1 para gota e sombra) e
+  `advanceDropState` passa a devolver `'gota' | 'sombra' | null` e aceitar a
+  âncora como 8º argumento opcional — quem chama sem âncora segue igual ao S9.1.
+- **Desempenho:** a miniatura é lida por um canvas 2D `willReadFrequently`
+  **uma vez por nascimento**, não por quadro; sem `readPixels`/`getError` na GPU.
+  Se `drawImage` falhar (vídeo sem quadro, origem estranha), devolve null e a
+  gota cai no ponto antigo.
+- **Limites preservados:** Escuta 0 e Água 0 nem chegam à leitura; queda, dedos,
+  maré, secagem, paletas, traço, grão, controles e Palco intactos. Nenhum
+  uniforme novo no shader — a mancha já seguia `shapeDir` no `wet.frag.glsl`.
+- **Verificado no laptop (não no celular):** typecheck ✅, lint ✅,
+  **150/150 testes** (17 arquivos; 7 novos em `tests/dropAnchor.test.ts`:
+  imagem chapada não atrai, borda perto atrai, borda longe não atrai,
+  determinismo, âncora forte/fraca, batida com âncora sem mudar energia e
+  Escuta 0 sem gota), build ✅ (JS `index-CBDptC2q.js`), `dist/sw.js` com
+  `CACHE_VERSION = v2` e 4 arquivos no pré-cache.
+- **Falta:** aceite no Realme C67 — a gota pousa sobre o desenho, o app não
+  engasga e nada mais mudou. Guia didático em README §11.5.
 
 ## Feito no S9 (código, sem aceite ainda)
 

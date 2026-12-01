@@ -5,12 +5,13 @@ animação com aparência de rotoscopia artesanal onírica: linhas que respiram,
 aquarela viva e imagem que escuta o som.
 
 > **Estado em 2026-12-01 — o que falta aprovar:** S0–S9 ✅ **aprovados pelo
-> V1su4rt no Realme C67** (tags `s0`…`s9`). O único item em aberto é o
-> **P1 (instalação/PWA) 🟡**: código pronto, publicado no Pages no commit
-> `1c795aa` (Actions #46 ✅) e medido no laptop — **falta o aceite no celular**.
-> Tag `p1` ainda não foi criada. Checklist do que precisa ser aprovado na
-> [§11.4](#114-instalar-o-app-no-aparelho-p1--guia-didático). Histórico em
-> [§9](#9-roteiro-fixo-sprints-e-método) e `PROGRESS.md`.
+> V1su4rt no Realme C67** (tags `s0`…`s9`). Dois itens 🟡 esperam o aparelho:
+> o **P1 (instalação/PWA)**, publicado no commit `1c795aa`, e a **proposta 1**
+> (a gota pousa sobre o contorno da imagem), implementada agora com cache
+> `v2`. Nenhum dos dois tem aceite e a tag `p1` não foi criada. Como o runtime
+> mudou, o teste do P1 precisa ser **refeito** com o build novo. Checklist em
+> [§11.4](#114-instalar-o-app-no-aparelho-p1--guia-didático) e §11.5.
+> Histórico em [§9](#9-roteiro-fixo-sprints-e-método) e `PROGRESS.md`.
 
 Índice:
 [1. Propósito](#1-propósito) ·
@@ -496,8 +497,20 @@ tag quando o responsável confirmar no aparelho.
         botão e ajuda no UA Android. No dev não há SW (decisão deliberada).
         _Publicado:_ commit `1c795aa`, Actions #46 ✅, manifest e `sw.js`
         respondendo 200 no Pages (medido em 2026-12-01).
-        _Falta (único item em aberto):_ **aprovação no celular** (Realme C67).
+        _Falta:_ **aprovação no celular** (Realme C67), agora com o build `v2`
+        da proposta 1 — refaça o teste, não vale o teste do build `v1`.
         Tag `p1` não criada. Checklist em §11.4.
+   - [ ] 🟡 **Proposta 1 — gota ancorada ao contorno** (implementada em
+         2026-12-01): `src/effect/dropAnchor.ts` olha uma miniatura 32x32 da
+         cena **só quando a gota nasce** e escolhe a borda mais forte perto do
+         ponto sorteado; `pipeline.ts` aplica a âncora com deriva curta.
+         Escuta 0, Água 0, traço/água/grão, paletas, controles e Palco seguem
+         intactos.
+         _Verificado no laptop (não no celular):_ typecheck ✅, lint ✅,
+         **150/150 testes** (7 novos em `tests/dropAnchor.test.ts`), build ✅;
+         `dist/sw.js` com `CACHE_VERSION = v2` e o JS novo injetado.
+         _Falta:_ ver no Realme C67 se a gota pousa sobre o desenho e se mais
+         nada mudou. Guia em §11.5.
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 
@@ -649,11 +662,13 @@ Em linguagem simples: o app deixou de ser só uma página no navegador. Ele
 agora tem **ícone próprio, abre em tela cheia e guarda o que já usou para abrir
 sem internet**. Isso é um PWA ("app da web instalável").
 
-### ⚠️ Falta aprovar no dispositivo (único item em aberto)
+### ⚠️ Falta aprovar no dispositivo (P1 + proposta 1)
 
-**Status:** 🟡 **aguardando seu teste no Realme C67.** Publicado em 2026-12-01
-no commit `1c795aa` (Actions #46 ✅). Tudo abaixo foi **medido no laptop**;
-nada disso conta como aprovação (regra 3 de §8). Marque cada item no celular:
+**Status:** 🟡 **aguardando seu teste no Realme C67.** O P1 foi publicado em
+2026-12-01 no commit `1c795aa` (Actions #46 ✅); a proposta 1 entrou depois e
+subiu o cache para `v2`. Por isso o teste do P1 precisa ser **refeito** com o
+build novo — o resultado com `v1` não vale mais. Tudo abaixo foi **medido no
+laptop**; nada disso conta como aprovação (regra 3 de §8). Marque no celular:
 
 - [ ] O botão **Instalar app** aparece na tela inicial do Chrome do celular.
 - [ ] Ao tocar, o app instala (prompt nativo ou pelo menu ⋮, conforme a dica).
@@ -713,7 +728,8 @@ do `vite build`. Câmera, vídeo e fotos do usuário **nunca** passam por ele.
   ajuda e estilos do botão.
 - 🟡 **Meça e teste antes de dizer que está pronto:** `public/sw.js` (estratégia
   de cache, `ignoreVary` por causa do `Vary: Origin` do preview), qualquer
-  arquivo que entra no pré-cache, o botão no Android/iPhone. Sempre rode
+  arquivo que entra no pré-cache, o botão no Android/iPhone e
+  `src/effect/dropAnchor.ts` (âncora da gota — validar no aparelho). Sempre rode
   `npm run typecheck && npm run lint && npm test && npm run build`, depois
   abra o preview e teste offline **e** no aparelho.
 - 🔴 **Contrato congelado:** traço/água/grão, paletas, controles, Palco, Escuta
@@ -721,9 +737,10 @@ do `vite build`. Câmera, vídeo e fotos do usuário **nunca** passam por ele.
   Nenhuma foto, clipe ou áudio do usuário é enviado ou alterado.
 
 **Mudar o cache offline:** a constante `CACHE_VERSION` em `public/sw.js` vale
-`rotroscop-art-v1` hoje. Toda vez que mudar JS/CSS/fonte/ícone/manifest,
-suba para `v2`, `v3`… e atualize esta linha. Sem isso o aparelho pode continuar
-vendo a versão antiga. Os caches antigos são apagados sozinhos na ativação.
+`rotroscop-art-v2` hoje (subiu com a proposta 1). Toda vez que mudar
+JS/CSS/fonte/ícone/manifest, suba para `v3`, `v4`… e atualize esta linha.
+Sem isso o aparelho pode continuar vendo a versão antiga. Os caches antigos
+são apagados sozinhos na ativação.
 
 **Regenerar ícones:** `npm run icons` (usa o Chrome/Edge já instalado, sem
 baixar nada). Os PNGs ficam versionados em `public/icons/`; rode só se o
@@ -733,6 +750,39 @@ desenho do ícone mudar.
 `http://localhost:4173/Rotroscop-Art/`, verificar que o manifest responde 200,
 que o service worker está ativo e que um recarregamento com a internet
 desligada volta à tela inicial. Nada disso é aceite: aceite é no celular.
+
+### 11.5 Proposta 1 — a gota pousa sobre o desenho (🟡 aguardando aceite)
+
+Analogia do dia a dia: antes a gota caía como chuva em qualquer lugar do papel.
+Agora, no instante em que nasce, o app dá uma olhada rápida numa foto minúscula
+da cena (32x32, como um selo) e escolhe o ponto onde a cor muda — o risco do
+lápis — mais perto do lugar sorteado. A gota continua caindo de cima; só o
+pouso agora encontra o desenho.
+
+**O que mudou:** `src/effect/dropAnchor.ts` mede a mudança de claridade entre
+vizinhos de cada pontinho do selo e devolve a borda mais forte por perto.
+`src/effect/pipeline.ts` troca o ponto sorteado por essa borda, com uma deriva
+pequena para não cair sempre no mesmo pixel. A leitura acontece **uma vez por
+gota** (e outra pela sombra), nunca a cada quadro; não há `readPixels` na GPU.
+Se a câmera ainda não tiver imagem, a gota cai no ponto antigo — sem erro e sem
+tela preta.
+
+**O que NÃO mudou:** o formato da gota (queda, dedos, maré e secagem), as cores,
+o traço, o grão, os controles, o Palco, a Escuta 0 e o som. A única diferença é
+**onde** a gota pousa. Com Escuta 0 ou Água 0 a nova leitura nem acontece.
+
+**Como conferir no celular (resultado final):**
+
+1. Abra a URL de teste com som ligado e Água > 0; provoque batidas fortes.
+2. Veja se as gotas pousam sobre as bordas do rosto/objeto, em vez de caírem no
+   fundo liso.
+3. Desligue a Escuta: nenhuma gota nova, imagem igual à aprovada.
+4. Refaça o checklist do P1 na §11.4 — o cache agora é o `v2`.
+
+Medido no laptop: typecheck ✅, lint ✅, **150/150 testes** (7 novos), build ✅,
+`dist/sw.js` com `v2`. **Nada disso é aceite**; a validação final é no Realme
+C67. Se a gota ficar colada demais na borda ou o app engasgar, me diga: a deriva
+e o raio de procura (0,28 da tela) são os dois ajustes.
 
 ## 12. Problemas comuns
 

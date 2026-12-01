@@ -13,6 +13,7 @@
 import type { EffectParams, PerfLevelSpec, AudioFrame, AudioBands } from '../contracts'
 import { bindTexture, createFbo, createFullscreenTriangle, createProgram, disposeFbo, drawTo, type Fbo } from './glUtils'
 import { paletteById, paletteUniform } from './palettes'
+import { findEdgeAnchor, type DropAnchor } from './dropAnchor'
 
 import vertSrc from './shaders/common.vert.glsl?raw'
 import blurSrc from './shaders/blur.frag.glsl?raw'
@@ -80,6 +81,36 @@ function dropHash(v: number): number {
   return s - Math.floor(s)
 }
 
+function clamp01(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v))
+}
+
+/**
+ * Proposta 1 — troca o ponto sorteado pelo contorno encontrado na cena.
+ * A deriva é pequena: a gota pousa NA borda, mas não sempre no mesmo pixel.
+ * Sem borda confiável (`strength` baixa) nada muda em relação ao S9.1.
+ */
+export function applyDropAnchor(
+  state: DropState,
+  anchor: DropAnchor,
+  kind: 'gota' | 'sombra',
+  seed: number,
+): void {
+  if (anchor.strength < 0.12) return
+  const driftX = (dropHash(seed * 11.3 + 3.1) - 0.5) * 0.026
+  const driftY = (dropHash(seed * 17.7 + 9.7) - 0.5) * 0.026
+  if (kind === 'gota') {
+    state.x = clamp01(anchor.x + driftX, 0.12, 0.88)
+    state.landY = clamp01(anchor.y + driftY, 0.20, 0.78)
+  } else {
+    state.x = clamp01(anchor.x + driftX, 0.06, 0.94)
+    state.landY = clamp01(anchor.y + driftY, 0.12, 0.88)
+  }
+}
+
+/** O que aconteceu neste quadro: nasceu gota, nasceu sombra, ou nada. */
+export type DropBirth = 'gota' | 'sombra' | null
+
 /**
  * Uma batida forte faz nascer uma gota; entre batidas ela envelhece e seca.
  * Escuta 0 (mix 0) nunca cria gota — o visual aprovado fica intacto.
@@ -98,7 +129,8 @@ export function advanceDropState(
   onset: number,
   rms: number,
   bands: AudioBands,
-): void {
+  anchor: DropAnchor | null = null,
+): DropBirth {
   const mix = Math.max(0, Math.min(1, colorMix))
   const bateu = mix > 0 && onset > 0.26 && clockSec >= state.nextAt
   // S9.1-1: a sombra nasce UMA vez, 2.1 s depois do nascimento da gota
@@ -114,15 +146,22 @@ export function advanceDropState(
     state.temperamento = bands.low > 0.5 ? 0 : 1
     state.nextAt = clockSec + 1.4
     state.sombraFeita = false
+    // Proposta 1: o chamador manda a borda encontrada na imagem atual.
+    // Sem esse argumento (testes antigos) o comportamento é o do S9.1.
+    if (anchor) applyDropAnchor(state, anchor, 'gota', clockSec)
+    return 'gota'
   } else if (horaDaSombra) {
     state.age = 0
     state.energy = Math.min(state.energy * 0.3, 0.4)
     state.x = Math.max(0.06, Math.min(0.94, state.x + (dropHash(clockSec * 5.1) - 0.5) * 0.18))
     state.landY = Math.max(0.12, Math.min(0.88, state.landY + (dropHash(clockSec * 9.7) - 0.5) * 0.14))
     state.sombraFeita = true
+    if (anchor) applyDropAnchor(state, anchor, 'sombra', clockSec + 7.3)
+    return 'sombra'
   } else {
     state.age += dtSec
   }
+  return null
 }
 
 export class EffectPipeline {
@@ -142,6 +181,9 @@ export class EffectPipeline {
   private wetIndex = 0
   private dropState = createDropState()
   private dropClock = 0
+  /** Proposta 1: miniatura 32x32 da cena, criada só quando nasce uma gota. */
+  private anchorCanvas: HTMLCanvasElement | null = null
+  private anchorCtx: CanvasRenderingContext2D | null = null
   private paletteBuf = new Float32Array(48)
   private disposed = false
   private contextLost = false
@@ -316,6 +358,32 @@ export class EffectPipeline {
   }
 
   /**
+   * Proposta 1 — onde a gota vai pousar. Lê UMA miniatura 32x32 da cena no
+   * instante do nascimento; não é por quadro e não usa readPixels na GPU.
+   * Se a fonte ainda não tem quadro (vídeo) ou é de outra origem, devolve
+   * null e a gota cai no ponto sorteado do S9.1 — nunca quebra o efeito.
+   */
+  private sampleEdgeAnchor(source: TexImageSource): DropAnchor | null {
+    if (typeof document === 'undefined') return null
+    if (!this.anchorCanvas) {
+      this.anchorCanvas = document.createElement('canvas')
+      this.anchorCanvas.width = 32
+      this.anchorCanvas.height = 32
+      this.anchorCtx = this.anchorCanvas.getContext('2d', { willReadFrequently: true })
+    }
+    const ctx = this.anchorCtx
+    if (!ctx) return null
+    try {
+      ctx.drawImage(source as unknown as CanvasImageSource, 0, 0, 32, 32)
+      const rgba = ctx.getImageData(0, 0, 32, 32).data
+      // O ponto sorteado já está em `dropState` (y com 0 embaixo).
+      return findEdgeAnchor(rgba, 32, 32, this.dropState.x, this.dropState.landY)
+    } catch {
+      return null
+    }
+  }
+
+  /**
    * Renderiza um quadro. `timeSec` deve ser congelado pelo CHAMADOR quando
    * movimento=0 e água=0 (determinismo). `dtSec` vem do tempo decorrido real
    * (nunca de contagem de quadros).
@@ -337,10 +405,18 @@ export class EffectPipeline {
     const aBands = audioFrame?.bands ?? { sub: 0, low: 0, mid: 0, high: 0 }
     const aCentroid = audioFrame?.centroidHz ?? 0
     const mixLevel = Math.max(0, Math.min(1, colorMix))
+    const water = params.water / 100
     // S9: a gota nasce de batidas fortes e seca com o tempo real. Sem cor
     // reativa (Escuta 0) o estado só envelhece — nada é desenhado no shader.
     this.dropClock += dtSec
-    advanceDropState(this.dropState, dtSec, this.dropClock, mixLevel, aOnset, aRms, aBands)
+    const birth = advanceDropState(this.dropState, dtSec, this.dropClock, mixLevel, aOnset, aRms, aBands)
+    // Proposta 1: só quando a gota nasce (ou a sombra reencena) a imagem é
+    // olhada em miniatura para escolher um contorno. Escuta 0/Água 0 nem chega
+    // aqui — o visual aprovado continua byte a byte igual.
+    if (birth && mixLevel > 0 && water > 0) {
+      const anchor = this.sampleEdgeAnchor(source)
+      if (anchor) applyDropAnchor(this.dropState, anchor, birth, this.dropClock)
+    }
 
     this.uploadSource(source)
 
@@ -400,7 +476,6 @@ export class EffectPipeline {
     this.memIndex = 1 - this.memIndex
 
     // 6 — camada úmida (meia resolução); água 0 → usa a própria memória
-    const water = params.water / 100
     let wetTex = memWrite.texture
     if (water > 0) {
       const wetRead = this.wetFbo[this.wetIndex]!
