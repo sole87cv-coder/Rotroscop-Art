@@ -1,0 +1,54 @@
+/* P1 — instalação. Mesmo desenho do botão secundário da tela inicial:
+   pílula transparente, borda padrão, destaque laranja só no toque. */
+.instalar {
+  padding: var(--espaco-sm) var(--espaco-xl);
+  min-height: var(--alvo-toque);
+  font-family: var(--fonte-ui);
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--cinza);
+  background: transparent;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pilula);
+}
+
+.instalar:active {
+  border-color: var(--laranja-tinta);
+  color: var(--laranja-tinta);
+}
+
+/* Cartão de instrução (iPhone e celular sem prompt nativo).
+   Não é modal: fica na coluna, acima do aviso de processamento local. */
+.ajuda {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espaco-sm);
+  max-width: 340px;
+  padding: var(--espaco-md);
+  background: var(--grafite-fundo);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-md);
+}
+
+.texto {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--branco-giz);
+}
+
+.entendi {
+  padding: var(--espaco-xs) var(--espaco-lg);
+  min-height: var(--alvo-toque);
+  font-size: 14px;
+  color: var(--branco-giz);
+  background: transparent;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pilula);
+}
+
+.entendi:active {
+  border-color: var(--laranja-tinta);
+  color: var(--laranja-tinta);
+}

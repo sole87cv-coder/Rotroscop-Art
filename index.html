@@ -12,6 +12,18 @@
       name="description"
       content="Rotoscopia ao vivo: a câmera transforma o mundo em animação onírica com aquarela viva e reação ao som."
     />
+    <!-- P1 — instalação. Caminho absoluto: o Vite aplica o base UMA vez
+         no dev e no build (com %BASE_URL% ele duplicava no dev). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Rotroscop" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="color-scheme" content="dark" />
     <title>Rotroscop-Art — Rotoscopia ao vivo</title>
   </head>
   <body>

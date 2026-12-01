@@ -24,7 +24,52 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1&diag=1
   **ACEITE (2026-11-30):** o V1su4rt testou no celular e aprovou — S9+S9.1
   fechados com a tag `s9`. Próximo sprint: P1 da PWA (instalação nos
-  dispositivos), já proposto e aguardando início.
+  dispositivos). Em seguida veio o P1 da PWA, implementado e validado no laptop; status 🟡, aguardando teste no celular (detalhes abaixo). Nenhuma tag `p1` foi criada.
+
+## Feito no P1 — instalação no dispositivo (2026-11-30, 🟡 sem aceite)
+
+- **Regra repetida em código e documentação:** CELULAR = resultado final;
+  LAPTOP = só teste visual. O que foi medido no laptop não vira aceite.
+- **Sem dependência nova:** `public/manifest.webmanifest` (nome, ícones 192/512/
+  maskable/Apple, `display: standalone`, `start_url`/`scope` = `./`),
+  `public/icons/icon.svg` + `icon-maskable.svg` e PNGs gerados por
+  `scripts/make-icons.mjs` (Chrome headless já instalado; PNGs versionados).
+- **Service worker manual** em `public/sw.js`: `CACHE_VERSION = v1`, pré-cache
+  do shell + JS/CSS/fontes do build (lista injetada por
+  `scripts/inject-sw-assets.mjs` no `npm run build`), navegação rede-primeiro
+  com volta ao `index.html` offline, arquivos cache-primeiro com refresh em
+  segundo plano. `cache.match(..., { ignoreVary: true })` é necessário porque
+  o preview manda `Vary: Origin`; sem isso o app não abria offline.
+- **Registro** (`src/pwa/register.ts`) só em produção, com URL/escopo vindos de
+  `import.meta.env.BASE_URL` (funciona no laptop e no Pages). No `npm run dev`
+  não há SW, por decisão deliberada.
+- **Botão "Instalar app"** (`src/pwa/install.ts`, `useInstallPrompt.ts`,
+  `InstallAction.tsx`) na tela inicial: prompt nativo quando existe; cartão de
+  instrução no iPhone (Compartilhar → Adicionar à Tela de Início) e no Android
+  sem prompt (menu ⋮ → Instalar app); some quando já roda em standalone e no
+  desktop sem prompt (regra 2). Efeito, paletas, controles, Palco e Escuta 0
+  intactos.
+- **`index.html` habilitado para teste local no laptop:** links do manifest e
+  do ícone Apple com caminho absoluto (`/manifest.webmanifest`,
+  `/icons/apple-touch-icon.png`). Com `%BASE_URL%` o dev gerava
+  `/Rotroscop-Art/Rotroscop-Art/...`; agora dev e build saem iguais.
+  `http://localhost:5173/` redireciona para `/Rotroscop-Art/`.
+- **Scripts npm novos:** `test:local` (build + preview com abertura) e `icons`.
+- **Verificado no laptop (não no celular):** typecheck ✅, lint ✅, **143/143
+  testes** (16 arquivos: 3 novos de PWA, 2 de UI do botão, 3 de celular),
+  build ✅. No preview `localhost:4173`: manifest 200 (`Rotroscop-Art`,
+  `standalone`, 3 ícones), SW ativo no escopo `/Rotroscop-Art/`, cache
+  `rotroscop-art-v1` com shell + 4 arquivos do build, reload com internet
+  desligada montando a tela inicial com **0 erros de console e 0 requisições
+  falhas**; UA Android emulado mostra o botão e a ajuda do menu ⋮. Ícones
+  conferidos por pixels (centro violeta, cantos escuros, maskable na zona
+  segura). CDP não emula `display-mode`; o estado "já instalado" é coberto só
+  por teste unitário com `matchMedia`. No dev: 0 SW, 0 erros.
+- **Pendência (ritual):** publicar no Pages, abrir no celular (Realme C67),
+  tocar **Instalar app**, abrir pelo ícone e testar offline; só com o aceite
+  do V1su4rt marcar ✅ e criar a tag `p1`. Guia em README §11.4.
+- `npm run format:check` segue falhando em 42 arquivos (pré-existente, fora
+  deste sprint).
 
 ## Feito no S9 (código, sem aceite ainda)
 

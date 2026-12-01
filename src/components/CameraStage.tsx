@@ -25,6 +25,7 @@ import { LocalVideoSource } from '../import/localVideo'
 import { useStageGestures } from '../hooks/useStageGestures'
 import ControlsSheet from './ControlsSheet'
 import CaptureBar from './CaptureBar'
+import InstallAction from './InstallAction'
 import { IconClose, IconExpand, IconMinimize, IconSwitchCamera } from './icons'
 import styles from './CameraStage.module.css'
 
@@ -619,6 +620,8 @@ return (
           >
             Importar vídeo
           </button>
+          {/* P1: instalação. Celular = alvo final; no laptop só teste visual. */}
+          <InstallAction />
           {importState.status === 'carregando' && (
             <p className={styles.hint} role="status">Abrindo {importState.name}…</p>
           )}

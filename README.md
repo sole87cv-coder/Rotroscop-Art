@@ -11,6 +11,9 @@ aquarela viva e imagem que escuta o som.
 > [§9](#9-roteiro-fixo-sprints-e-método) e `PROGRESS.md`.
 > **S9 ✅ ACEITE (Realme C67, 2026-11-30):** o V1su4rt aprovou o teste no
 > celular — S9 + S9.1 (poética da gota japonesa) fechados com a tag `s9`.
+> **P1 (instalação/PWA) 🟡 pronto para teste no celular:** manifest, ícones,
+> service worker e botão **Instalar app** implementados e validados no laptop
+> (ver §11.4). Falta o olhar no celular; tag `p1` **não** foi criada.
 
 Índice:
 [1. Propósito](#1-propósito) ·
@@ -82,9 +85,17 @@ vídeo não leva marca (é o canvas cru do efeito).
 
 ## 3. Rodar, testar no celular, build e publicar
 
-- **Rodar no computador:** `npm run dev`.
+- **Rodar no computador (laptop = SÓ teste visual):** `npm run dev` abre o
+  `index.html` em http://localhost:5173/Rotroscop-Art/ (abra
+  http://localhost:5173/ — o Vite redireciona para o caminho do projeto). O
+  service worker fica **desligado no dev** de propósito, para não atrapalhar
+  a recarga automática.
 - **Build:** `npm run build` → gera `dist/`. **Testar o build:**
-  `npm run preview`.
+  `npm run preview`. **Testar a instalação no laptop:**
+  `npm run test:local` (faz o build e abre o preview). O service worker só
+  registra no build — teste PWA no laptop sempre pelo preview, nunca pelo dev.
+- **Celular é o resultado final; laptop é apenas bancada visual.** O que for
+  medido no laptop não substitui o teste no aparelho (regra 3 de §8).
 - **Testes:** `npm run test`. **Tipos:** `npm run typecheck`.
   **Lint:** `npm run lint`.
 - **No celular (rota principal de hoje — GitHub Pages):** abra
@@ -184,8 +195,10 @@ métricas. Tudo é processado no aparelho, localmente.
 | `src/performance/` | níveis e adaptativo              | medidor por intervalo de quadro (S1)                            |
 | `src/diagnostics/` | log local exportável             | sem imagem/áudio/dados pessoais                                 |
 | `src/styles/`      | tokens e fontes globais          | só variáveis e `@font-face`                                     |
+| `src/pwa/`         | instalação e service worker (P1) | decisão da oferta, registro do SW, prompt nativo                 |
+| `scripts/`         | ferramentas de máquina (P1)      | gerar ícones e injetar assets no `sw.js` do build                |
 | `tests/`           | testes automáticos               | cálculos, contratos, estados, configurações                     |
-| `public/`          | arquivos servidos como estão     | fontes hospedadas, favicon                                      |
+| `public/`          | arquivos servidos como estão     | fontes, favicon, `manifest.webmanifest`, `sw.js`, `icons/`       |
 | `.vscode/`         | integração com o editor          | extensões, tasks, launch                                        |
 | `node_modules/`    | dependências instaladas          | criada só por `npm install`; não editar nunca                   |
 | `dist/`            | build de produção                | criada só por `npm run build`; não editar                       |
@@ -194,7 +207,11 @@ métricas. Tudo é processado no aparelho, localmente.
 
 | Arquivo                    | Propósito                     | Quem usa         | Cuidado ao editar                                                                                          |
 | -------------------------- | ----------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| `index.html`               | casca da página, meta mobile  | navegador/Vite   | manter `viewport-fit=cover` e `theme-color`                                                                |
+| `index.html`               | casca da página, meta mobile e PWA | navegador/Vite | manter `viewport-fit=cover`, `theme-color` e os links com caminho absoluto (`/manifest.webmanifest`)       |
+| `public/manifest.webmanifest` | identidade do app instalável | navegador/Pages  | `start_url` e `scope` relativos (`./`) — não colocar domínio                                               |
+| `public/sw.js`             | cache offline (P1)            | navegador        | subir `CACHE_VERSION` a cada mudança de runtime; nunca cachear câmera/vídeo do usuário                    |
+| `scripts/inject-sw-assets.mjs` | lista de arquivos do build no `sw.js` | `npm run build` | filtrar só `.js/.css/.woff2/.ttf`; ícones entram sob demanda                                         |
+| `scripts/make-icons.mjs`   | gera PNGs dos SVGs dos ícones | `npm run icons` (manual) | rodar só quando o desenho mudar; PNGs são versionados                                            |
 | `src/main.tsx`             | monta o React (StrictMode)    | index.html       | StrictMode é obrigatório (regra de vazamento)                                                              |
 | `src/App.tsx`              | shell da app                  | main.tsx         | monta a tela de câmera (S1); receberá os controles (S2)                                                    |
 | `src/App.module.css`       | estilos do shell              | App.tsx          | só tokens, sem hex solto                                                                                   |
@@ -470,6 +487,18 @@ tag quando o responsável confirmar no aparelho.
        _Aceite (V1su4rt, Realme C67, 2026-11-30):_ **✅ aprovado** — "test no
        celular deu certo". S9 + S9.1 juntos. Tag `s9` criada neste aceite.
        Próximo sprint: P1 da PWA (instalação do app nos dispositivos).
+  - [ ] 🟡 **P1 — Instalação no dispositivo (PWA)** · código pronto, sem
+        dependência nova: `manifest.webmanifest`, ícones PNG (192, 512,
+        maskable e Apple), service worker com pré-cache, botão **Instalar
+        app** e instrução manual para iPhone/Android. O efeito aprovado,
+        paletas, controles, Palco e Escuta 0 **não foram tocados**.
+        _Verificado no laptop (não no celular):_ typecheck ✅, lint ✅,
+        **143/143 testes**, build ✅; no preview `localhost:4173`: manifest
+        200 com `standalone`, SW ativo no escopo `/Rotroscop-Art/`, cache
+        `rotroscop-art-v1` com o shell, recarregamento **offline** sem erros,
+        botão e ajuda no UA Android. No dev não há SW (decisão deliberada).
+        _Falta:_ publicar e testar no celular (Realme C67). Tag `p1` não
+        criada. Guia completo na §11.4.
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 
@@ -592,6 +621,76 @@ menor e leituras/px; rode `npm run test` (as fórmulas recalculam).
 
 - padrão + clamp; depois a UI (S2) e o shader (S1).
 
+### 11.4 Instalar o app no aparelho (P1 — guia didático)
+
+Em linguagem simples: o app deixou de ser só uma página no navegador. Ele
+agora tem **ícone próprio, abre em tela cheia e guarda o que já usou para abrir
+sem internet**. Isso é um PWA ("app da web instalável").
+
+**Nunca confundir os dois lugares:**
+
+| Onde                       | O que é                         | Como testar                                                       |
+| -------------------------- | ------------------------------- | ----------------------------------------------------------------- |
+| **Celular (Realme C67)**   | **resultado final**, vale aceite | link do Pages no Chrome; tocar **Instalar app** e abrir pelo ícone |
+| **Laptop**                 | **só teste visual/bancada**      | `npm run test:local` (build + preview em `localhost:4173`)         |
+
+O que for visto no laptop **nunca** substitui o teste no celular (regra 3).
+
+**Android (Chrome do celular — caminho principal):**
+
+1. Abra https://sole87cv-coder.github.io/Rotroscop-Art/ no Chrome.
+2. Toque em **Instalar app** na tela inicial. Se o navegador oferecer a
+   pergunta nativa, aceite. Se não oferecer, aparece a dica: menu **⋮ →
+   Instalar app / Adicionar à tela inicial**.
+3. Abra pelo ícone novo: a tela vem sem a barra do navegador (standalone).
+4. Desligue a internet, abra de novo: o app abre do cache.
+
+**iPhone/iPad (Safari):** o Safari não tem o botão nativo. Toque em
+**Compartilhar** (quadrado com seta para cima) → **Adicionar à Tela de Início**.
+O app abre em tela cheia como os outros. O cartão de ajuda no app mostra
+exatamente esse caminho quando o iPhone é detectado.
+
+**No laptop:** o botão só aparece se o Chrome oferecer o prompt. Sem prompt,
+ele fica invisível (regra 2: nada de botão morto) — isso é esperado, não bug.
+`npm run dev` **nunca** registra service worker; para testar instalação e
+offline no laptop use `npm run test:local`.
+
+**Por baixo, sem termo complicado:** o `manifest.webmanifest` é o "cartão de
+identidade" do app (nome, ícone, tela cheia). O `public/sw.js` é o "porteiro":
+guarda uma cópia do app no aparelho e serve essa cópia quando a internet cai.
+Na primeira instalação ele guarda o shell e os arquivos do build (JS, CSS e
+fontes com hash) — a lista é injetada por `scripts/inject-sw-assets.mjs` depois
+do `vite build`. Câmera, vídeo e fotos do usuário **nunca** passam por ele.
+
+**Semáforo de manutenção:**
+
+- 🟢 **Pode mexer livremente:** `public/manifest.webmanifest`, `public/icons/`,
+  `src/pwa/*`, `src/hooks/useInstallPrompt.ts`,
+  `src/components/InstallAction.tsx`, `scripts/inject-sw-assets.mjs`, textos de
+  ajuda e estilos do botão.
+- 🟡 **Meça e teste antes de dizer que está pronto:** `public/sw.js` (estratégia
+  de cache, `ignoreVary` por causa do `Vary: Origin` do preview), qualquer
+  arquivo que entra no pré-cache, o botão no Android/iPhone. Sempre rode
+  `npm run typecheck && npm run lint && npm test && npm run build`, depois
+  abra o preview e teste offline **e** no aparelho.
+- 🔴 **Contrato congelado:** traço/água/grão, paletas, controles, Palco, Escuta
+  0 e o visual aprovado em 2026-11-29 (regra 10). P1 não muda nada disso.
+  Nenhuma foto, clipe ou áudio do usuário é enviado ou alterado.
+
+**Mudar o cache offline:** a constante `CACHE_VERSION` em `public/sw.js` vale
+`rotroscop-art-v1` hoje. Toda vez que mudar JS/CSS/fonte/ícone/manifest,
+suba para `v2`, `v3`… e atualize esta linha. Sem isso o aparelho pode continuar
+vendo a versão antiga. Os caches antigos são apagados sozinhos na ativação.
+
+**Regenerar ícones:** `npm run icons` (usa o Chrome/Edge já instalado, sem
+baixar nada). Os PNGs ficam versionados em `public/icons/`; rode só se o
+desenho do ícone mudar.
+
+**Conferência rápida no laptop:** `npm run test:local`, abrir
+`http://localhost:4173/Rotroscop-Art/`, verificar que o manifest responde 200,
+que o service worker está ativo e que um recarregamento com a internet
+desligada volta à tela inicial. Nada disso é aceite: aceite é no celular.
+
 ## 12. Problemas comuns
 
 | Sintoma                               | Causa provável                                                   | Solução                                                                                                                |
@@ -602,6 +701,9 @@ menor e leituras/px; rode `npm run test` (as fórmulas recalculam).
 | `tsc` reclama de `undefined` em array | `noUncheckedIndexedAccess` ativo                                 | tratar o caso (é o objetivo: pegar bugs reais)                                                                         |
 | Fonte parece estranha                 | arquivo ausente em `public/fonts`                                | refazer o download (seção 6) ou ver fallback geométrico                                                                |
 | Foto/clipe "não salva" no celular     | Chrome do Android bloqueia salvamento disparado fora de um toque | após gravar/fotar, **toque no chip do arquivo** na barra de ações — ele abre Compartilhar/Downloads com o gesto válido |
+| Botão **Instalar app** não aparece no laptop | é desktop sem prompt nativo (ou é o dev server)             | esperado: no laptop é só teste visual; use `npm run test:local` e um perfil Android no navegador |
+| App não abre com a internet desligada | cache desatualizado ou build sem a injeção do `sw.js`        | suba `CACHE_VERSION` (§11.4), rode `npm run build` e teste no preview; depois no celular |
+| `manifest.webmanifest` dá 404 no dev  | link com `%BASE_URL%` duplicava o caminho                    | use `/manifest.webmanifest` (o Vite aplica o base uma vez) — já corrigido no `index.html` |
 
 ## 13. Atualizar dependências com segurança
 
