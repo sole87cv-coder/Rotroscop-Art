@@ -4,7 +4,8 @@
  * REGRA DO PROJETO: toda mudança de runtime sobe o CACHE_VERSION abaixo.
  * O número aparece no README (§11.4) e serve para o navegador trocar o
  * cache antigo pelo novo. v1 = primeiro PWA publicado; v2 = gota ancorada
- * ao contorno da imagem (proposta 1); v3 = logo Tsuki-Tsuru + assinatura S0le.
+ * ao contorno da imagem (proposta 1); v3 = logo Tsuki-Tsuru + assinatura S0le;
+ * v4 = arte da tela inicial (hero.svg) + proposta 1 aprovada.
  *
  * Estratégia (simples de propósito, sem dependência nova):
  * - instalação: pré-cache do app shell + arquivos com hash (injetados no build);
@@ -12,7 +13,7 @@
  * - demais arquivos do app: cache primeiro, atualização em segundo plano.
  * Nada de vídeo, câmera ou blob passa por aqui — o app é 100% local.
  */
-const CACHE_VERSION = 'v3'
+const CACHE_VERSION = 'v4'
 const CACHE_PREFIX = 'rotroscop-art-'
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION
 
@@ -24,7 +25,8 @@ const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './favicon.svg',
+  './favicon.png',
+  './hero.svg',
 ]
 
 const PRECACHE = [...SHELL, ...BUILD_ASSETS]

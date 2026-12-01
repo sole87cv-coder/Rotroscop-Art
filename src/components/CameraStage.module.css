@@ -30,9 +30,70 @@
   align-items: center;
   justify-content: center;
   gap: var(--espaco-md);
-  background: color-mix(in oklab, var(--preto-palco) 72%, transparent);
+  /* Véu escuro leve: a arte de aquarela aparece e os botões continuam
+     legíveis sobre ela. */
+  background-color: color-mix(in oklab, var(--preto-palco) 38%, transparent);
   padding: var(--espaco-lg);
   text-align: center;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.overlay > * {
+  max-width: 100%;
+}
+
+/* Título da tela inicial — legibilidade em primeiro lugar, estética
+   oriental só no tratamento: Syne (display do app) com espaçamento largo,
+   cor de tinta sumi sobre o papel da arte, sem kanji e sem fonte nova. */
+.title {
+  margin: 0 0 var(--espaco-xs);
+  max-width: 100%;
+  font-family: var(--fonte-display);
+  font-weight: 800;
+  /* Título em DUAS linhas no celular (Rotroscop / Art): Syne 800 uppercase
+     é larga e "ROTROSCOP-ART" inteiro não cabe em 390 px nem a 20 px. */
+  font-size: 19px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  color: var(--preto-palco);
+  text-shadow:
+    0 1px 0 rgba(245, 241, 230, 0.65),
+    0 0 14px rgba(245, 241, 230, 0.5);
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+
+.titleBr {
+  display: inline;
+}
+
+.titleSep {
+  opacity: 0.55;
+}
+
+@media (min-width: 700px) {
+  .title {
+    font-size: 30px;
+  }
+
+  .titleBr {
+    display: none;
+  }
+}
+
+.subtitle {
+  margin: 0 0 var(--espaco-md);
+  max-width: 30ch;
+  font-family: var(--fonte-ui);
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  line-height: 1.45;
+  color: var(--grafite-fundo);
+  opacity: 0.92;
+  text-shadow: 0 1px 6px rgba(245, 241, 230, 0.6);
 }
 
 .primary {

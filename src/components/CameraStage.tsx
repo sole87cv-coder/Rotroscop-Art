@@ -587,7 +587,30 @@ return (
       )}
 
       {!running && camera.status === 'desligada' && importState.status !== 'pronto' && (
-        <div className={styles.overlay}>
+        <div
+          className={styles.overlay}
+          style={{
+            // Arte da tela inicial: manchas de aquarela estilo Japão antigo
+            // (public/hero.svg, gerada por scripts/make-hero-art.mjs).
+            backgroundImage: 'url(hero.svg)',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }}
+        >
+          <h1
+            className={styles.title}
+            style={{
+              // Garantia contra font boosting/cascade: o título da tela
+              // inicial tem de caber em 390 px com qualquer fonte carregada.
+              fontSize: 'min(19px, 5vw)',
+            }}
+          >
+            Rotroscop<span className={styles.titleSep}>-</span>
+            <br className={styles.titleBr} />Art
+          </h1>
+          <p className={styles.subtitle}>
+            A câmera pinta o mundo em aquarela viva
+          </p>
           {demo ? (
             <>
               <button type="button" className={styles.primary} onClick={() => handleStart('demo')}>

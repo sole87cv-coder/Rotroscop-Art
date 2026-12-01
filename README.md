@@ -4,17 +4,19 @@ App web mobile que transforma, ao vivo, o que a câmera do celular vê em
 animação com aparência de rotoscopia artesanal onírica: linhas que respiram,
 aquarela viva e imagem que escuta o som.
 
-> **Estado em 2026-12-01 — o que falta aprovar:** S0–S9 e o **P1 ✅** aprovados
-> pelo V1su4rt no Realme C67 (tags `s0`…`s9` + `p1`). Falta apenas a
-> **proposta 1** (a gota pousa sobre o contorno da imagem), 🟡 aguardando o
-> aparelho. Guia em §11.5.
-> Histórico em [§9](#9-roteiro-fixo-sprints-e-método) e `PROGRESS.md`.
+> **Estado em 2026-12-01 — tudo aprovado até agora:** S0–S9 ✅, **P1 ✅** e
+> **proposta 1 ✅** — todos aprovados pelo V1su4rt no Realme C67 (tags
+> `s0`…`s9` + `p1`). Histórico em [§9](#9-roteiro-fixo-sprints-e-método) e
+> `PROGRESS.md`.
 > **Logo novo (2026-12-01):** o ícone do app é agora o desenho
 > **Tsuki-Tsuru** do V1su4rt (`design/2_Tsuki-Tsuru.png`) — guincho sobre a
 > lua de aquarela — com assinatura **S0le** discreta em tinta sumi, gerada
-> por `scripts/make-icons-from-logo.mjs`; cache subiu para `v3`. Próximo
-> teste no aparelho: o ícone novo na tela inicial (checklist §11.4) e a
-> proposta 1.
+> por `scripts/make-icons-from-logo.mjs`; cache subiu para `v3`. **Arte da
+> tela inicial (2026-12-01):** manchas de aquarela estilo Japão antigo
+> (`public/hero.svg`, gerada por `scripts/make-hero-art.mjs`) com título
+> legível em Syne (estética oriental só no tratamento — sem kanji, sem
+> fonte nova); cache subiu para `v4`. Próximo teste no aparelho: a tela
+> inicial nova e o ícone Tsuki-Tsuru.
 
 Índice:
 [1. Propósito](#1-propósito) ·
@@ -196,35 +198,35 @@ métricas. Tudo é processado no aparelho, localmente.
 | `src/performance/` | níveis e adaptativo              | medidor por intervalo de quadro (S1)                            |
 | `src/diagnostics/` | log local exportável             | sem imagem/áudio/dados pessoais                                 |
 | `src/styles/`      | tokens e fontes globais          | só variáveis e `@font-face`                                     |
-| `src/pwa/`         | instalação e service worker (P1) | decisão da oferta, registro do SW, prompt nativo                 |
-| `scripts/`         | ferramentas de máquina (P1)      | gerar ícones e injetar assets no `sw.js` do build                |
+| `src/pwa/`         | instalação e service worker (P1) | decisão da oferta, registro do SW, prompt nativo                |
+| `scripts/`         | ferramentas de máquina (P1)      | gerar ícones e injetar assets no `sw.js` do build               |
 | `tests/`           | testes automáticos               | cálculos, contratos, estados, configurações                     |
-| `public/`          | arquivos servidos como estão     | fontes, favicon, `manifest.webmanifest`, `sw.js`, `icons/`       |
+| `public/`          | arquivos servidos como estão     | fontes, favicon, `manifest.webmanifest`, `sw.js`, `icons/`      |
 | `.vscode/`         | integração com o editor          | extensões, tasks, launch                                        |
 | `node_modules/`    | dependências instaladas          | criada só por `npm install`; não editar nunca                   |
 | `dist/`            | build de produção                | criada só por `npm run build`; não editar                       |
 
 ## 6. Cada arquivo (S0)
 
-| Arquivo                    | Propósito                     | Quem usa         | Cuidado ao editar                                                                                          |
-| -------------------------- | ----------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| `index.html`               | casca da página, meta mobile e PWA | navegador/Vite | manter `viewport-fit=cover`, `theme-color` e os links com caminho absoluto (`/manifest.webmanifest`)       |
-| `public/manifest.webmanifest` | identidade do app instalável | navegador/Pages  | `start_url` e `scope` relativos (`./`) — não colocar domínio                                               |
-| `public/sw.js`             | cache offline (P1)            | navegador        | subir `CACHE_VERSION` a cada mudança de runtime; nunca cachear câmera/vídeo do usuário                    |
-| `scripts/inject-sw-assets.mjs` | lista de arquivos do build no `sw.js` | `npm run build` | filtrar só `.js/.css/.woff2/.ttf`; ícones entram sob demanda                                         |
-| `scripts/make-icons.mjs`   | gera PNGs dos SVGs dos ícones | `npm run icons` (manual) | rodar só quando o desenho mudar; PNGs são versionados                                            |
-| `src/main.tsx`             | monta o React (StrictMode)    | index.html       | StrictMode é obrigatório (regra de vazamento)                                                              |
-| `src/App.tsx`              | shell da app                  | main.tsx         | monta a tela de câmera (S1); receberá os controles (S2)                                                    |
-| `src/App.module.css`       | estilos do shell              | App.tsx          | só tokens, sem hex solto                                                                                   |
-| `src/index.css`            | reset + base global           | main.tsx         | importar aqui novos globais                                                                                |
-| `src/styles/tokens.css`    | todas as cores/fontes/espaços | todo CSS         | mudou aqui = mudou no app inteiro                                                                          |
-| `src/styles/fonts.css`     | `@font-face` Syne/Inter       | index.css        | arquivos em `public/fonts`                                                                                 |
-| `src/contracts/*.ts`       | contratos (§10)               | todos os módulos | quebrar contrato = quebrar sprint; teste antes                                                             |
-| `tests/contracts.test.ts`  | testes de contratos/cálculos  | vitest           | números esperados vêm do PLANO.md §4                                                                       |
-| `vite.config.ts`           | dev server + config do vitest | Vite             | `server.host` é necessário p/ celular; `base: '/Rotroscop-Art/'` é o caminho do GitHub Pages — não remover |
-| `tsconfig*.json`           | TypeScript estrito            | tsc              | não desligar `strict`                                                                                      |
-| `.oxlintrc.json`           | regras de lint                | oxlint           | —                                                                                                          |
-| `PLANO.md` / `PROGRESS.md` | plano e estado do projeto     | humanos          | atualizar a cada sprint                                                                                    |
+| Arquivo                        | Propósito                             | Quem usa                 | Cuidado ao editar                                                                                          |
+| ------------------------------ | ------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `index.html`                   | casca da página, meta mobile e PWA    | navegador/Vite           | manter `viewport-fit=cover`, `theme-color` e os links com caminho absoluto (`/manifest.webmanifest`)       |
+| `public/manifest.webmanifest`  | identidade do app instalável          | navegador/Pages          | `start_url` e `scope` relativos (`./`) — não colocar domínio                                               |
+| `public/sw.js`                 | cache offline (P1)                    | navegador                | subir `CACHE_VERSION` a cada mudança de runtime; nunca cachear câmera/vídeo do usuário                     |
+| `scripts/inject-sw-assets.mjs` | lista de arquivos do build no `sw.js` | `npm run build`          | filtrar só `.js/.css/.woff2/.ttf`; ícones entram sob demanda                                               |
+| `scripts/make-icons.mjs`       | gera PNGs dos SVGs dos ícones         | `npm run icons` (manual) | rodar só quando o desenho mudar; PNGs são versionados                                                      |
+| `src/main.tsx`                 | monta o React (StrictMode)            | index.html               | StrictMode é obrigatório (regra de vazamento)                                                              |
+| `src/App.tsx`                  | shell da app                          | main.tsx                 | monta a tela de câmera (S1); receberá os controles (S2)                                                    |
+| `src/App.module.css`           | estilos do shell                      | App.tsx                  | só tokens, sem hex solto                                                                                   |
+| `src/index.css`                | reset + base global                   | main.tsx                 | importar aqui novos globais                                                                                |
+| `src/styles/tokens.css`        | todas as cores/fontes/espaços         | todo CSS                 | mudou aqui = mudou no app inteiro                                                                          |
+| `src/styles/fonts.css`         | `@font-face` Syne/Inter               | index.css                | arquivos em `public/fonts`                                                                                 |
+| `src/contracts/*.ts`           | contratos (§10)                       | todos os módulos         | quebrar contrato = quebrar sprint; teste antes                                                             |
+| `tests/contracts.test.ts`      | testes de contratos/cálculos          | vitest                   | números esperados vêm do PLANO.md §4                                                                       |
+| `vite.config.ts`               | dev server + config do vitest         | Vite                     | `server.host` é necessário p/ celular; `base: '/Rotroscop-Art/'` é o caminho do GitHub Pages — não remover |
+| `tsconfig*.json`               | TypeScript estrito                    | tsc                      | não desligar `strict`                                                                                      |
+| `.oxlintrc.json`               | regras de lint                        | oxlint                   | —                                                                                                          |
+| `PLANO.md` / `PROGRESS.md`     | plano e estado do projeto             | humanos                  | atualizar a cada sprint                                                                                    |
 
 ## 7. Cada dependência
 
@@ -425,96 +427,97 @@ tag quando o responsável confirmar no aparelho.
       A pedido dele, a opacidade do menu subiu de 86% para **94%** mantendo o
       `blur(16px)`; conferido no navegador (`... / 0.94`). Tag `s7` criada
       no commit do aceite (`dcd1b09`), depois da publicação e do Actions ✅.
- - [x] ✅ **Ajuste pós-`s7` (sem nova tag, sem mudança de comportamento)** ·
-       o V1su4rt achou que _Pintar Lienzo_ ainda cheirava a demo. O mesmo botão
-       passou a se chamar **Abrir Lienzo** e ganhou uma linha de ajuda:
-       "Lienzo é uma tela já desenhada: o efeito roda sem câmera nem microfone."
-       O código da fonte sintética, os controles, o efeito e o fluxo aprovado
-       seguem idênticos — só texto. A tag `s7` não foi reescrita.
- - [x] ✅ **S8 — Enquadramento do vídeo importado (tag `s8`)** · pedido do
-       V1su4rt em 2026-11-30: "o vídeo se adapte à tela vertical ou horizontal
-       para o tamanho de cada aparelho, para não vazar a imagem".
-       O canvas do vídeo importado usa `object-fit: contain`: o quadro inteiro
-       aparece e a sobra vira barras da cor do palco. Virar o celular basta —
-       o CSS se ajusta sozinho, sem recarregar. **Câmera, demo, Modo Palco e
-       Escuta 0 continuam iguais** (ainda `cover`). A foto PNG exportada
-       continua no formato original do vídeo, sem corte e sem barras, por
-       decisão do próprio V1su4rt. Teste em `tests/importUi.test.tsx` cobre
-       `contain` ao importar e a volta ao normal ao sair.
-       _Verificado no laptop/navegador (não no celular):_ typecheck ✅,
-       lint ✅, **118/118 testes**, build ✅; com um clipe horizontal real
-       (910×512) a 390×844 o canvas calculou `object-fit: contain`, continuou
-       `contain` depois de virar para 844×390 e voltou a `cover` ao sair —
-       0 erros de console e 0 requisições falhas.
-       _Aceite (V1su4rt, Realme C67, 2026-11-30):_ **✅ aprovado** — "Perfeito, tudo certo com a adaptação do vídeo importado". Nenhum número do aparelho foi informado ou inventado. Tag `s8` criada neste aceite.
- - [x] ✅ **S9 — Aquarela japonesa (tag `s9`)** · refina a
-       mancha de aquarela já aprovada dentro do S5, sem trocar a lógica visual
-       (regra 10). Quatro aprimoramentos, TODOS ativados só com cor reativa
-       (Escuta 0 não muda nada da imagem aprovada) — mais o pacote S9.1
-       (poética da gota japonesa) já implementado:
-       _S9.1-1) gota com temperamento_ — a batida forte escolhe: grave forte
-       (banda low > 0,5) gera a gota GRANDE e calma (cai devagar, espalha
-       largo, maré visível); agudo, a PEQUENA e nervosa (cai rápido, dedos
-       capilares finos). Além disso, 2,1 s depois da gota principal nasce a
-       SOMBRA: a mesma gota reencenada com ~30% da energia e pouso deslocado
-       perto do original — o papel lembra a chuva. Uma sombra por ciclo.
-       _S9.1-2) dissolução com anel fantasma_ — a poça seca do centro para
-       fora (onde a água era mais funda desaparece primeiro) e deixa por
-       ~2 s um anel fraco: a memória de onde a água esteve (o ma, o
-       intervalo do sumi-e).
-       _S9.1-3) contraste sumi no halo_ — o halo de água limpa não salta do
-       tom de uma vez: passa por dois passos (papel → meio-tom → papel),
-       criando a borda de respiração que separa a mancha do papel.
-       Referências profissionais: Curtis et al. 1997 (edge darkening,
-       backruns, granulação — https://grail.cs.washington.edu/projects/
-       watercolor/paper_small.pdf); Moxi/HKUST (tinta em papel absorvente);
-       Georgia Tech SIGGRAPH Asia 2024 (difusão de tinta em gota).
-       _A) borda fibrosa_ — o contorno da poça ganha macro (contorno lento),
-       micro (dente do papel) e fibra longa; após a borda, um halo de água
-       limpa (backrun) devolve a cor do papel.
-       _B) gota que cai e seca_ — uma batida forte (onset > 0,26) com cor
-       reativa faz nascer UMA gota; ela cai (~0,36 s), abre dedos capilares,
-       espalha na direção do contorno da imagem e seca deixando a linha de
-       maré; intervalo mínimo de 1,4 s entre gotas; o relógio é o tempo real.
-       _C) mancha que segue o contorno_ — o gradiente de luminância da imagem
-       estica os lobos da poça para onde o desenho muda de tom.
-       _D) secagem desigual_ — o papel japonês bebe água em ritmos diferentes
-       (fibra vertical), com fibra de papel no acabamento.
-       _Verificado no laptop (não no celular):_ typecheck ✅, lint ✅,
-       **122/122 testes** (4 novos em `tests/dropS9.test.ts`: Escuta 0 nunca
-       cria gota, batida forte nasce, intervalo respeitado, gota seca sem som),
-       build ✅. Escuta 0 é coberto por teste: o estado só envelhece e nada é
-       desenhado.
-       _Aceite (V1su4rt, Realme C67, 2026-11-30):_ **✅ aprovado** — "test no
-       celular deu certo". S9 + S9.1 juntos. Tag `s9` criada neste aceite.
-       Próximo sprint: P1 da PWA (instalação do app nos dispositivos).
-  - [x] ✅ **P1 — Instalação no dispositivo (PWA) (tag `p1`)** · código pronto, sem
-        dependência nova: `manifest.webmanifest`, ícones PNG (192, 512,
-        maskable e Apple), service worker com pré-cache, botão **Instalar
-        app** e instrução manual para iPhone/Android. O efeito aprovado,
-        paletas, controles, Palco e Escuta 0 **não foram tocados**.
-        _Verificado no laptop (não no celular):_ typecheck ✅, lint ✅,
-        **143/143 testes**, build ✅; no preview `localhost:4173`: manifest
-        200 com `standalone`, SW ativo no escopo `/Rotroscop-Art/`, cache
-        `rotroscop-art-v1` com o shell, recarregamento **offline** sem erros,
-        botão e ajuda no UA Android. No dev não há SW (decisão deliberada).
-        _Publicado:_ commit `1c795aa`, Actions #46 ✅, manifest e `sw.js`
-        respondendo 200 no Pages (medido em 2026-12-01).
-        _Teste refeito com o build `v2` (exigência do README anterior) e
-        **✅ aprovado pelo V1su4rt no Realme C67 em 2026-12-01**: "P1 aprovado
-        verificado". Tag `p1` criada neste aceite. Checklist §11.4 completo.
-   - [ ] 🟡 **Proposta 1 — gota ancorada ao contorno** (implementada em
-         2026-12-01): `src/effect/dropAnchor.ts` olha uma miniatura 32x32 da
-         cena **só quando a gota nasce** e escolhe a borda mais forte perto do
-         ponto sorteado; `pipeline.ts` aplica a âncora com deriva curta.
-         Escuta 0, Água 0, traço/água/grão, paletas, controles e Palco seguem
-         intactos.
-         _Verificado no laptop (não no celular):_ typecheck ✅, lint ✅,
-         **150/150 testes** (7 novos em `tests/dropAnchor.test.ts`), build ✅;
-         `dist/sw.js` com `CACHE_VERSION = v2` e o JS novo injetado.
-         _Publicado:_ commit `cc9e1ca`. A proposta 1 segue 🟡 **aguardando o
-         teste no Realme C67** — ver se a gota pousa sobre o desenho e se
-         mais nada mudou. Guia em §11.5.
+- [x] ✅ **Ajuste pós-`s7` (sem nova tag, sem mudança de comportamento)** ·
+      o V1su4rt achou que _Pintar Lienzo_ ainda cheirava a demo. O mesmo botão
+      passou a se chamar **Abrir Lienzo** e ganhou uma linha de ajuda:
+      "Lienzo é uma tela já desenhada: o efeito roda sem câmera nem microfone."
+      O código da fonte sintética, os controles, o efeito e o fluxo aprovado
+      seguem idênticos — só texto. A tag `s7` não foi reescrita.
+- [x] ✅ **S8 — Enquadramento do vídeo importado (tag `s8`)** · pedido do
+      V1su4rt em 2026-11-30: "o vídeo se adapte à tela vertical ou horizontal
+      para o tamanho de cada aparelho, para não vazar a imagem".
+      O canvas do vídeo importado usa `object-fit: contain`: o quadro inteiro
+      aparece e a sobra vira barras da cor do palco. Virar o celular basta —
+      o CSS se ajusta sozinho, sem recarregar. **Câmera, demo, Modo Palco e
+      Escuta 0 continuam iguais** (ainda `cover`). A foto PNG exportada
+      continua no formato original do vídeo, sem corte e sem barras, por
+      decisão do próprio V1su4rt. Teste em `tests/importUi.test.tsx` cobre
+      `contain` ao importar e a volta ao normal ao sair.
+      _Verificado no laptop/navegador (não no celular):_ typecheck ✅,
+      lint ✅, **118/118 testes**, build ✅; com um clipe horizontal real
+      (910×512) a 390×844 o canvas calculou `object-fit: contain`, continuou
+      `contain` depois de virar para 844×390 e voltou a `cover` ao sair —
+      0 erros de console e 0 requisições falhas.
+      _Aceite (V1su4rt, Realme C67, 2026-11-30):_ **✅ aprovado** — "Perfeito, tudo certo com a adaptação do vídeo importado". Nenhum número do aparelho foi informado ou inventado. Tag `s8` criada neste aceite.
+- [x] ✅ **S9 — Aquarela japonesa (tag `s9`)** · refina a
+      mancha de aquarela já aprovada dentro do S5, sem trocar a lógica visual
+      (regra 10). Quatro aprimoramentos, TODOS ativados só com cor reativa
+      (Escuta 0 não muda nada da imagem aprovada) — mais o pacote S9.1
+      (poética da gota japonesa) já implementado:
+      _S9.1-1) gota com temperamento_ — a batida forte escolhe: grave forte
+      (banda low > 0,5) gera a gota GRANDE e calma (cai devagar, espalha
+      largo, maré visível); agudo, a PEQUENA e nervosa (cai rápido, dedos
+      capilares finos). Além disso, 2,1 s depois da gota principal nasce a
+      SOMBRA: a mesma gota reencenada com ~30% da energia e pouso deslocado
+      perto do original — o papel lembra a chuva. Uma sombra por ciclo.
+      _S9.1-2) dissolução com anel fantasma_ — a poça seca do centro para
+      fora (onde a água era mais funda desaparece primeiro) e deixa por
+      ~2 s um anel fraco: a memória de onde a água esteve (o ma, o
+      intervalo do sumi-e).
+      _S9.1-3) contraste sumi no halo_ — o halo de água limpa não salta do
+      tom de uma vez: passa por dois passos (papel → meio-tom → papel),
+      criando a borda de respiração que separa a mancha do papel.
+      Referências profissionais: Curtis et al. 1997 (edge darkening,
+      backruns, granulação — https://grail.cs.washington.edu/projects/
+      watercolor/paper_small.pdf); Moxi/HKUST (tinta em papel absorvente);
+      Georgia Tech SIGGRAPH Asia 2024 (difusão de tinta em gota).
+      _A) borda fibrosa_ — o contorno da poça ganha macro (contorno lento),
+      micro (dente do papel) e fibra longa; após a borda, um halo de água
+      limpa (backrun) devolve a cor do papel.
+      _B) gota que cai e seca_ — uma batida forte (onset > 0,26) com cor
+      reativa faz nascer UMA gota; ela cai (~0,36 s), abre dedos capilares,
+      espalha na direção do contorno da imagem e seca deixando a linha de
+      maré; intervalo mínimo de 1,4 s entre gotas; o relógio é o tempo real.
+      _C) mancha que segue o contorno_ — o gradiente de luminância da imagem
+      estica os lobos da poça para onde o desenho muda de tom.
+      _D) secagem desigual_ — o papel japonês bebe água em ritmos diferentes
+      (fibra vertical), com fibra de papel no acabamento.
+      _Verificado no laptop (não no celular):_ typecheck ✅, lint ✅,
+      **122/122 testes** (4 novos em `tests/dropS9.test.ts`: Escuta 0 nunca
+      cria gota, batida forte nasce, intervalo respeitado, gota seca sem som),
+      build ✅. Escuta 0 é coberto por teste: o estado só envelhece e nada é
+      desenhado.
+      _Aceite (V1su4rt, Realme C67, 2026-11-30):_ **✅ aprovado** — "test no
+      celular deu certo". S9 + S9.1 juntos. Tag `s9` criada neste aceite.
+      Próximo sprint: P1 da PWA (instalação do app nos dispositivos).
+- [x] ✅ **P1 — Instalação no dispositivo (PWA) (tag `p1`)** · código pronto, sem
+      dependência nova: `manifest.webmanifest`, ícones PNG (192, 512,
+      maskable e Apple), service worker com pré-cache, botão **Instalar
+      app** e instrução manual para iPhone/Android. O efeito aprovado,
+      paletas, controles, Palco e Escuta 0 **não foram tocados**.
+      _Verificado no laptop (não no celular):_ typecheck ✅, lint ✅,
+      **143/143 testes**, build ✅; no preview `localhost:4173`: manifest
+      200 com `standalone`, SW ativo no escopo `/Rotroscop-Art/`, cache
+      `rotroscop-art-v1` com o shell, recarregamento **offline** sem erros,
+      botão e ajuda no UA Android. No dev não há SW (decisão deliberada).
+      _Publicado:_ commit `1c795aa`, Actions #46 ✅, manifest e `sw.js`
+      respondendo 200 no Pages (medido em 2026-12-01).
+      _Teste refeito com o build `v2` (exigência do README anterior) e
+      **✅ aprovado pelo V1su4rt no Realme C67 em 2026-12-01**: "P1 aprovado
+      verificado". Tag `p1` criada neste aceite. Checklist §11.4 completo.
+- [x] ✅ **Proposta 1 — gota ancorada ao contorno** (implementada em
+      2026-12-01): `src/effect/dropAnchor.ts` olha uma miniatura 32x32 da
+      cena **só quando a gota nasce** e escolhe a borda mais forte perto do
+      ponto sorteado; `pipeline.ts` aplica a âncora com deriva curta.
+      Escuta 0, Água 0, traço/água/grão, paletas, controles e Palco seguem
+      intactos.
+      _Verificado no laptop (não no celular):_ typecheck ✅, lint ✅,
+      **150/150 testes** (7 novos em `tests/dropAnchor.test.ts`), build ✅;
+      `dist/sw.js` com `CACHE_VERSION = v2` e o JS novo injetado.
+      _Publicado:_ commit `cc9e1ca`.
+      _Aceite (V1su4rt, Realme C67, 2026-12-01):_ **✅ aprovada** —
+      "Proposta 1 aprovada e verificada". Nenhuma tag nova (é acréscimo
+      ao S9, não sprint); registro em PROGRESS.md.
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 
@@ -528,7 +531,7 @@ tag quando o responsável confirmar no aparelho.
 4. **Contratos são lei:** mexer em `src/contracts/` exige `npm run test`
    verde. Quebrar contrato = quebrar sprint.
 5. **Ritual de conclusão, toda etapa, sempre nesta ordem:** (1) `npm run
-   typecheck && npm run lint && npm test && npm run build` verdes; (2) publicar
+typecheck && npm run lint && npm test && npm run build` verdes; (2) publicar
    e conferir a página no ar; (3) atualizar **README §9 e `PROGRESS.md`** com o
    status real (✅/🟡/⬜) e **pedir o teste no celular**; (4) só depois do aceite
    no aparelho: marcar `[x]`, criar a tag `sN`, anotar data/evidência; (5)
@@ -598,7 +601,7 @@ tag quando o responsável confirmar no aparelho.
 ### 11.2 Publicar no Pages (passo a passo)
 
 1. Rode a verificação local completa: `npm run typecheck && npm run lint &&
-   npm test && npm run build` — tudo tem de passar.
+npm test && npm run build` — tudo tem de passar.
 2. `git add -A && git commit -m "..."` e `git push`.
 3. O workflow `.github/workflows/pages.yml` publica `dist/` sozinho; aguarde
    ~1 min e confira a URL acima (recarregue forçado para limpar cache).
@@ -689,10 +692,10 @@ o que aconteceu em linguagem simples — não precisa saber termo técnico.
 
 **Nunca confundir os dois lugares:**
 
-| Onde                       | O que é                         | Como testar                                                       |
-| -------------------------- | ------------------------------- | ----------------------------------------------------------------- |
-| **Celular (Realme C67)**   | **resultado final**, vale aceite | link do Pages no Chrome; tocar **Instalar app** e abrir pelo ícone |
-| **Laptop**                 | **só teste visual/bancada**      | `npm run test:local` (build + preview em `localhost:4173`)         |
+| Onde                     | O que é                          | Como testar                                                        |
+| ------------------------ | -------------------------------- | ------------------------------------------------------------------ |
+| **Celular (Realme C67)** | **resultado final**, vale aceite | link do Pages no Chrome; tocar **Instalar app** e abrir pelo ícone |
+| **Laptop**               | **só teste visual/bancada**      | `npm run test:local` (build + preview em `localhost:4173`)         |
 
 O que for visto no laptop **nunca** substitui o teste no celular (regra 3).
 
@@ -741,10 +744,14 @@ do `vite build`. Câmera, vídeo e fotos do usuário **nunca** passam por ele.
   Nenhuma foto, clipe ou áudio do usuário é enviado ou alterado.
 
 **Mudar o cache offline:** a constante `CACHE_VERSION` em `public/sw.js` vale
-`rotroscop-art-v3` hoje (subiu com o logo Tsuki-Tsuru + S0le). Toda vez que
-mudar JS/CSS/fonte/ícone/manifest, suba para `v4`, `v5`… e atualize esta linha.
-Sem isso o aparelho pode continuar vendo a versão antiga. Os caches antigos
-são apagados sozinhos na ativação.
+`rotroscop-art-v4` hoje (subiu com a arte da tela inicial + proposta 1
+aprovada). Toda vez que mudar JS/CSS/fonte/ícone/manifest/hero.svg, suba para
+`v5`, `v6`… e atualize esta linha. Sem isso o aparelho pode continuar vendo a
+versão antiga. Os caches antigos são apagados sozinhos na ativação.
+
+**Regenerar a arte da tela inicial:** `node scripts/make-hero-art.mjs`
+(regera `public/hero.svg` — manchas de aquarela estilo Japão antigo, PRNG
+determinístico: mesma arte a cada regeneração). Rode só se a composição mudar.
 
 **Regenerar os ícones a partir do logo:** `node scripts/make-icons-from-logo.mjs`
 (gera os 4 PNGs a partir de `design/2_Tsuki-Tsuru.png` com a assinatura S0le).
@@ -799,17 +806,17 @@ e o raio de procura (0,28 da tela) são os dois ajustes.
 
 ## 12. Problemas comuns
 
-| Sintoma                               | Causa provável                                                   | Solução                                                                                                                |
-| ------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `npm install` falha no OneDrive       | sincronização travando arquivos                                  | pausar o OneDrive ou marcar a pasta "sempre manter neste dispositivo"                                                  |
-| `npm run dev` não abre no celular     | firewall ou sem HTTPS                                            | usar o túnel da seção 3; permitir o Node no firewall                                                                   |
-| Câmera não liga no celular            | página sem HTTPS                                                 | HTTPS é obrigatório fora de localhost                                                                                  |
-| `tsc` reclama de `undefined` em array | `noUncheckedIndexedAccess` ativo                                 | tratar o caso (é o objetivo: pegar bugs reais)                                                                         |
-| Fonte parece estranha                 | arquivo ausente em `public/fonts`                                | refazer o download (seção 6) ou ver fallback geométrico                                                                |
-| Foto/clipe "não salva" no celular     | Chrome do Android bloqueia salvamento disparado fora de um toque | após gravar/fotar, **toque no chip do arquivo** na barra de ações — ele abre Compartilhar/Downloads com o gesto válido |
-| Botão **Instalar app** não aparece no laptop | é desktop sem prompt nativo (ou é o dev server)             | esperado: no laptop é só teste visual; use `npm run test:local` e um perfil Android no navegador |
-| App não abre com a internet desligada | cache desatualizado ou build sem a injeção do `sw.js`        | suba `CACHE_VERSION` (§11.4), rode `npm run build` e teste no preview; depois no celular |
-| `manifest.webmanifest` dá 404 no dev  | link com `%BASE_URL%` duplicava o caminho                    | use `/manifest.webmanifest` (o Vite aplica o base uma vez) — já corrigido no `index.html` |
+| Sintoma                                      | Causa provável                                                   | Solução                                                                                                                |
+| -------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `npm install` falha no OneDrive              | sincronização travando arquivos                                  | pausar o OneDrive ou marcar a pasta "sempre manter neste dispositivo"                                                  |
+| `npm run dev` não abre no celular            | firewall ou sem HTTPS                                            | usar o túnel da seção 3; permitir o Node no firewall                                                                   |
+| Câmera não liga no celular                   | página sem HTTPS                                                 | HTTPS é obrigatório fora de localhost                                                                                  |
+| `tsc` reclama de `undefined` em array        | `noUncheckedIndexedAccess` ativo                                 | tratar o caso (é o objetivo: pegar bugs reais)                                                                         |
+| Fonte parece estranha                        | arquivo ausente em `public/fonts`                                | refazer o download (seção 6) ou ver fallback geométrico                                                                |
+| Foto/clipe "não salva" no celular            | Chrome do Android bloqueia salvamento disparado fora de um toque | após gravar/fotar, **toque no chip do arquivo** na barra de ações — ele abre Compartilhar/Downloads com o gesto válido |
+| Botão **Instalar app** não aparece no laptop | é desktop sem prompt nativo (ou é o dev server)                  | esperado: no laptop é só teste visual; use `npm run test:local` e um perfil Android no navegador                       |
+| App não abre com a internet desligada        | cache desatualizado ou build sem a injeção do `sw.js`            | suba `CACHE_VERSION` (§11.4), rode `npm run build` e teste no preview; depois no celular                               |
+| `manifest.webmanifest` dá 404 no dev         | link com `%BASE_URL%` duplicava o caminho                        | use `/manifest.webmanifest` (o Vite aplica o base uma vez) — já corrigido no `index.html`                              |
 
 ## 13. Atualizar dependências com segurança
 

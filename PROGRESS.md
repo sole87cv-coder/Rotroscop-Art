@@ -4,15 +4,17 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-> **Estado em 2026-12-01:** S0–S9 ✅ e **P1 ✅** aprovados pelo V1su4rt no
-> Realme C67 (tags `s0`…`s9` + `p1`). **Um item 🟡 aguardando aceite no
-> celular:** a proposta 1 (gota ancorada ao contorno, cache `v2` no momento
-> do teste). **Logo novo no mesmo dia:** ícone **Tsuki-Tsuru**
+> **Estado em 2026-12-01:** S0–S9 ✅, **P1 ✅** e **proposta 1 ✅** aprovados
+> pelo V1su4rt no Realme C67 (tags `s0`…`s9` + `p1`; a proposta 1 é acréscimo
+> ao S9 e não ganha tag). **Logo novo no mesmo dia:** ícone **Tsuki-Tsuru**
 > (`design/2_Tsuki-Tsuru.png`) com assinatura **S0le** discreta em tinta
-> sumi, gerado por `scripts/make-icons-from-logo.mjs`; cache subiu para
-> `v3` — o ícone novo também espera a olhada no aparelho. As seções
-> históricas abaixo registram o que estava "pendente" naquele dia; o
-> desfecho final está sempre neste topo — não reescrevi o histórico.
+> sumi, gerado por `scripts/make-icons-from-logo.mjs`. **Arte da tela
+> inicial:** manchas de aquarela estilo Japão antigo (`public/hero.svg`,
+> `scripts/make-hero-art.mjs`) + título em Syne (estética oriental só no
+> tratamento). Cache `v4`. Aguardando a olhada no aparelho: tela inicial
+> nova e ícone Tsuki-Tsuru. As seções históricas abaixo registram o que
+> estava "pendente" naquele dia; o desfecho final está sempre neste topo —
+> não reescrevi o histórico.
 
 - **Fase:** S0–S8 ✅ (tags `s0`…`s8`); **cor/pingos reativos ✅** (acréscimo ao
   S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) ✅**
