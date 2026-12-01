@@ -44,7 +44,13 @@ function facingForKind(kind: CameraKind): CameraFacing {
 }
 
 function mapError(err: unknown): CameraError {
-  const name = err instanceof DOMException ? err.name : ''
+  const name =
+    typeof err === 'object' &&
+    err !== null &&
+    'name' in err &&
+    typeof err.name === 'string'
+      ? err.name
+      : ''
   switch (name) {
     case 'NotAllowedError':
     case 'SecurityError':
@@ -60,6 +66,15 @@ function mapError(err: unknown): CameraError {
     default:
       return { code: 'camera-ocupada', message: 'A câmera não respondeu. Tente novamente.' }
   }
+}
+
+function isCameraBusyError(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'name' in err &&
+    (err.name === 'NotReadableError' || err.name === 'TrackStartError')
+  )
 }
 
 interface KnownCamera {
@@ -79,6 +94,7 @@ export class CameraController {
   private knownCameras: KnownCamera[] = []
   /** Se já tentou descobrir as câmeras conhecidas. */
   private discovered = false
+  private switching = false
 
   setPreference(pref: CameraPreference): void {
     if (pref.facing) this.facing = pref.facing
@@ -296,9 +312,10 @@ export class CameraController {
 
   /** Troca principal ↔ secundária no laptop; frontal ↔ traseira no celular. */
   async switchCamera(video: HTMLVideoElement): Promise<void> {
-    if (this.state.status !== 'ativa') return
+    if (this.state.status !== 'ativa' || this.switching) return
     if (!navigator.mediaDevices?.getUserMedia) return
 
+    this.switching = true
     const desktop = isDesktop()
     try {
       await this.discoverKnownCameras()
@@ -316,10 +333,47 @@ export class CameraController {
         ? { deviceId: { exact: knownId } }
         : { facingMode: nextFacing }
 
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: videoConstraint,
-        audio: false,
-      })
+      let stream: MediaStream
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: videoConstraint,
+          audio: false,
+        })
+      } catch (err) {
+        if (!isCameraBusyError(err)) throw err
+
+        // Alguns celulares não iniciam a câmera traseira enquanto a frontal
+        // ainda está aberta. Libera a track atual e tenta a câmera solicitada
+        // novamente; se falhar, tenta restaurar a câmera anterior.
+        const previousFacing = this.facing
+        this.stopTracks()
+        video.srcObject = null
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: videoConstraint,
+            audio: false,
+          })
+        } catch (retryError) {
+          try {
+            const restored = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: previousFacing },
+              audio: false,
+            })
+            await this.attachStream(video, restored)
+            this.setState({
+              status: 'ativa',
+              facing: previousFacing,
+              mirroredPreview: previousFacing === 'user',
+            })
+          } catch (restoreError) {
+            this.stopTracks()
+            video.srcObject = null
+            this.setState({ status: 'erro', error: mapError(restoreError) })
+          }
+          console.warn('[camera] Falha ao trocar após liberar câmera:', retryError)
+          return
+        }
+      }
       await this.attachStream(video, stream)
 
       const track = stream.getVideoTracks()[0]
@@ -338,6 +392,11 @@ export class CameraController {
     } catch (err) {
       // Falhou: mantém a câmera original funcionando
       console.warn('[camera] Falha ao trocar câmera:', err)
+      if (!this.stream) {
+        this.setState({ status: 'erro', error: mapError(err) })
+      }
+    } finally {
+      this.switching = false
     }
   }
 

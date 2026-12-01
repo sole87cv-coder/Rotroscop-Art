@@ -175,6 +175,95 @@ describe('câmeras do laptop', () => {
     })
     expect(controller.current).toMatchObject({ facing: 'environment' })
   })
+
+  it('no celular libera a câmera atual e repete a troca quando o dispositivo está ocupado', async () => {
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile',
+    })
+    const controller = new CameraController()
+    const video = document.createElement('video')
+    await controller.start('user', video)
+
+    const oldStream = (await getUserMedia.mock.results[0]?.value) as MediaStream
+    const stopOld = vi.spyOn(oldStream.getVideoTracks()[0]!, 'stop')
+    getUserMedia.mockImplementationOnce(async () => {
+      throw new DOMException('camera busy', 'NotReadableError')
+    })
+
+    await controller.switchCamera(video)
+
+    expect(stopOld).toHaveBeenCalledTimes(1)
+    expect(getUserMedia).toHaveBeenCalledTimes(3)
+    expect(getUserMedia.mock.lastCall?.[0]).toEqual({
+      video: { facingMode: 'environment' },
+      audio: false,
+    })
+    expect(controller.current).toMatchObject({
+      status: 'ativa',
+      facing: 'environment',
+    })
+  })
+
+  it('restaura a câmera anterior se a nova lente continuar ocupada', async () => {
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile',
+    })
+    const controller = new CameraController()
+    const video = document.createElement('video')
+    await controller.start('user', video)
+
+    getUserMedia
+      .mockImplementationOnce(async () => {
+        throw new DOMException('camera busy', 'NotReadableError')
+      })
+      .mockImplementationOnce(async () => {
+        throw new DOMException('camera busy', 'NotReadableError')
+      })
+
+    await controller.switchCamera(video)
+
+    expect(controller.current).toMatchObject({
+      status: 'ativa',
+      facing: 'user',
+      mirroredPreview: true,
+    })
+    expect(controller.currentDeviceId()).toBe('hd-id')
+  })
+
+  it('impede trocas concorrentes da câmera', async () => {
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile',
+    })
+    const controller = new CameraController()
+    const video = document.createElement('video')
+    await controller.start('user', video)
+
+    let resolveRequest!: (stream: MediaStream) => void
+    let requestStarted!: () => void
+    const started = new Promise<void>((resolve) => {
+      requestStarted = resolve
+    })
+    getUserMedia.mockImplementationOnce(
+      () => {
+        requestStarted()
+        return new Promise((resolve) => {
+          resolveRequest = resolve
+        })
+      },
+    )
+    const firstSwitch = controller.switchCamera(video)
+    const secondSwitch = controller.switchCamera(video)
+    await started
+    resolveRequest(fakeStream(EOS))
+
+    await Promise.all([firstSwitch, secondSwitch])
+
+    expect(getUserMedia).toHaveBeenCalledTimes(2)
+    expect(controller.currentDeviceId()).toBe('eos-id')
+  })
 })
 
 describe('S7 — estabilização: câmera não vaza em ciclos', () => {
