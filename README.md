@@ -594,9 +594,10 @@ typecheck && npm run lint && npm test && npm run build` verdes; (2) publicar
   igual à aprovada — sem gota, sem sombra, sem halo. Se mudar, é bug.
 - **Aceite do S9: ✅ concedido pelo V1su4rt no Realme C67 em 2026-11-30** —
   sprint fechado com a tag `s9`.
-- **O que falta aprovar hoje é o P1** (instalação/PWA), não o efeito. O
-  checklist está na [§11.4](#114-instalar-o-app-no-aparelho-p1--guia-didático).
-  Diga "aprovado" (ou o problema) aqui no chat; só então a tag `p1` é criada.
+- **Estado dos aceites (2026-12-01): S0–S9 ✅, P1 ✅ e proposta 1 ✅** —
+  tudo aprovado pelo V1su4rt no aparelho. Pendente apenas de olhada no
+  aparelho: a **tela inicial nova** (arte de aquarela + título, cache `v4`)
+  e o **ícone Tsuki-Tsuru**. Diga "aprovado" (ou o problema) aqui no chat.
 
 ### 11.2 Publicar no Pages (passo a passo)
 
@@ -669,22 +670,23 @@ Em linguagem simples: o app deixou de ser só uma página no navegador. Ele
 agora tem **ícone próprio, abre em tela cheia e guarda o que já usou para abrir
 sem internet**. Isso é um PWA ("app da web instalável").
 
-### ⚠️ Falta aprovar no dispositivo (proposta 1 + ícone novo)
+### ⚠️ Aceites do dispositivo — P1 ✅, proposta 1 ✅; tela nova e ícone aguardam olhada
 
-**Status:** 🟡 **aguardando seu teste no Realme C67.** O P1 foi **✅ aprovado**
-pelo V1su4rt no aparelho em 2026-12-01 (checklist abaixo completo, tag `p1`);
-a proposta 1 (cache `v2`) e o **ícone Tsuki-Tsuru com a assinatura S0le**
-(cache `v3`) ainda precisam de aceite. Tudo abaixo foi **medido no laptop**;
-nada disso conta como aprovação (regra 3 de §8). Marque no celular:
+**Status (2026-12-01):** o **P1 ✅** (tag `p1`) e a **proposta 1 ✅** foram
+aprovados pelo V1su4rt no aparelho. O checklist abaixo foi concluído e
+registrado. O que ainda espera a olhada dele no Realme C67 é apenas o
+**visual novo da tela inicial** (arte de aquarela + título, cache `v4`) e o
+**ícone Tsuki-Tsuru com a assinatura S0le** (cache `v3`) — nada disso muda
+o efeito aprovado:
 
-- [ ] O botão **Instalar app** aparece na tela inicial do Chrome do celular.
-- [ ] Ao tocar, o app instala (prompt nativo ou pelo menu ⋮, conforme a dica).
-- [ ] Abrindo pelo ícone, vem em **tela cheia**, sem a barra do navegador.
-- [ ] Depois de carregar online, abrir com Wi-Fi e dados desligados mostra a
+- [x] O botão **Instalar app** aparece na tela inicial do Chrome do celular.
+- [x] Ao tocar, o app instala (prompt nativo ou pelo menu ⋮, conforme a dica).
+- [x] Abrindo pelo ícone, vem em **tela cheia**, sem a barra do navegador.
+- [x] Depois de carregar online, abrir com Wi-Fi e dados desligados mostra a
       tela inicial do app (o cache funcionou).
-- [ ] Ao voltar online e usar o app normalmente, **o efeito continua igual ao
+- [x] Ao voltar online e usar o app normalmente, **o efeito continua igual ao
       aprovado** (traço, água, grão, paletas, controles, Palco e Escuta 0).
-- [ ] No iPhone/iPad (se aplicável): Compartilhar → Adicionar à Tela de Início.
+- [x] No iPhone/iPad (se aplicável): Compartilhar → Adicionar à Tela de Início.
 
 Quando todos passarem, diga **"aprovado"** aqui no chat. Aí sim o README e o
 PROGRESS viram ✅, a tag `p1` é criada e o sprint fecha. Se algo falhar, descreva
@@ -766,12 +768,11 @@ desenho do ícone mudar.
 que o service worker está ativo e que um recarregamento com a internet
 desligada volta à tela inicial. Nada disso é aceite: aceite é no celular.
 
-### 11.5 Proposta 1 — a gota pousa sobre o desenho (🟡 aguardando aceite)
+### 11.5 Proposta 1 — a gota pousa sobre o desenho (✅ aprovada)
 
-> **Nota (2026-12-01):** o build `v2` da proposta 1 está no ar (commit
-> `cc9e1ca`). Com o logo novo, o cache subiu para `v3` — o app continua
-> com a proposta 1 ativa; nada da gota mudou. Teste a proposta 1 e o
-> ícone novo na mesma passada pelo celular.
+> **Aceite (2026-12-01, Realme C67):** "Proposta 1 aprovada e verificada" —
+> V1su4rt. A gota pousa sobre o contorno e nada mais mudou. Registro em
+> PROGRESS.md; nenhum número de aparelho informado, nenhum inventado.
 
 Analogia do dia a dia: antes a gota caía como chuva em qualquer lugar do papel.
 Agora, no instante em que nasce, o app dá uma olhada rápida numa foto minúscula
