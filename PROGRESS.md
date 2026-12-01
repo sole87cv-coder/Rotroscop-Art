@@ -4,19 +4,20 @@ Registro para que outra sessão continue sem depender da memória da conversa.
 
 ## Estado atual
 
-> **Versão entregue em 2026-11-30; S9 ✅ FECHADO com tag `s9` (aceite no celular).** As seções históricas
-> abaixo registram o que estava "pendente" naquele dia. Onde elas dizem "falta
-> aceite" ou "tag não criada", o desfecho final está sempre neste topo — não
-> reescrevi o histórico.
+> **Estado em 2026-12-01:** S0–S9 ✅ aprovados pelo V1su4rt no Realme C67
+> (tags `s0`…`s9`). **Único item em aberto: P1 🟡 aguardando aceite no celular**
+> — código publicado, nada mais pendente de aprovação. As seções históricas
+> abaixo registram o que estava "pendente" naquele dia; o desfecho final está
+> sempre neste topo — não reescrevi o histórico.
 
 - **Fase:** S0–S8 ✅ (tags `s0`…`s8`); **cor/pingos reativos ✅** (acréscimo ao
   S5, aprovados no celular Realme C67 em 2026-11-30); **S7 (Estabilização) ✅**
   fechado com tag `s7` e **S8 (Enquadramento) ✅** fechado com tag `s8` — o
   V1su4rt aprovou no aparelho o vídeo importado cabendo inteiro na tela.
-  **S9 (Aquarela) 🟡 está implementado** (A+B+C+D — borda fibrosa com halo de
+  **S9 (Aquarela) ✅ aprovado** (A+B+C+D — borda fibrosa com halo de
   água, gota que cai e seca, mancha que segue o contorno, papel japonês;
   `pipeline.ts` + `wet.frag.glsl` + `finish.frag.glsl` + `tests/dropS9.test.ts`),
-  esperando aceite no celular antes da tag `s9`. **S9.1 (poética da gota
+  aceito no celular, com tag `s9`. **S9.1 (poética da gota
   japonesa) também implementado** — temperamento da gota (grave = grande e
   calma, agudo = pequena e nervosa), sombra que recai 2,1 s depois com ~30%
   da energia, secagem do centro para fora com anel fantasma, halo em dois
@@ -24,9 +25,9 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   https://sole87cv-coder.github.io/Rotroscop-Art/?demo=1&diag=1
   **ACEITE (2026-11-30):** o V1su4rt testou no celular e aprovou — S9+S9.1
   fechados com a tag `s9`. Próximo sprint: P1 da PWA (instalação nos
-  dispositivos). Em seguida veio o P1 da PWA, implementado e validado no laptop; status 🟡, aguardando teste no celular (detalhes abaixo). Nenhuma tag `p1` foi criada.
+  dispositivos). Em seguida veio o P1 da PWA: publicado em 2026-12-01 no commit `1c795aa` (Actions #46 ✅) e medido no laptop; status 🟡, aguardando **aceite no celular** — único item em aberto. Tag `p1` não criada. Checklist no README §11.4.
 
-## Feito no P1 — instalação no dispositivo (2026-11-30, 🟡 sem aceite)
+## Feito no P1 — instalação no dispositivo (2026-12-01, 🟡 publicado, sem aceite)
 
 - **Regra repetida em código e documentação:** CELULAR = resultado final;
   LAPTOP = só teste visual. O que foi medido no laptop não vira aceite.
@@ -65,9 +66,14 @@ Registro para que outra sessão continue sem depender da memória da conversa.
   conferidos por pixels (centro violeta, cantos escuros, maskable na zona
   segura). CDP não emula `display-mode`; o estado "já instalado" é coberto só
   por teste unitário com `matchMedia`. No dev: 0 SW, 0 erros.
-- **Pendência (ritual):** publicar no Pages, abrir no celular (Realme C67),
-  tocar **Instalar app**, abrir pelo ícone e testar offline; só com o aceite
-  do V1su4rt marcar ✅ e criar a tag `p1`. Guia em README §11.4.
+- **Publicação (medida em 2026-12-01):** commit `1c795aa` enviado para `main`;
+  Actions `Rotroscopia_Art` #46 terminou **success**. No Pages, o HTML veio com
+  manifest/ícone Apple e o JS novo (`index-DqM_umXg.js`); `manifest.webmanifest`
+  e `sw.js` (com `BUILD_ASSETS` injetado) responderam 200. Nada disso é aceite.
+- **Pendência (única do projeto):** aceite no celular (Realme C67) do P1 —
+  botão aparece, instala, abre em tela cheia pelo ícone, abre offline depois de
+  um reload online e o efeito segue igual ao aprovado. Só com o aceite do
+  V1su4rt marcar ✅ e criar a tag `p1`. Checklist em README §11.4.
 - `npm run format:check` segue falhando em 42 arquivos (pré-existente, fora
   deste sprint).
 

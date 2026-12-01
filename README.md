@@ -4,16 +4,13 @@ App web mobile que transforma, ao vivo, o que a câmera do celular vê em
 animação com aparência de rotoscopia artesanal onírica: linhas que respiram,
 aquarela viva e imagem que escuta o som.
 
-> **Versão entregue (2026-11-30):** S0–S8 ✅ aprovados pelo V1su4rt no Realme
-> C67, com tags `s0`…`s8`. O S8 ajustou o vídeo importado para caber inteiro
-> na tela (vertical ou horizontal). **S9 🟡 está implementado** (A+B+C+D) e
-> espera seu aceite no celular; a tag `s9` só sai depois dele. Ver
+> **Estado em 2026-12-01 — o que falta aprovar:** S0–S9 ✅ **aprovados pelo
+> V1su4rt no Realme C67** (tags `s0`…`s9`). O único item em aberto é o
+> **P1 (instalação/PWA) 🟡**: código pronto, publicado no Pages no commit
+> `1c795aa` (Actions #46 ✅) e medido no laptop — **falta o aceite no celular**.
+> Tag `p1` ainda não foi criada. Checklist do que precisa ser aprovado na
+> [§11.4](#114-instalar-o-app-no-aparelho-p1--guia-didático). Histórico em
 > [§9](#9-roteiro-fixo-sprints-e-método) e `PROGRESS.md`.
-> **S9 ✅ ACEITE (Realme C67, 2026-11-30):** o V1su4rt aprovou o teste no
-> celular — S9 + S9.1 (poética da gota japonesa) fechados com a tag `s9`.
-> **P1 (instalação/PWA) 🟡 pronto para teste no celular:** manifest, ícones,
-> service worker e botão **Instalar app** implementados e validados no laptop
-> (ver §11.4). Falta o olhar no celular; tag `p1` **não** foi criada.
 
 Índice:
 [1. Propósito](#1-propósito) ·
@@ -497,8 +494,10 @@ tag quando o responsável confirmar no aparelho.
         200 com `standalone`, SW ativo no escopo `/Rotroscop-Art/`, cache
         `rotroscop-art-v1` com o shell, recarregamento **offline** sem erros,
         botão e ajuda no UA Android. No dev não há SW (decisão deliberada).
-        _Falta:_ publicar e testar no celular (Realme C67). Tag `p1` não
-        criada. Guia completo na §11.4.
+        _Publicado:_ commit `1c795aa`, Actions #46 ✅, manifest e `sw.js`
+        respondendo 200 no Pages (medido em 2026-12-01).
+        _Falta (único item em aberto):_ **aprovação no celular** (Realme C67).
+        Tag `p1` não criada. Checklist em §11.4.
 
 ### Regras de método (valem para qualquer pessoa ou IA que continuar)
 
@@ -573,8 +572,11 @@ tag quando o responsável confirmar no aparelho.
   da poça passa por dois tons antes de voltar ao papel.
 - **Contrato Escuta 0:** com Escuta em 0, a imagem deve ficar EXATAMENTE
   igual à aprovada — sem gota, sem sombra, sem halo. Se mudar, é bug.
-- Aceite: diga "aprovado" (ou o problema) aqui no chat. Com aceite, a tag
-  `s9` é criada e o sprint fecha.
+- **Aceite do S9: ✅ concedido pelo V1su4rt no Realme C67 em 2026-11-30** —
+  sprint fechado com a tag `s9`.
+- **O que falta aprovar hoje é o P1** (instalação/PWA), não o efeito. O
+  checklist está na [§11.4](#114-instalar-o-app-no-aparelho-p1--guia-didático).
+  Diga "aprovado" (ou o problema) aqui no chat; só então a tag `p1` é criada.
 
 ### 11.2 Publicar no Pages (passo a passo)
 
@@ -595,8 +597,28 @@ tag quando o responsável confirmar no aparelho.
   gota (quando nasce, onde cai, qual temperamento).
 - **`tests/`** — cada comportamento visível tem um teste. Rodar `npm test`
   antes de qualquer commit.
+- **`src/pwa/` + `public/sw.js`** — o "porteiro" do app instalado: decide se
+  aparece o botão, registra o service worker e guarda o app para uso offline.
+  Mexeu aqui? Teste no preview **e** no aparelho (§11.4).
+- **`scripts/`** — ferramentas da máquina, não do app: `make-icons.mjs` desenha
+  os ícones e `inject-sw-assets.mjs` avisa ao service worker quais arquivos do
+  build guardar. Rodam só quando você manda.
+- **`public/icons/`** — o desenho que aparece na tela inicial do celular. Trocar
+  o desenho exige `npm run icons` e uma nova olhada no aparelho.
 - Regra de ouro: nada por empurrão; um sprint por vez; visual aprovado é
   linha de base.
+
+**Rotina curta de manutenção (copie e cole):**
+
+```bash
+npm run typecheck && npm run lint && npm test && npm run build
+npm run test:local     # vê o app instalável no laptop (só teste visual)
+npm run icons          # só se o desenho do ícone mudou
+```
+
+Se deu tudo verde, publique com `git add -A && git commit -m "..."` e
+`git push`. O workflow `Rotroscopia_Art` publica o `dist/` sozinho. **Teste no
+laptop não é aceite**: aceite é no celular.
 
 **Mudar uma cor:** edite `src/styles/tokens.css` (ex.: `--laranja-tinta`).
 Teste: `npm run dev`. Desfazer: `git checkout src/styles/tokens.css`.
@@ -627,6 +649,25 @@ Em linguagem simples: o app deixou de ser só uma página no navegador. Ele
 agora tem **ícone próprio, abre em tela cheia e guarda o que já usou para abrir
 sem internet**. Isso é um PWA ("app da web instalável").
 
+### ⚠️ Falta aprovar no dispositivo (único item em aberto)
+
+**Status:** 🟡 **aguardando seu teste no Realme C67.** Publicado em 2026-12-01
+no commit `1c795aa` (Actions #46 ✅). Tudo abaixo foi **medido no laptop**;
+nada disso conta como aprovação (regra 3 de §8). Marque cada item no celular:
+
+- [ ] O botão **Instalar app** aparece na tela inicial do Chrome do celular.
+- [ ] Ao tocar, o app instala (prompt nativo ou pelo menu ⋮, conforme a dica).
+- [ ] Abrindo pelo ícone, vem em **tela cheia**, sem a barra do navegador.
+- [ ] Depois de carregar online, abrir com Wi-Fi e dados desligados mostra a
+      tela inicial do app (o cache funcionou).
+- [ ] Ao voltar online e usar o app normalmente, **o efeito continua igual ao
+      aprovado** (traço, água, grão, paletas, controles, Palco e Escuta 0).
+- [ ] No iPhone/iPad (se aplicável): Compartilhar → Adicionar à Tela de Início.
+
+Quando todos passarem, diga **"aprovado"** aqui no chat. Aí sim o README e o
+PROGRESS viram ✅, a tag `p1` é criada e o sprint fecha. Se algo falhar, descreva
+o que aconteceu em linguagem simples — não precisa saber termo técnico.
+
 **Nunca confundir os dois lugares:**
 
 | Onde                       | O que é                         | Como testar                                                       |
@@ -643,7 +684,9 @@ O que for visto no laptop **nunca** substitui o teste no celular (regra 3).
    pergunta nativa, aceite. Se não oferecer, aparece a dica: menu **⋮ →
    Instalar app / Adicionar à tela inicial**.
 3. Abra pelo ícone novo: a tela vem sem a barra do navegador (standalone).
-4. Desligue a internet, abra de novo: o app abre do cache.
+4. Recarregue **uma segunda vez ainda online** — o "porteiro" termina de
+   guardar o app nessa janela. Só então desligue Wi-Fi e dados e abra de novo:
+   a tela inicial aparece do cache.
 
 **iPhone/iPad (Safari):** o Safari não tem o botão nativo. Toque em
 **Compartilhar** (quadrado com seta para cima) → **Adicionar à Tela de Início**.
